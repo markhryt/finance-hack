@@ -25,6 +25,11 @@ function publicOrigin(req: http.IncomingMessage) {
   return `${proto}://${host}`;
 }
 
+// The socket the big screen connects to (README: ?ws=wss://<host>/ws?role=screen).
+function screenWsUrl(req: http.IncomingMessage) {
+  return `${publicOrigin(req).replace(/^http/, "ws")}/ws?role=screen`;
+}
+
 function safeJoin(base: string, rel: string) {
   const full = path.normalize(path.join(base, rel));
   return full === base || full.startsWith(base + path.sep) ? full : path.join(base, "__none__");
@@ -47,14 +52,30 @@ export const server = http.createServer((req, res) => {
     res.writeHead(200, { "content-type": "image/svg+xml", "cache-control": "no-cache" }).end(svg);
     return;
   }
+  if (p === "/config.json") {
+    const origin = publicOrigin(req), wsUrl = screenWsUrl(req);
+    res.writeHead(200, { "content-type": "application/json", "cache-control": "no-cache" }).end(JSON.stringify({
+      joinUrl: `${origin}/join`, wsUrl, screenUrl: `${origin}/screen?ws=${encodeURIComponent(wsUrl)}`,
+    }));
+    return;
+  }
   if (p === "/") { res.writeHead(302, { location: "/join" }).end(); return; }
-  if (PAGES[p]) { serveFile(res, path.join(ROOT, PAGES[p])); return; }
+  const page = PAGES[p.length > 1 ? p.replace(/\/$/, "") : p];
+  if (page) { serveFile(res, path.join(ROOT, page)); return; }
   if (p.startsWith("/phone/")) { serveFile(res, safeJoin(path.join(ROOT, "phone"), p.slice(7))); return; }
+  if ((p === "/screen" || p === "/screen/") && !url.searchParams.has("ws")) {
+    url.searchParams.set("ws", screenWsUrl(req));
+    res.writeHead(302, { location: `/screen${url.search}` }).end();
+    return;
+  }
   if (p === "/screen" || p.startsWith("/screen/") || p.startsWith("/assets/")) {
     const dist = path.join(ROOT, "screen/dist");
     const rel = p === "/screen" || p === "/screen/" ? "index.html" : p.replace(/^\/screen\//, "");
     const file = safeJoin(dist, rel);
-    serveFile(res, fs.existsSync(file) && fs.statSync(file).isFile() ? file : path.join(dist, "index.html"));
+    const found = fs.existsSync(file) && fs.statSync(file).isFile();
+    // A missing built asset is a 404, never the index page; only extension-less client routes fall back to it.
+    if (!found && (p.startsWith("/assets/") || path.extname(rel))) { res.writeHead(404).end("not found"); return; }
+    serveFile(res, found ? file : path.join(dist, "index.html"));
     return;
   }
   res.writeHead(404).end("not found");
