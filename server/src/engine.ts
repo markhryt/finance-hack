@@ -3,9 +3,13 @@ import type { Event, World } from "../../shared/types.ts";
 
 export type Emit = (kind: Event["kind"], data?: Record<string, unknown>) => void;
 
+export interface GateResult { blocked: boolean; claim: string; rule?: string; reason: string; rewrite: string }
+
 export interface Engine {
   // Optional hooks, all called as `engine.x?.()` (contract: archil/CONTRACT.md).
-  init?(w: World): Promise<void>; // once at start and after reset; must not throw
+  init?(w: World, emit?: Emit): Promise<void>; // once at start and after reset; must not throw. With emit, the RUN brain sends spike/trace/trust itself
+  // Honesty gate for the false claim: emits "blocked" itself when it blocks and returns what the bank says instead.
+  gate?(w: World, message: string, emit?: Emit): GateResult | Promise<GateResult>;
   onTick?(w: World): void; // every server tick; must return immediately
   // Before the first headline of an incident lands: take the pre-headline checkpoint.
   onShock?(w: World, headline?: { text: string; poster: string }): Promise<void> | void;
