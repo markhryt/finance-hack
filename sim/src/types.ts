@@ -10,6 +10,10 @@ export interface Depositor {
   isJudge: boolean;
   friends: string[];
   readPostIds: string[];
+  /** Tick the agent joined the withdrawal line (null when not queued). The teller pays FIFO by this. */
+  queuedAtTick: number | null;
+  /** True once the agent's owner pressed WITHDRAW. A committed agent stays in line until paid, however calm. */
+  committed?: boolean;
 }
 
 export interface Post {
@@ -85,8 +89,13 @@ export interface WorldState {
   withdrawalsThisTick: number;
 }
 
+/**
+ * Only `{ kind: 'tick' }` advances the clock and runs the fear / teller dynamics.
+ * Every other input is an instant action: it changes state and emits events but does not move time.
+ */
 export type StepInput =
   | { kind: 'tick' }
+  | { kind: 'rumor_fade' }
   | {
       kind: 'rumor';
       id?: string;
@@ -132,8 +141,12 @@ export type SimEventKind =
   | 'recall'
   | 'brake'
   | 'bank_failed'
+  | 'join'
+  | 'withdraw_request'
   | 'lie_exposed'
   | 'liquidity_action';
+
+export type World = WorldState;
 
 export interface SimEvent {
   tick: number;
@@ -162,10 +175,16 @@ export type WorldScenario =
 export interface FastRunResult {
   move: BankMove;
   scenario: WorldScenario;
+  /** Bank still open AND calm at the horizon (`!failed && settled`). A slow death is not survival. */
   survived: boolean;
   failedAtTick: number | null;
   finalCash: number;
   finalCashPct: number;
   withdrawalsTotal: number;
+  /** Fed loan this run took (0 in the fed_slow world, where no loan is offered). */
+  fedBorrowed: number;
+  /** Agents still queued or at fear >= 0.7 when the run ended. */
   panickedEndCount: number;
+  /** True when the run ended calm: at most 2 agents still in line. */
+  settled: boolean;
 }

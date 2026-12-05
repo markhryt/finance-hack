@@ -1,0 +1,60 @@
+# sim: the rules of the fake bank world
+
+No AI, no graphics, no npm packages. Needs **Node 22.18 or newer** (it runs `.ts` files directly).
+`cd sim && npm test` runs the tests. `npm run sim` prints a demo run.
+
+## Use it (server, P4)
+```ts
+import { newWorld, step } from '../sim/src/index.ts';
+let state = newWorld(seed, runId);                       // 40 depositors, $600k cash, no judges yet
+({ state, events } = step(state, { kind: 'join', name: "Dana's agent", id: 'dana', hasPass: true }));
+({ state, events } = step(state, { kind: 'rumor', text, claimsSource: 'Reuters' }));   // judge headline
+({ state, events } = step(state, { kind: 'tick' }));     // every 250 ms
+({ state, events } = step(state, { kind: 'brake', on: true }));
+({ state, events } = step(state, { kind: 'recall' }));
+```
+`step` is pure: it never changes the state you pass in.
+
+**Time model: only `tick` moves the clock.** Joins, headlines, brake, recall, withdraw and the rest are
+instant actions at the current tick. Phones joining never speed up the panic.
+
+Inputs: `tick`, `join`, `withdraw`, `rumor`, `rumor_fade`, `message`, `recall`, `brake`, `raise_rate`,
+`sell_assets`, `borrow_fed`. `World` is an alias of `WorldState`.
+
+Events: `withdrawal`, `post`, `spike`, `recall`, `brake`, `bank_failed`, plus `join`, `withdraw_request`,
+`lie_exposed`, `liquidity_action`. **Ignore event kinds you don't know.** The sim only sets the phases
+`panic`, `defending`, `saved`, `dead`. The server / RUN sets `idle`, `tracing`, `futures`, `rewinding`.
+
+## The 20 futures (P2)
+One future = one command. It reads a saved `WorldState` and writes one result:
+```
+node sim/src/run-future.ts --world world.json --index 7 --out result.json
+node sim/src/run-future.ts --world world.json --move recall_brake --scenario fed_slow --out result.json
+```
+`--index N` (0 to 19): move = `BANK_MOVES[floor(N/4)]`, scenario = `WORLD_SCENARIOS[N % 4]`.
+The result has `index, move, scenario, survived, failedAtTick, finalCash, finalCashPct, withdrawalsTotal,
+fedBorrowed, panickedEndCount, settled, ms` (`ms` is the run's own time). The Archil sandbox image needs Node 22.18+.
+
+Fork from the **live** world (tick 15 to 40, when the panic is on screen). A world with no headline yet is
+a degenerate fork: a recall at tick 0 stops everyone reading.
+
+**Fairness.** A scenario does the same thing to every move; the move is the only difference:
+`rumor_fades` (headline loses its audience at tick 4), `rumor_worse` (one stronger follow-up at tick 12),
+`second_headline` (fake headlines at ticks 10 and 24), `fed_slow` (no Fed loan; in the other three worlds
+every move may take one $140k loan once cash is under 40%). `recall_brake` is defined as "brake now, recall
+now, and keep recalling each new fake headline within 2 ticks"; no other move recalls anything.
+`survived` means the bank is open **and calm** at the end (at most 2 agents in line), so a slow death is not
+survival. Results do not change with a longer horizon.
+
+Typical grid, forked at tick 25 (same shape on seeds 1 to 40):
+| Move | fades | worse | 2nd headline | Fed slow |
+|---|---|---|---|---|
+| Do nothing | alive | dead t84 | dead t84 | dead t69 |
+| Raise rate | alive | dead t84 | dead t84 | dead t69 |
+| Brake only | alive | dead t144 | dead t144 | dead t114 |
+| **Recall + brake** | alive | alive | alive | alive |
+| Lie | dead | dead | dead | dead |
+
+## Tuning
+All pacing numbers are in `TUNING` at the top of `src/step.ts`. No defense: first agents queue around tick 5,
+most are in line by tick 20, the bank dies at tick 60 to 80 (15 to 20 s). `insuredLimit` is display-only.

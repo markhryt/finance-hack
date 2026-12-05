@@ -33,7 +33,12 @@ const BASE_POSTS: Post[] = [
   },
 ];
 
-export function newWorld(seed = 42, runId = 'run-1'): WorldState {
+export interface NewWorldOptions {
+  /** Test-only: add two placeholder judge agents. Real judges arrive through the `join` input. */
+  mockJudges?: boolean;
+}
+
+export function newWorld(seed = 42, runId = 'run-1', options: NewWorldOptions = {}): WorldState {
   const rng = createRng(hashMix(seed, 101));
   const depositors: Depositor[] = [];
 
@@ -50,34 +55,38 @@ export function newWorld(seed = 42, runId = 'run-1'): WorldState {
       isJudge: false,
       friends: [],
       readPostIds: ['post-1', 'post-2'],
+      queuedAtTick: null,
     });
   }
 
-  // Two judge agents to bring total crowd to 42 depositors
-  depositors.push(
-    {
-      id: 'judge-1',
-      name: "Judge Elena's agent",
-      balance: 10_000,
-      fear: 0.06,
-      status: 'calm',
-      hasPass: true,
-      isJudge: true,
-      friends: ['dep-2', 'dep-5'],
-      readPostIds: ['post-1'],
-    },
-    {
-      id: 'judge-2',
-      name: "Judge Marcus's agent",
-      balance: 10_000,
-      fear: 0.07,
-      status: 'calm',
-      hasPass: false,
-      isJudge: true,
-      friends: ['dep-4', 'dep-9'],
-      readPostIds: ['post-1'],
-    }
-  );
+  if (options.mockJudges) {
+    depositors.push(
+      {
+        id: 'judge-1',
+        name: "Judge Elena's agent",
+        balance: 10_000,
+        fear: 0.06,
+        status: 'calm',
+        hasPass: true,
+        isJudge: true,
+        friends: ['dep-2', 'dep-5'],
+        readPostIds: ['post-1'],
+        queuedAtTick: null,
+      },
+      {
+        id: 'judge-2',
+        name: "Judge Marcus's agent",
+        balance: 10_000,
+        fear: 0.07,
+        status: 'calm',
+        hasPass: false,
+        isJudge: true,
+        friends: ['dep-4', 'dep-9'],
+        readPostIds: ['post-1'],
+        queuedAtTick: null,
+      }
+    );
+  }
 
   // Deterministic friend links (3 friends per regular depositor)
   for (let i = 0; i < 40; i++) {

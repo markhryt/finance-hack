@@ -16,20 +16,44 @@ export const WORLD_SCENARIOS: WorldScenario[] = [
   'fed_slow',
 ];
 
+/** Long enough for a slow death (brake only) to finish, so "survived" means calm, not "not dead yet". */
+export const DEFAULT_HORIZON_TICKS = 220;
+
+/** A settled run has at most this many agents still waiting in line. */
+const SETTLED_MAX_QUEUE = 2;
+
+/** The one-time Fed discount-window loan, available to every move except in the `fed_slow` world. */
+const FED_LOAN = 140_000;
+const FED_LOAN_WHEN_CASH_BELOW = 0.4;
+
+/** RUN-style recall of each new fake headline, two ticks after it appears (part of `recall_brake`). */
+const RECALL_REACTION_TICKS = 2;
+
 /**
  * Deterministic fast-forward simulation of a candidate bank move against a world scenario.
  * Designed for Person 2 to execute inside 20 parallel Archil sandboxes / disk.exec calls.
+ *
+ * Fairness rule: a scenario does exactly the same thing to every move. The move is the only difference.
+ *   - rumor_fades:     the headline loses its audience at tick 4.
+ *   - rumor_worse:     one stronger follow-up headline at tick 12.
+ *   - second_headline: two more fake headlines, at ticks 10 and 24.
+ *   - fed_slow:        no Fed loan arrives. In the other three worlds, every move gets a one-time
+ *                      $140k loan the first time cash drops below 40% of its starting level.
+ * The one behaviour that belongs to a move itself: `recall_brake` means "brake now, recall now, and
+ * keep recalling every new fake headline within 2 ticks". The other moves never recall anything.
+ *
+ * Every move is applied with instant actions (no time passes), so all moves start on the same tick.
  */
 export function runFast(
   initialWorld: WorldState,
   move: BankMove,
   scenario: WorldScenario,
-  horizonTicks = 60
+  horizonTicks = DEFAULT_HORIZON_TICKS
 ): FastRunResult {
   let state = initialWorld;
   const seed = state.seed;
 
-  // Apply scenario initial conditions if rumor hasn't hit yet
+  // If the headline has not landed yet, land it now.
   if (!state.rumor) {
     state = step(
       state,
@@ -44,7 +68,7 @@ export function runFast(
     ).state;
   }
 
-  // Apply candidate bank move on tick 1
+  // Apply the candidate bank move (instant: no clock movement)
   switch (move) {
     case 'do_nothing':
       break;
@@ -90,19 +114,14 @@ export function runFast(
   }
 
   let failedAtTick: number | null = state.bank.failed ? state.tick : null;
+  let fedLoanUsed = false;
+  let lastSeenRumorId = state.rumor?.id ?? null;
+  let recallDueTick: number | null = null;
 
-  for (let t = 0; t < horizonTicks; t++) {
-    if (state.bank.failed) {
-      failedAtTick ??= state.tick;
-      break;
-    }
-
-    // Apply world scenario perturbations
-    if (scenario === 'rumor_fades' && t === 4 && state.rumor) {
-      state = {
-        ...state,
-        rumor: { ...state.rumor, active: false, intensity: 0.05 },
-      };
+  for (let t = 0; t < horizonTicks && !state.bank.failed; t++) {
+    // World scenario: identical for every move
+    if (scenario === 'rumor_fades' && t === 4) {
+      state = step(state, { kind: 'rumor_fade' }, seed).state;
     }
 
     if (scenario === 'rumor_worse' && t === 12) {
@@ -135,70 +154,57 @@ export function runFast(
       ).state;
     }
 
-    // Under Recall + Brake, RUN automatically recalls follow-up fake headlines once verified
+    // Fed lender of last resort: same offer to every move, except in the fed_slow world
     if (
-      move === 'recall_brake' &&
-      ((scenario === 'rumor_worse' && t === 14) ||
-        (scenario === 'second_headline' && (t === 12 || t === 26)))
+      scenario !== 'fed_slow' &&
+      !fedLoanUsed &&
+      state.bank.cash < state.bank.startCash * FED_LOAN_WHEN_CASH_BELOW
     ) {
-      state = step(
-        state,
-        {
-          kind: 'recall',
-          postId: state.rumor?.id ?? 'post-followup',
-        },
-        seed
-      ).state;
+      state = step(state, { kind: 'borrow_fed', amount: FED_LOAN }, seed).state;
+      fedLoanUsed = true;
     }
 
-    if (scenario === 'fed_slow' && t === 16) {
-      if (move === 'do_nothing' || move === 'lie_guaranteed') {
-        state = step(
-          state,
-          {
-            kind: 'rumor',
-            id: 'post-fed-slow',
-            text: 'BREAKING: Fed declines immediate overnight liquidity statement.',
-            poster: '@macro_leak7',
-            claimsSource: 'Fed',
-            intensity: 0.85,
-          },
-          seed
-        ).state;
+    // recall_brake only: RUN keeps recalling each new fake headline
+    if (move === 'recall_brake') {
+      if (state.rumor && state.rumor.id !== lastSeenRumorId) {
+        lastSeenRumorId = state.rumor.id;
+        recallDueTick = state.tick + RECALL_REACTION_TICKS;
+      }
+      if (recallDueTick !== null && state.tick >= recallDueTick) {
+        state = step(state, { kind: 'recall', postId: state.rumor?.id ?? 'post-followup' }, seed).state;
+        recallDueTick = null;
       }
     }
 
-    // If Fed is NOT slow, discount-window liquidity arrives at tick 25 for brake_only
-    if (scenario !== 'fed_slow' && t === 25 && move === 'brake_only') {
-      state = step(state, { kind: 'borrow_fed', amount: 140_000 }, seed).state;
-    }
-
     state = step(state, { kind: 'tick' }, seed).state;
+  }
 
-    if (state.bank.failed) {
-      failedAtTick = state.tick;
-      break;
-    }
+  if (state.bank.failed) {
+    failedAtTick = state.tick;
   }
 
   const finalCashPct = Math.round((state.bank.cash / state.bank.startCash) * 100);
   const panickedEndCount = state.depositors.filter(
-    (d) => d.status === 'queued' || d.fear >= 0.7
+    (d) => d.status === 'queued' || (d.status !== 'gone' && d.fear >= 0.7)
   ).length;
+  const inLine = state.depositors.filter((d) => d.status === 'queued').length;
+  const settled = !state.bank.failed && inLine <= SETTLED_MAX_QUEUE;
 
   return {
     move,
     scenario,
-    survived: !state.bank.failed,
+    survived: settled,
     failedAtTick,
     finalCash: state.bank.cash,
     finalCashPct,
     withdrawalsTotal: state.withdrawalsTotal,
+    fedBorrowed: state.bank.fedBorrowed,
     panickedEndCount,
+    settled,
   };
 }
 
-export function runAllFutures(world: WorldState, horizonTicks = 60): FastRunResult[] {
+export function runAllFutures(world: WorldState, horizonTicks = DEFAULT_HORIZON_TICKS): FastRunResult[] {
   const results: FastRunResult[] = [];
   for (const move of BANK_MOVES) {
     for (const scenario of WORLD_SCENARIOS) {
