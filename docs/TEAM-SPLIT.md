@@ -1,163 +1,62 @@
-# RUN: who builds what
+# RUN: Who Builds What (Demo-First Edition)
 
-## The whole thing in 30 seconds
-- There's a fake bank with about 40 fake customers.
-- Every customer has an AI agent that moves their money.
-- A rumor starts, people panic, and they line up to pull their money out.
-- Our bank AI has to calm things down fast. Before it does anything, it tests its options in 20 copies of the future and only does what works.
-- It's also not allowed to lie. If it tries, it gets blocked.
-- Judges join from their phones and become customers too.
-- Everything shows up live on a big 3D screen.
-
-**4 jobs. Each one can be built on its own, then we plug them together.**
+## Priority Order Everyone Works By
+1. **#1 — Banger Demo & Visual Look** (3D screen, cinematic transitions, slick phone UI, tight choreography).
+2. **#2 — Deep, Real Archil Incorporation** (**UNLIMITED Archil usage** — shared disk, checkpoints, 20 real parallel futures, real diff, live Kill Sandbox test, real rewind branch).
+3. **#3 (Last Priority) — Backend Functionality** (keep sim/rules thin, deterministic, and purely in service of the demo beats).
 
 ---
 
-## Person 1: The Bank World (the brain of the sim)
-**What you build:** the fake bank and its customers, running as a simple loop on the server.
-- The bank has cash, some investments it can sell, and an interest rate.
-- 40 customers, each with:
-  - some money
-  - a fear level from 0 to 1
-  - a few friends
-  - a flag: does their agent have a verified pass or not
-- Every tick (4 times a second):
-  - Fear spreads from friend to friend.
-  - The rumor makes it worse. A calm message from the bank makes it better.
-  - If someone's fear goes over 0.7, they get in line. When they reach the door, they take their money and the bank's cash goes down.
-- If the bank can't pay the line, the bank dies.
-- **Same starting number = same result every time,** so we can copy the world and replay it exactly.
-
-**Done looks like:** you run it in the terminal and see numbers go:
-- with no help from the bank, the line grows and the bank dies
-- with an honest calming message, the line slows down
-
-If both happen, we have a demo.
-
-**By when:**
-- 12:30 working in text (most important milestone of the day)
-- after that, help Person 2 run the 20 futures
-
-**You give others:** the "state" (bank + all customers as one object) 4 times a second.
-
-**Backup:** if the run doesn't look dramatic, turn the rumor up until it does. Keep it simple, no fancy math.
+## Person 3: The Big 3D Screen (`screen/`) — TOP VISUAL PRIORITY
+**What judges remember. Start immediately at 12:00 with a local mock driver — never wait on backend!**
+- **Dark institutional war-room aesthetic** in `react-three-fiber`: stylized street, illuminated glass `"FIRST CITY BANK"`, and a **glowing cash vault** that visibly drains as money flies out.
+- **40+ expressive agents:** smooth green → amber → neon red transitions, floating judge nameplates, cyan Pass halos, animated queue + flying cash particles.
+- **Breaking news ticker** + **red 3D Patient Zero outbreak lasers** tracing panicking agents back to Post #7 + animated **Trust Score** countdown (`4/100`).
+- **The Showstopper:** smooth camera pullback into a **5×4 holographic grid of 20 mini-banks** showing real live Archil latency (`ms`) per tile. Dying futures go dark; the winning `Recall + Brake` row glows emerald.
+- **Honesty Gate:** big angled red **`BLOCKED`** stamp slams onto the fake guarantee marquee, then flips to the verified honest statement.
+- **Green Recall wave** sweeping over Pass holders + **physical glowing Brake gate** dropping across the door.
+- **Archil Command HUD:** live disk/branch/checkpoint bar, slide-in **real Archil Diff drawer**, and **Kill Sandbox counter** (`SANDBOXES KILLED: 1 · LOST: 0`).
+- **Finale:** Archil Rewind replay with RUN off → cash hits `$0` → **the bank's lights shut off into darkness**.
+- **No "2D fallback" mindset:** keep geometry clean/stylized so 3D runs silky-smooth 60fps and looks awesome.
 
 ---
 
-## Person 2: The Bank's AI (the star)
-**What you build:** the AI that runs the bank during the panic.
-- **Gemini looks at the situation and picks ONE move:**
-  - raise the interest rate
-  - post a message
-  - sell some investments
-  - borrow emergency cash
-  - slow down withdrawals
-- **The honesty check (normal code, not AI):**
-  - When the bank AI writes a message, pull out what it's claiming, like "all deposits guaranteed" or "we have $50M in cash".
-  - Check each claim against the real numbers. If it's not true, **block it**, show why, and make the AI rewrite it.
-- **The 20 futures:**
-  - Before each move, copy the bank world 20 times (5 moves x 4 versions) and play each one forward a minute.
-  - Count which ones survive. This runs on **Archil** (their instant copies), which is our biggest prize.
-  - **Backup:** if Archil is slow, run the copies on our own server, but still save every decision to Archil's git as the history.
-- **5 forecaster agents** bet on which future works. The winner's move happens for real. Afterwards, the ones who bet wrong lose trust. **Cognee** remembers who was right.
-- **Safety switch:** with safety OFF, the AI is allowed to lie. People calm down for a bit, then find out, and a bigger second run kills the bank. That's our ending.
-
-**Done looks like:**
-- the AI picks a move every few seconds
-- a lie gets blocked with a reason
-- the 20 futures give a winner
-
-**By when:**
-- 1:30 AI + honesty check
-- 2:30 futures + forecasters
-
-**You need from others:** Person 1's world, so you can copy it and play it forward.
+## Person 2: Unlimited Archil Engine + Thin RUN (`archil/`, `agent/`) — ARCHIL PRIORITY
+**We have UNLIMITED Archil usage. Zero quota caps, zero rationing, rehearse live on real Archil.**
+- **First 15 min:** benchmark 20 parallel `sandbox.fork()` vs 20 parallel `disk.exec`, plus Linux sandbox mount + checkpoint + branch + diff. Pick the fastest, cleanest real path.
+- **Shared Archil Disk:** bank state (`world.json`, `accounts.json`, `feed.json`, `decisions.json`) lives on one Archil disk.
+- **Real Checkpoints:** `pre-headline-<runId>`, `pre-brake-<runId>`, `post-brake-<runId>`.
+- **20 Real Parallel Futures:** run all 20 (5 moves × 4 worlds) in parallel on Archil, streaming each future's real measured ms to the 3D grid as it completes.
+- **Real Archil Diff:** call the same-branch checkpoint diff API (`pre-brake` vs `post-brake`, retry on `503 checkpoint_not_flushed`) and send real diff output to the screen.
+- **Live Kill-the-Bodyguard Test:** kill RUN's live Archil sandbox on button click, spin up a fresh one mounted to the same disk, prove `0 decisions lost`.
+- **Real Archil Rewind Branch:** branch from `pre-headline-<runId>` and replay with RUN off until lights go out.
+- **Thin RUN rules:** dead-simple spike detector, Patient Zero count, Trust Score card, and plain-code Honesty Gate check (no over-engineering!).
 
 ---
 
-## Person 3: The 3D Screen (what judges remember)
-**What you build:** the big screen everyone watches, in three.js in the browser.
-- A street and a bank seen from above at an angle, like a city game.
-- Inside the bank, a **pile of cash that shrinks** as money leaves.
-- 40 little people:
-  - **green = calm, yellow = worried, red = panicking**
-  - judges' people have their **name floating above them**
-  - people with a verified pass get a small badge
-- Panicking people walk to the door and form a **line**. When they reach it, cash flies out to them.
-- The bank's message shows as a sign on the building. If it's a lie, it gets a big **red BLOCKED stamp.**
-- **The wow moment:** the camera pulls back into a **grid of 20 tiny banks** (the 20 futures). The ones that fail go dark. The winner glows, and the camera zooms back into it.
-- **Ending:** in the safety-off replay, the cash hits zero and **the bank's lights go out.**
-
-**Done looks like:** the screen moves on its own from the live data, no clicking needed.
-
-**By when:**
-- 3:00 connected to live data
-- start with fake data at 11:00 so you're not waiting on anyone
-
-**You need from others:** the live state + events from the server (Person 4 sets that up).
-
-**Backup:** if 3D isn't ready by 3:00, show a simple 2D version (dots for people, a bar for cash, a grid for futures). The story still works. Use simple low-poly people, nothing detailed.
+## Person 4: Server, Slick Phone UI, Demo Director, Deploy & Video (`server/`, `phone/`)
+- **WebSocket server:** 250ms state broadcast + instant event broadcast to `/screen` and `/join`.
+- **Slick Mobile Phone Page (`/join`):** dark-mode fintech UI matching `/screen` — name input, Verified Pass switch, big **"LAUNCH FAKE HEADLINE (30 words)"** box, big **"WITHDRAW"** button, live agent status.
+- **One-Click Demo Director (`/op`):** buttons for every beat (Backup Fake Headline, Run 20 Futures, Trigger Blocked Lie, Apply Defense, Show Archil Diff, Kill RUN Sandbox, Archil Rewind, Reset) so the live demo NEVER stalls.
+- **Public URL + QR code** online by 2:15 so judges' phones scan and join immediately.
+- **Wrap-up:** populate README's **"What we learned about Archil"** table with real measured numbers, rehearse live on real Archil, record a crisp 2–3 min demo video by 4:00, submit by 4:30.
 
 ---
 
-## Person 4: Phones, Live Data, Hosting, Video (glues it all together)
-**What you build:**
-- **The phone page** (judges scan a QR code):
-  - type your name, get $10,000 in the bank
-  - a switch: "my agent has a verified pass"
-  - a big **Withdraw** button
-  - the bank's latest message
-  - pressing Withdraw makes your little person walk to the door on the big screen
-- **The live pipe:** the server sends updates to the phones and the 3D screen in real time.
-- **MongoDB:** every withdrawal, message, block and decision gets saved, and MongoDB's live feed pushes it out. That's how we use MongoDB, and it's real, not fake.
-- **You.com:** pulls a real headline to start the rumor, plus real facts with sources the bank is allowed to quote (like the FDIC insurance limit).
-- **Hosting:** put the server online on AWS so judges' phones can reach it. **Live link by 2:00.**
-- **The number:** at 2:30, run the sim 30 times, safety on vs off and passes vs no passes, and write down how often the bank survives.
-- **Wrap-up:** the README listing every sponsor tool we used, the 2-3 min demo video, and the submission.
-
-**Done looks like:** a judge scans the QR code, presses Withdraw, and sees their person walk to the bank on the big screen.
-
-**By when:**
-- 1:30 phone page works locally
-- 2:00 online
-- 4:00 video recorded
-- 4:30 submitted
+## Person 1: Thin Deterministic Sim (`sim/`) → Visual / Archil Support
+- Build a **super simple, deterministic, tuned-for-drama** sim (`newWorld`, `tick`, `injectHeadline`, `applyDefense`, `runFast`) by **1:15**.
+- Tune numbers purely so the stage demo pops visually: fake headline causes dramatic panic within ~10–15 seconds, 20 futures clearly separate `Recall + Brake` (4/4 alive) from dying rows (including the dying `Lie` row), and RUN-off rewind kills the bank dramatically.
+- **At 1:15, pivot immediately to help Person 3 (3D screen / HUD polish) or Person 2 (Archil wiring)** — don't over-build backend sim mechanics!
 
 ---
 
-## How the pieces talk (agree on this at 11:00, takes 15 min)
-- The server sends **"state"** 4 times a second: the bank's cash, the rate, the message, and every person's fear, status, pass and name.
-- The server sends **"event"** when something happens: withdrawal, blocked lie, decision, futures result, forecaster scores.
-- **Phones send:** join (name, pass yes/no) and withdraw.
-- **An admin button sends:** start rumor, safety on/off, reset.
-
-Agree on this first and nobody waits on anybody.
-
-## The day
-| Time | What |
+## Timeline (12:00 → 4:30)
+| Time | Milestone |
 |---|---|
-| 9:30 | Doors. Ask Archil for credits, Coder what counts as using Coder, and whether we can win more than one prize. |
-| 11:00 | Agree on the messages above (15 min), then everyone builds. |
-| 12:30 | Person 1's bank world works in text. **Most important check.** |
-| 1:30 | Lunch. Bank AI + honesty check done. Phone page works. |
-| 2:00 | Online link works. |
-| 2:30 | 20 futures + forecasters done. Run the 30 tests for our number. |
-| 3:00 | 3D connected (or switch to 2D). |
-| 3:15 | **Stop adding stuff.** Only fix bugs. |
-| 3:15-4:00 | Practice the demo, record the video, finish the README. |
-| 4:30 | Submit. |
-
-## The demo (3 min)
-1. Judges scan the QR code and join.
-2. The rumor hits and the line forms.
-3. The bank AI tries a lie and gets BLOCKED.
-4. The 20 futures, then the winner is picked.
-5. Pass holders calm down first and the bank survives.
-6. Replay with safety off: it lies, they find out, the lights go out.
-7. Our number: "with safety on the bank survived X out of 30, with it off Y out of 30."
-
-## Rules for us
-- No code before 11:00. The hack says build it on the day.
-- Every key goes in a private .env file, never in GitHub.
-- If you're stuck for more than 20 minutes, say so out loud.
-- Working and simple beats fancy and broken.
+| 12:00 | Lock `shared/types.ts` (10 min). Everyone launches in parallel. |
+| 12:45 | 3D street + vault rendering; real Archil disk/checkpoint/20-run spike proven with real ms; thin sim running. |
+| 1:45 | End-to-end demo beats live: QR join → fake headline → red lasers → Trust Card → 20 real Archil futures grid → BLOCKED stamp → Recall + Brake. |
+| 2:30 | Archil Diff drawer + live Kill Sandbox test + Archil Rewind lights-out finale + public QR URL live. |
+| 3:15 | **FEATURE FREEZE:** visual polish, camera smoothness, lighting, timing, bug fixes only. |
+| 3:45 | Full dress rehearsals on **REAL Archil** + record killer demo video. |
+| 4:30 | Submit GitHub + video + README. |

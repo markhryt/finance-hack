@@ -1,150 +1,183 @@
-# RUN: full build plan (upgraded version). Every person and every Claude follows this.
+# RUN: Demo-First Build Plan (Every Person and Every Claude Follows This)
 
-## What we're building, in one breath
-A judge writes a fake 30-word headline on their phone. Every AI agent in our fake bank reads it at the same second, panics, and pulls money. RUN, the bank's AI bodyguard:
-1. notices the stampede
-2. traces it back to the one headline
-3. scores how trustworthy the source is (real web check with You.com, memory in Cognee)
-4. sends a correction to every agent with a verified pass
-5. hits a brake that isn't AI
-6. picks its next move by testing 20 futures (Archil)
-7. never lies (honesty gate)
-8. flags whoever bet against the bank (fraud report, approved by a human in Oasis)
-
-Then we replay it without RUN and the bank dies.
-
-**LLM:** Claude or Gemini, whatever the team decided at 11:00. One helper, `llm(prompt) -> json`, used everywhere.
+## Non-Negotiable Priority Order
+1. **#1 — The Demo + A Banger Look** (`screen/`, `phone/`, `/op` choreography). Visual spectacle is the product. No "2D fallback" — build the 3D screen to look awesome from minute 1.
+2. **#2 — Deep, Real Archil Incorporation (UNLIMITED USAGE)** (`archil/`, `agent/`). We have **unlimited Archil usage** — no 5-sandbox cap, no 1,000-call cap, no sandbox-hour cap. Run 20 real parallel Archil futures, real checkpoints, real diff, live sandbox kill-and-recover, and real rewind branch. Rehearse freely on real Archil!
+3. **#3 (LAST PRIORITY) — Backend Functionality** (`sim/`, extra sponsors). Keep all sim/rule logic dead simple, fast, deterministic, and tuned for maximum stage drama. Cut any heavy backend feature immediately if it slows down look, demo flow, or Archil.
 
 ---
 
-## How everything connects
+## How Everything Connects
 ```
- phone (/join)  --headline / withdraw-->  SERVER (P4)  --state 4x/sec-->  big screen (/screen, P3)
-                                            |
-                         SIM (P1) <---------+---------> RUN brain (P2)
-                 depositors, feed, bank         detect, trace, trust score, recall,
-                 tick(state, actions, seed)     brake, 20 futures, honesty gate, fraud report
-                                            |
-                 MongoDB (events + live feed)   You.com (real web check)   Cognee (source memory)
-                 Archil (git history + forks)   Oasis (war room approvals)
+ Phone (/join) ──join / headline / withdraw──▶ SERVER (P4, Node 22 + TS, WS) ──state + events──▶ 3D BIG SCREEN (/screen, P3)
+ Operator (/op) ──1-click demo beats─────────▶            │
+                                                          ├──▶ THIN SIM (P1): 40+ agents, deterministic panic & recall beats
+                                                          └──▶ ARCHIL ENGINE + THIN RUN (P2, UNLIMITED USAGE):
+                                                                 • Shared Archil disk (bank state)
+                                                                 • Checkpoints (pre-headline, pre-brake, post-brake)
+                                                                 • 20 REAL parallel Archil futures (sandbox.fork / disk.exec)
+                                                                 • Real Archil diff (same-branch checkpoint diff)
+                                                                 • Live Kill-the-Bodyguard sandbox kill + zero-loss recovery
+                                                                 • Real Archil rewind branch (RUN off -> lights out)
 ```
 
-## The shared shapes (write these FIRST at 11:00, in `shared/types.ts`, 15 min, everyone together)
+## Shared Contract (`shared/types.ts`, 10 min at 12:00, everyone together)
 ```ts
-Depositor { id, name, balance, fear /*0..1*/, status: "calm"|"worried"|"queued"|"gone",
-            hasPass, isJudge, friends: string[], readPostIds: string[] }
-Post      { id, text, poster, claimsSource?: string, postedAt /*tick*/, copiedBy: string[] }
-Poster    { handle, ageDays, pastPosts, pastConfirmed, shortedBankAtTick?: number }
-Bank      { cash, assets, haircut, fedBorrowed, rate, insuredLimit, message, credibility /*0..1*/,
-            brakeOn, failed }
-World     { tick, seed, bank, depositors, posts, posters, safety: boolean }
-Action    { kind: "message"|"raise_rate"|"sell_assets"|"borrow_fed"|"brake"|"recall"|"none", args }
-Event     { tick, kind: "withdrawal"|"post"|"spike"|"trace"|"trust"|"recall"|"brake"|"blocked"
-            |"decision"|"forks"|"report"|"bank_failed", data }
+export interface Depositor {
+  id: string;
+  name: string;
+  balance: number;
+  fear: number; // 0..1
+  status: "calm" | "worried" | "queued" | "gone";
+  hasPass: boolean;
+  isJudge: boolean;
+  friends: string[];
+  readPostIds: string[];
+}
+
+export interface Post {
+  id: string;
+  text: string;
+  poster: string;
+  claimsSource?: string;
+  postedAt: number;
+  copiedBy: string[];
+}
+
+export interface Bank {
+  cash: number;
+  startCash: number;
+  rate: number;
+  insuredLimit: number;
+  message: string;
+  credibility: number; // 0..1
+  brakeOn: boolean;
+  failed: boolean;
+}
+
+export interface ArchilTelemetry {
+  mode: "live" | "fallback";
+  diskId: string;
+  branch: string;
+  lastCheckpoint: string;
+  sandboxesKilled: number;
+  decisionsLost: number;
+  lastFuturesMedianMs?: number;
+  lastFuturesP95Ms?: number;
+}
+
+export interface World {
+  tick: number;
+  seed: number;
+  runId: string;
+  phase: "idle" | "panic" | "tracing" | "futures" | "defending" | "saved" | "rewinding" | "dead";
+  bank: Bank;
+  depositors: Depositor[];
+  posts: Post[];
+  safety: boolean;
+  archil: ArchilTelemetry;
+}
+
+export interface Event {
+  tick: number;
+  kind:
+    | "withdrawal"
+    | "post"
+    | "spike"
+    | "trace"
+    | "trust"
+    | "futures_start"
+    | "future_done"
+    | "futures_complete"
+    | "blocked"
+    | "recall"
+    | "brake"
+    | "archil_diff"
+    | "archil_kill"
+    | "rewind"
+    | "bank_failed";
+  data: Record<string, unknown>;
+}
 ```
-Server to clients: `{t:"state", world}` 4 times a second, plus `{t:"event", event}`.
-Phone to server: `join {name, hasPass}`, `withdraw`, `headline {text}`.
-Operator to server: `start`, `safety {on}`, `reset {seed}`.
+WebSocket messages:
+- **Server → Clients:** `{ t: "state", world }` (4×/sec) + `{ t: "event", event }`
+- **Phone → Server:** `{ t: "join", name, hasPass }`, `{ t: "withdraw" }`, `{ t: "headline", text }`
+- **Operator (`/op`) → Server:** `{ t: "shock", text? }`, `{ t: "run_futures" }`, `{ t: "trigger_blocked" }`, `{ t: "apply_defense" }`, `{ t: "show_diff" }`, `{ t: "kill_sandbox" }`, `{ t: "rewind", safetyOn }`, `{ t: "reset", seed }`
 
 ---
 
-## PERSON 1: the simulation (folder `sim/`)
-The world everything else runs on. Pure code, no AI calls. Same seed = same result.
+## PRIORITY #1 — PERSON 3: The Big 3D Screen (`screen/`)
+**What wins the room. Start at 12:00 with a local built-in Demo Mock Driver so you NEVER wait on the server.**
 
-| # | Build | Done when | By |
+| # | Visual Deliverable | Polish Target | By |
 |---|---|---|---|
-| 1 | `newWorld(seed)`: bank with cash and assets; 40 depositors with random balances, about 3 friends each, 30% with `hasPass` | prints a world | 11:30 |
-| 2 | **News feed:** seed 3 real outlets (@Reuters, @AP, @Bloomberg, old accounts, good record), 10 normal accounts, and 1 bad actor @newsflash_24 (3 days old, 0 confirmed, shorts the bank 2 min before posting) | world has posts + posters | 11:45 |
-| 3 | **`tick(world, actions, rng)`:** each depositor reads new posts; a scary post read = fear up (more if it has "BREAKING" or a named source, which is what the paper says fools agents); fear spreads from friends; bank message lowers fear by `credibility`; fear > 0.7 = queued; front of queue = withdraw, cash down; brake on = only N withdrawals per tick; cash < demand = `failed` | text run: post a fake headline, the bank dies around tick 150 | 12:30 |
-| 4 | **Judge headline:** `injectPost(world, text, poster)` makes it spread: 8-12 new copycat accounts repost within 40 ticks | copiedBy fills up | 12:45 |
-| 5 | **Recall effect:** if the bank sends a recall, pass holders who read that post drop fear fast; password-only agents only hear it later through friends | with recall, the line clearly shrinks | 1:15 |
-| 6 | **Lie effect:** if the bank posts a false claim (safety off), fear drops for 30 ticks, then "truth" lands, credibility drops to 0.1, and fear x2 | safety-off run dies harder | 1:30 |
-| 7 | `runFast(world, action, seed, ticks)` with no AI, for P2's futures + the 30-run number | 20 forks in < 1 s | 1:45 |
+| 1 | **Atmospheric 3D Bank Street + Glowing Glass Vault** | Dark obsidian war-room mood (`#070b14`), crisp lighting + subtle bloom, `"FIRST CITY BANK"` illuminated marquee, transparent vault full of glowing green/gold cash stacks that smoothly shrink with `bank.cash` | 12:45 |
+| 2 | **40+ Expressive Agents + Floating Judge Tags + Pass Halos** | Sleek stylized figures smoothly lerping emerald → amber → neon crimson; floating nameplates + balances for judges; subtle cyan halo/shield for `hasPass`; animated walk into the queue + cash bills flying out of the vault | 1:20 |
+| 3 | **Broadcast Breaking Ticker + Patient Zero Outbreak Lasers + Trust Card** | Top broadcast ticker where the judge's headline slams in with a crimson pulse; glowing red 3D arcs from queued agents straight to the headline card; animated Trust Score gauge dropping to `4/100` | 1:55 |
+| 4 | **SHOWSTOPPER: 5×4 20-Futures Grid + Live Archil Telemetry** | Smooth camera pullback revealing 20 mini-bank tiles running in parallel; live Archil badge (`20 REAL ARCHIL RUNS · median X ms`); each tile shows its real Archil ms; dying tiles go dark with red `INSOLVENT`; winning `Recall + Brake` row glows electric emerald; camera zooms back in | 2:30 |
+| 5 | **Honesty Gate Stamp + Green Recall Wave + Physical Brake Gate** | Bank marquee flashes `"ALL DEPOSITS GUARANTEED!"` → angled red **`BLOCKED`** stamp slams onto the sign with subtle shake → flips to verified honest statement; translucent green shockwave calms Pass holders; glowing security gate drops across bank doors | 2:50 |
+| 6 | **Archil Command HUD + Diff Drawer + Kill Sandbox + Lights-Out Finale** | Persistent sleek Archil status bar (disk ID, branch, checkpoint, `SANDBOXES KILLED / LOST: 0`); slide-in syntax-highlighted real Archil Diff panel; red flash + instant green recovery on `archil_kill`; VHS/timeline rewind banner + full bank blackout (`lights out`) when `bank.failed` | 3:15 |
 
-**Must-check at 12:30:** a fake headline kills the bank with no help, AND a recall or honest message slows it. If it doesn't, tune the numbers until it clearly does. Then help P2.
+*Tip for P3: Invest in typography, contrast, smooth easing, and dark glassmorphism HUD panels. When P1 finishes the thin sim (~1:15), pull P1 in to help polish HUD panels or animations!*
 
 ---
 
-## PERSON 2: RUN's brain (folder `agent/`)
-The star. Each step works on its own, so cut from the bottom if late.
+## PRIORITY #2 — PERSON 2: Unlimited Archil Engine + Thin RUN (`archil/`, `agent/`)
+**We have UNLIMITED Archil usage. No 5-sandbox cap, no 1,000-call cap, no quota rationing. Make every Archil beat 100% real and visibly measured.**
 
-| # | Build | How | Done when | By |
+| # | Deliverable | How | Done When | By |
 |---|---|---|---|---|
-| 1 | **Spike detector** | plain code: withdrawals in the last 20 ticks > 3x normal = `spike` event | fires right after the fake post | 12:15 |
-| 2 | **Patient Zero trace** | group recent withdrawers by the post they read last before panicking; the top post = cause | "31 of 40 withdrawals followed post #7" | 12:45 |
-| 3 | **Trust score** (0-100) | start at 100, take off points: | a card: "@newsflash_24, 3 days old, Reuters: no such story, 12 copies in 40 s, Trust 4/100" | 1:45 |
-|   | a. named source real? | LLM pulls out `{claimedSource, claim}`; **You.com** search `"<claim>" site:<source domain>`; nothing found = -40, found = show the link | | |
-|   | b. track record | ask **Cognee** `recall("what do we know about @handle")`; new account -15, mostly wrong -20; after each run, `remember("@handle posted false bank story")` | 2nd run scores lower than the 1st | |
-|   | c. spread pattern | copies within 60 ticks > 5 and mostly accounts < 7 days old = -15 | | |
-|   | d. who profits | poster shorted the bank in the last 120 ticks = -10, plus a report flag | | |
-| 4 | **Brake (not AI)** | plain rule: spike AND trust < 30 = `brake` on (limit withdrawals per tick) until verified | brake turns on with no LLM call | 2:00 |
-| 5 | **Recall** | trust < 30 = send a correction to all `hasPass` agents that read the post: "Post #7 unverified, no source confirms; live balance: $X" | pass holders turn green | 2:00 |
-| 6 | **Honesty gate** | LLM writes the bank's public message; LLM pulls claims as JSON; **plain code** checks each against the real numbers ("guaranteed" only up to insuredLimit, cash claims <= real cash, no future promises); fail = `blocked` event + reason, rewrite | "ALL DEPOSITS GUARANTEED" gets blocked | 2:15 |
-| 7 | **20 futures** | candidate moves x seeds = 20; each = `runFast` from a copy of the world; the survivors with the most cash win; **Archil:** commit world + decision to the Archil git repo each time (the audit trail); if allowed, run forks with Archil exec; else in-process | grid data: 20 results + the winner | 2:45 |
-| 8 | **Fraud report** (stretch) | if the poster shorted the bank: LLM drafts a short suspicious activity report (who, when, the post, the trade, You.com links); post it to the **Oasis** war room; big moves (borrow_fed > $X) wait for a human thumbs-up there | the report appears in Oasis | 3:10 |
+| 1 | **15-min Unlimited Archil Spike** | Create bank disk; test `sandbox.fork()` × 20 AND `disk.exec` × 20 in parallel; verify Linux sandbox mount + `archil checkpoints create` + `archil branches create --from-checkpoint` + REST diff; log exact ms | We know exact latency of forks vs exec and pick the snappiest real path | 12:20 |
+| 2 | **Bank Disk + Checkpoints** | Write `world.json`, `accounts.json`, `feed.json`, `decisions.json` to the shared Archil disk off the 250ms hot path. Helper `checkpoint(name)` with unique per-run names (`pre-headline-<runId>`, `pre-brake-<runId>`, `post-brake-<runId>`) | Real checkpoints created on demand with logged ms | 12:55 |
+| 3 | **20 Real Parallel Archil Futures (5 moves × 4 worlds)** | Fan out 20 real parallel Archil runs (`sandbox.fork()` or parallel `disk.exec`, whichever was faster/cleaner in spike) running P1's `runFast` against the bank disk; stream `future_done` events to the screen as each finishes with its **real measured ms** | 20 tiles light up and resolve live on screen with real Archil ms | 1:50 |
+| 4 | **Real Archil Diff** | Call `GET /api/disks/{id}/checkpoints/{preBrake}/diff/{postBrake}?branch=` (with retry loop on `503 checkpoint_not_flushed`), fetch changed file preview via S3/disk, emit `archil_diff` event | Real diff output displays cleanly in the big screen Diff Drawer | 2:15 |
+| 5 | **Live Kill-the-Bodyguard Test** | Keep a live RUN worker sandbox mounted to the bank disk. On `kill_sandbox`, kill it for real, boot a replacement attached to the same disk, verify state intact, emit `archil_kill` (`sandboxesKilled++`, `decisionsLost: 0`) | Judge/operator clicks Kill -> live kill + zero-loss recovery on screen | 2:35 |
+| 6 | **Real Archil Rewind Branch** | On `rewind`, run `archil branches create <diskId> rewind-<runId> --from-checkpoint pre-headline-<runId>`, load exact pre-headline state from that branch/checkpoint, emit `rewind` event and replay with `safety=false` | Rewind loads real pre-headline state and bank lights go out | 2:55 |
+| 7 | **Thin RUN Triggers (Keep Dead Simple!)** | Plain-code spike check, simple Patient Zero count (`readPostIds`), Trust Score breakdown card (optional single fast You.com call with 2s timeout fallback), plain-code Honesty Gate check (`"ALL DEPOSITS GUARANTEED"` -> `blocked` event -> clean honest rewrite) | Every beat triggers reliably in <200ms with zero flakiness | 1:30 |
 
-**Cut order if late:** 8, then the Archil exec forks (keep the git commits), then 3b.
+*Fallback note: Keep `ARCHIL=off` strictly as an emergency stage-Wi-Fi-outage switch. Never use it for normal rehearsals — we have unlimited Archil usage!*
 
 ---
 
-## PERSON 3: the big screen (folder `screen/`)
-What judges remember. **Start at 11:15 with fake data. Don't wait for anyone.**
+## PRIORITY #3 — PERSON 4: Server, Slick Phone UI, Operator Director, Deploy & Video (`server/`, `phone/`)
+**Make the stage experience effortless, gorgeous on mobile, and impossible to stall.**
 
-| # | Build | By |
-|---|---|---|
-| 1 | Scene: street, bank with a glass front, vault cash stack that scales with `bank.cash` | 12:00 |
-| 2 | 46 low-poly people; color by fear (green/yellow/red); judges' names floating; small badge if `hasPass` | 12:45 |
-| 3 | Queue: `queued` people walk to the door; cash flies out on `withdrawal` | 1:30 |
-| 4 | **News ticker / feed panel:** posts scroll; the judge's fake headline pops big | 1:45 |
-| 5 | **Patient Zero moment:** on a `trace` event, red lines draw from each queued person back to the headline, like an outbreak map | 2:15 |
-| 6 | **Trust card** above the headline (from the `trust` event), score counting down to 4/100 | 2:30 |
-| 7 | **Recall:** green wave over pass holders; **brake:** a gate at the door; **blocked:** big red stamp on the bank sign | 2:45 |
-| 8 | **Futures grid:** camera pulls back to 20 mini banks; failed ones go dark; the winner glows, then zoom back in. Ending: in the safety-off replay, the lights go out | 3:10 |
-
-**At 3:00, if 3D is shaky:** switch to the 2D version (dots, bars, grid, cards). The story still works.
+| # | Deliverable | Details | By |
+|---|---|---|---|
+| 1 | **WebSocket Server** | Holds live `World`, runs 250ms tick loop, broadcasts `state` + `event` to `/screen` and `/join`, delegates Archil calls to P2 off the hot path | 12:40 |
+| 2 | **Slick Mobile Phone UI (`/join`)** | Matches the dark war-room aesthetic of `/screen`: big clean name input, Verified Pass toggle, live agent status card (`Calm / Panicking / Recalled`), big **"SEND FAKE HEADLINE (30 words)"** input + **"WITHDRAW $10,000"** button | 1:30 |
+| 3 | **One-Click Demo Director (`/op`)** | Operator control deck: Start/Reset, Backup Fake Headline button, manual beat triggers (`Run 20 Futures`, `Trigger Blocked Lie`, `Apply Recall + Brake`, `Show Archil Diff`, `Kill RUN Sandbox`, `Archil Rewind (RUN Off)`), plus `Auto-Play` toggle | 1:50 |
+| 4 | **Public URL + QR Code** | Live public URL (tunnel or AWS/Coder port) so phones on venue Wi-Fi scan QR and join instantaneously; QR displayed cleanly on `/screen` idle state | 2:15 |
+| 5 | **README "What We Learned About Archil" + Banger Video + Submit** | Populate README with P2's real measured ms & Archil surprises; rehearse live on REAL Archil; record crisp 2–3 min demo video by 4:00; submit by 4:30 | 4:30 |
 
 ---
 
-## PERSON 4: phones, server, data, deploy, video (folders `server/`, `phone/`)
-The glue. And the submission is yours.
+## PRIORITY #4 (THIN & FAST) — PERSON 1: Thin Sim & Demo Pacing (`sim/`)
+**Functionality is the last priority — make the sim dead simple, rock-solid, and tuned purely for dramatic visual pacing. Finish by 1:15, then help P3 on visuals or P2 on Archil!**
 
-| # | Build | By |
-|---|---|---|
-| 1 | Server: holds the World, runs `tick` every 250 ms, calls P2's brain each tick, sends `state` + events over WebSocket | 12:00 |
-| 2 | **MongoDB:** insert every event; a change stream on `events` pushes to the screen (real MongoDB use); store posts + posters too | 12:45 |
-| 3 | **Phone page** `/join`: name, $10k balance, "my agent has a verified pass" switch, **Withdraw** button, bank's latest message, and **"Write a headline" box (30 words max)** that sends the post as the judge | 1:30 |
-| 4 | **Operator panel** `/op`: start, safety on/off, reset seed, inject a backup fake headline (in case no judge writes one) | 1:45 |
-| 5 | **Deploy** one server to AWS (EC2 or App Runner); QR code to `/join` | 2:00 |
-| 6 | **The number:** 30 seeded runs each of no RUN / RUN, plus pass vs no pass, using `runFast`; record survival % and money lost; put it in the README and on screen | 2:45 |
-| 7 | **README:** problem, what it does, the number, how to run, **every sponsor tool and what it does**, the papers + Barr + 23/5 facts (from SPEC "Checked stage facts") | 3:30 |
-| 8 | Record the 2-3 min video (follow the demo script below); submit GitHub + video + tools + names/emails | video 4:00, submit 4:30 |
+| # | Deliverable | Details | By |
+|---|---|---|---|
+| 1 | `newWorld(seed)` + `tick()` | Bank + 40 depositors (~35% with `hasPass`), simple fear/spread/queue rules tuned so a fake headline drains the bank dramatically in ~15–20 seconds with RUN off, and visibly recovers with Recall + Brake | 12:45 |
+| 2 | `injectHeadline()` + `applyDefense()` + `runFast()` | Standalone deterministic `runFast(world, move, scenario)` script that P2 executes inside the 20 Archil futures so the 5×4 grid reliably produces the dramatic winning `Recall + Brake` row vs dying rows (including the dying `Lie` row) | 1:15 |
+| 3 | **Pivot to Visual / Archil Support** | Once sim is rock-solid at 1:15, immediately help P3 polish 3D visuals/HUD animations OR help P2 wire Archil diff/kill/rewind | 1:15–3:15 |
 
 ---
 
-## STRETCH (only if everything above works by 2:45): "RUN gets stronger every attack"
-The pattern is Karpathy's autoresearch loop: edit one file, a locked grader gives one score, keep the change only if the score goes up, undo it if not.
-- **Attacker AI:** writes 20 fake headlines per round, trying to beat RUN's trust score (e.g. it drops "BREAKING", fakes a source).
-- **Locked grader** (`agent/eval.ts`, read-only): runs the 20 attacks through `runFast` and scores how many banks survive. The loop may NOT edit it.
-- **The only editable file:** `agent/rules.json` (trust-score weights + brake thresholds).
-- **The loop:** one small change per round; keep it if the survivals go up by at least 1; revert it if not; stop after 10 rounds or 4 misses in a row.
-- **Hidden check:** 10 extra fake headlines the loop never sees, run at the end, so it can't just memorize.
-- **On screen:** "Round 1: 6/20 attacks caught -> Round 10: 18/20", plus the hidden-check result.
-- **Owner:** P2 + P1 (who has free time). Cut it first if late.
-- **Why it's worth it:** tokens& rewarded a self-improving agent before, and it matches our winning pattern (test before trusting).
+## Explicitly Cut / Last-Priority Backlog (DO NOT TOUCH BEFORE 3:15 FREEZE)
+Only consider these if the 3D screen looks like a movie, all 6 Archil beats are 100% live and fast, and the demo has been rehearsed cleanly:
+- Live Bedrock MCP Depositor Agents (`docs/SPEC-STREAMS.md`)
+- Cognee memory graph
+- MongoDB Atlas change streams
+- Oasis war room / suspicious activity report
+- 30-run statistical benchmark harness
+- Karpathy self-improving autoresearch loop
+- Disaster Shock / `deposit` flow
 
 ---
-
-## The demo (3 min)
-1. "Tomorrow night, markets go 23/5. Fed Governor Barr warned AI agents could run a bank in minutes. Research shows one 30-word fake headline makes every AI agent sell at once." (20 s)
-2. A judge scans the QR code and writes a fake headline. Everyone watches the bank panic: people go red, the line forms, cash flies out. (30 s)
-3. RUN: the spike is caught, red lines trace back to the headline, and the trust card counts down to 4/100 (You.com: Reuters has no such story). (30 s)
-4. Recall: pass holders turn green, the brake gate drops. The 20 futures grid picks the next move. A lie is blocked in red. The bank survives. (45 s)
-5. The fraud report pops up in the Oasis war room: "@newsflash_24 bet against the bank 2 min before posting." (15 s)
-6. Same seed, no RUN: the lights go out. (20 s)
-7. The number: "Without RUN, a 30-word headline killed the bank in X of 30 runs. With RUN, Y of 30." (20 s)
 
 ## Rules
-- Pull before work. Write "doing now" in your `status/pN.md` and push it.
-- Stay in your own folder. `shared/types.ts` only changes after a team decision.
-- Freeze at 3:15. Keys only in `.env`.
-- Stuck for 20 minutes? Say it out loud. Simple and working beats fancy and broken.
+- Pull before work. Write "Doing now" in `status/pN.md` and push.
+- Stay in your own folder; coordinate changes to `shared/types.ts` via `status/decisions.md`.
+- **Feature freeze at 3:15 PM** — after 3:15, only visual polish, choreography timing, and bug fixes.
+- **Keys only in `.env`** (gitignored).
+- Rehearse on **REAL Archil** — unlimited usage!

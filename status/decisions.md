@@ -1,18 +1,39 @@
-# Team decisions (change only when the team agrees out loud)
+# Team decisions (LOCKED — Dec 5, 12:00 PM)
 
-## To decide at 11:00
-- LLM for proposals: Claude (README) or Gemini?
-- Archil: the README says optional, but it's the $20k prize. Make it real: a git commit per decision + forks via exec, or at least a snapshot of every fork.
-- Stack: Next.js phone + react-three-fiber screen (README). OK?
-- Who is p1 / p2 / p3 / p4?
-- NEW sponsor Oasis (2 winners, $1k credits + mic each): add the bank "war room" (bank AI posts decisions; big moves need a human OK in the room)? About 45 min, after 2:30. Owner? See docs/PARTNER-SETUP.md section 10.
+## Decided (EVERYONE FOLLOWS THESE)
 
-- UPGRADE (docs/research/round4-crazy-upgrade/UPGRADE.md): the run is started by a judge-written fake headline; RUN traces Patient Zero, proves it's fake with You.com, recalls it via agent passes, applies a plain-code brake, and flags whoever shorted the bank. Adopt? (Recommended: A+B+C+E core; F stretch.)
+1. **Priority order is locked:**
+   - **#1: The Live Demo + A Banger Look.** Cinema-grade 3D big screen, slick phone UI, tight choreography, one-click operator triggers. **NO "2D fallback" mindset** — invest upfront in making the 3D scene and HUD look incredible.
+   - **#2: Deep, Undeniable Archil Incorporation (UNLIMITED USAGE).** We have **unlimited Archil usage** (no 5-sandbox cap, no 1,000-call cap, no sandbox-hour rationing). Use real Archil primitives visibly on stage:
+     - Shared Archil disk as the bank's live state
+     - Real checkpoints (pre-headline, pre-brake, post-brake)
+     - **20 real concurrent Archil sandbox forks (`sandbox.fork()`) / parallel `disk.exec` runs** for the 20 Futures, displaying real measured ms on screen
+     - Real Archil rewind branch (`archil branches create --from-checkpoint`) for the RUN-off lights-out replay
+     - Real Archil diff (`GET /api/disks/{id}/checkpoints/{from}/diff/{to}` / `archil diff`) shown in the UI
+     - Live Kill Test ("You can't kill the bodyguard": kill a sandbox live, recover from the Archil disk with 0 lost)
+     - Real "What we learned about Archil" table in README with our measured numbers
+     - Rehearse freely on REAL Archil. Keep `ARCHIL=off` strictly as an emergency stage-Wi-Fi fallback.
+   - **#3 (Last Priority): Complex Backend Functionality.** Keep the sim, spike detector, trust score, honesty gate, and candidate logic dead simple, deterministic, and demo-tuned.
 
-- ADD-ON: source trust score. Don't trust credibility cues (they're what fake news copies). Check 4 things: (1) did the named source really publish it (You.com on their site), (2) the poster's track record (Cognee remembers it across runs), (3) the spread pattern (one account plus many new copycat accounts = red flag), (4) whether the poster profits (shorted the bank). Show a trust-score card. About 30-45 min, Person 2 + Cognee.
+2. **Stack:**
+   - Big screen (`/screen`): React + Three.js (`react-three-fiber` + `@react-three/drei` + bloom/postprocessing if smooth) — dark institutional war-room aesthetic, glowing cash vault, smooth camera choreography.
+   - Phone (`/join`) + Operator Director (`/op`): Clean, fast dark-mode web UI served by the same Node/TS server (or Next.js / Vite static bundle).
+   - Server + Sim + Archil Engine: Node 22 + TypeScript + WebSocket + `disk` SDK (`npm i disk`).
+   - LLM: Single tiny helper (`llm()`) using whatever key is fastest (Claude or Gemini), only where needed — never let an LLM latency spike stall a demo beat.
 
-- STRETCH: "RUN gets stronger every attack" self-improving loop (attacker headlines vs a locked grader; only agent/rules.json is editable). Only if the core is done by 2:45. See docs/BUILD-PLAN.md, STRETCH.
+3. **Explicitly DEMOTED to Last Priority / Cut Immediately if Behind:**
+   - Complex economic simulation math or 30-run statistical benchmark harnesses
+   - Live Bedrock MCP Depositor Agents (`docs/SPEC-STREAMS.md`) — only add if demo visuals + Archil are already 100% locked
+   - Cognee memory graph
+   - Oasis war room / fraud report
+   - Karpathy self-improving autoresearch loop
+   - Heavy MongoDB Atlas change-stream plumbing (Archil disk is the real source of truth; MongoDB optional only if trivial)
+   - Complex You.com web verification (1 quick call with instant clean fallback if slow/offline)
+   - Disaster Shock / `deposit` flow
 
-- ARCHIL (docs/research/round5-archil/ARCHIL-WIN.md): Archil's founder Hunter Leath is here today. Past Best Use winner = Teleport (shared disk is the only state; kill machines, 0 work lost); Best Overall = Model Derby (forks + crowd betting). Make Archil the backbone: bank on one disk, checkpoint every tick, futures = branches, replay = branch + archil diff, kill-RUN button, git audit repo, a 'What we learned about Archil' README section. Adopt?
+4. **Demo Safety Net:**
+   - Operator console (`/op`) has one-click buttons for every single demo beat + a backup fake headline so the stage demo can NEVER stall.
+   - Record a crisp backup video on REAL Archil by 3:45 PM.
 
-## Decided
+## Still to fill in (names only)
+- Assign `p1`, `p2`, `p3`, `p4` in `status/p1.md`..`status/p4.md`.

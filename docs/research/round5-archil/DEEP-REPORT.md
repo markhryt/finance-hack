@@ -1,5 +1,8 @@
 # How RUN can win Best Use of Archil today
 
+> **UPDATE (Dec 5, 12:00 PM) — UNLIMITED ARCHIL USAGE CONFIRMED:**
+> All Free-tier cap warnings below (5 concurrent sandboxes, 1,000 serverless calls, 1 sandbox hour, counting calls, asking Hunter for credits, rehearsing in `ARCHIL=off`) **no longer apply**. We have **unlimited Archil usage** today — go straight to 20 real concurrent Archil sandbox forks / parallel runs, real checkpoints, real diff, live Kill Test, real rewind branch, and unrestricted rehearsals on live Archil! See `ARCHIL-WIN.md` for the updated active plan.
+
 ## 1. The answer
 
 Make Archil the place where RUN's bank lives and the engine behind its "test 20 futures" step, not a log store bolted on at the end.

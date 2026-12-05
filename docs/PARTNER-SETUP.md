@@ -23,32 +23,25 @@
 | MongoDB | $1k cash, 1st place team | Atlas database |
 | Monk, Nimble, Google DeepMind | no prize | AR automation API, web data API, Gemini |
 
-## 1. Archil (biggest prize)
-- **Sign up:** console.archil.com. Free plan, no card. API key from the console.
-- **Env vars:** `ARCHIL_API_KEY`, `ARCHIL_REGION=aws-us-east-1`, `ARCHIL_GIT_URL` (git endpoint, once Git hosting is enabled in the console).
-- **Free plan limits (hard, no overage):**
-  - 5 disks of 10 GB each
-  - 1,000 serverless exec calls a month
-  - **1 sandbox hour a month**
-  - 30-minute sandbox sessions, 5 at a time
-  - egress allowlist only
-- **Ask the Archil booth for credits.**
-- **Install:** `npm i disk` (CLI: `npx disk`), or `pip install archil`. For agent tools: `@archildata/ai-sdk`.
-- **Basics:**
-  - `npx disk create my-disk`
-  - `npx disk exec <id> "ls"`: a Firecracker VM, the disk at /mnt/archil, 5-minute limit.
-- **Sandbox fork, about 33 ms:**
-  ```ts
-  sb = await archil.createSandbox({...}); exp = await sb.fork({name})
-  ```
-  - It is documented on Free.
-  - Stop a sandbox with mounted disks before forking, or you get a 409.
-- **Disk checkpoints and branches:** with the Linux `archil` CLI. There are no SDK examples.
-- **Git hosting (preview, Dec 2026):**
-  - `archil.git.repos.create`, `repo.commit` (no clone), `repo.fork` (copy-on-write, about 1 s), push webhooks.
-  - Whether the Free plan includes it is [UNVERIFIED].
+## 1. Archil (PRIMARY SPONSOR — UNLIMITED USAGE CONFIRMED!)
+- **Plan / Usage:** **WE HAVE UNLIMITED ARCHIL USAGE TODAY.** Ignore old Free-plan caps (no 5-sandbox cap, no 1,000-call cap, no 1-sandbox-hour cap, no rationing calls). Rehearse live on real Archil freely!
+- **Env vars:** `ARCHIL_API_KEY`, `ARCHIL_REGION=aws-us-east-1` (optional: `ARCHIL_GIT_URL` if Git hosting is enabled).
+- **Install:** `npm i disk` (Node 22.19+, CLI: `npx disk`), or `pip install archil`. For agent tools: `@archildata/ai-sdk`.
+- **Core primitives we use for real in RUN:**
+  - **Shared bank disk:** `npx disk create bank-disk` / `archil.getDisk(id)` — stores bank state, accounts, news feed, and decisions.
+  - **20 real parallel futures (UNLIMITED):**
+    - Real concurrent sandbox forks: `sb = await archil.createSandbox({...}); child = await sb.fork({name})` (stop sandbox first if a disk is mounted, or you get `409 sandbox_fork_mounted`), AND/OR
+    - Parallel serverless Firecracker exec: `disk.exec("...")` / `npx disk exec <id> "..."` (disk mounted at `/mnt/archil`, returns measured `timing`).
+    - Benchmark both in the first 15 minutes and pick the snappiest real path for the live 3D 5×4 grid!
+  - **Real checkpoints & rewind branches:** CLI-only on a mounted Linux disk (`archil checkpoints create`, `archil branches create --from-checkpoint`) — run inside a persistent Linux Archil sandbox called from Node. Use unique names per run (cannot be deleted).
+  - **Real checkpoint diff:** `GET /api/disks/{id}/checkpoints/{from}/diff/{to}?branch=` (same branch only; retry on `503 checkpoint_not_flushed`; fetch file contents via S3 `GetObject` / disk read).
+  - **Live Kill Test:** kill RUN's mounted Archil sandbox mid-crisis and boot a fresh sandbox on the same disk -> `0 decisions lost`.
 - **No MCP server.** Give Claude Code https://archil.com/skill.md instead.
-- **The RUN fit:** sandbox/repo fork per future, parallel exec, and the git history as the audit trail. Watch the 1 sandbox hour; exec calls are the cheaper path.
+
+---
+
+> **NOTE ON SPONSORS 2–10 BELOW (PRIORITY ORDER):**
+> Per `START-HERE.md` and `status/decisions.md`, **#1 is the Live Demo + Banger 3D Look**, **#2 is Unlimited Archil**, and **#3 (LAST) is extra backend functionality / extra sponsors**. Only wire You.com / LLM / MongoDB / Cognee / Coder / Oasis if they take minutes and NEVER risk slowing down the 3D screen or Archil!
 
 ## 2. MongoDB
 - **Setup:** Atlas M0 free. `atlas setup --clusterName fin --provider AWS --region us-east-1 ...`
@@ -109,26 +102,11 @@
   - A wallet private key for trades.
 - **Skill:** `npx skills add https://github.com/gensyn-ai/gensyn-delphi-skills --skill delphi`
 
-## Tonight, about 30 minutes
-1. **Archil:** account, key, enable Git hosting, `npx disk create t1` + exec. Check whether fork and git work on Free.
-2. **MongoDB:** Atlas cluster, URI, IP allowlist, hello world.
-3. **Cognee Cloud:** sign up now (slow provisioning). Also `pip install cognee` and `cognee-cli demo`.
-4. **You.com:** key, verify for +$90, one lite research curl.
-5. **Gemini:** key + hello world.
-6. **Coder:** `coder server` with Docker, one workspace.
-7. **Nimble:** key (optional). **Monk:** ask at the venue. **Delphi:** testnet key (optional).
-8. **Storage:** keep every key in a local `.env` that is gitignored. Never commit it.
+## Quick Setup Checklist (Demo-First)
+1. **Archil (REQUIRED — UNLIMITED USAGE):** put `ARCHIL_API_KEY` + `ARCHIL_REGION=aws-us-east-1` in `.env`, run `npm i disk`, test `npx disk create bank-disk`, 20 parallel sandbox forks / `disk.exec`, Linux sandbox checkpoint + branch + diff.
+2. **Optional / Last Priority only:** You.com (`YDC_API_KEY`) or Gemini/Claude key if used for optional polish — never block the 3D screen or Archil on them.
+3. **Storage:** keep every key in a local `.env` that is gitignored. Never commit it.
 
-## 10. Oasis (NEW on the hack page Dec 5): Best Use, 2 winning teams, $1,000 credits + DJI Mini Mic each
-- **What it is:** a shared workspace where humans and AI agents work together in rooms ("AI agent teammates").
+## 10. Oasis (OPTIONAL / DEFERRED — not on critical path)
+- **Note:** Oasis is not listed on the public Luma sponsor page and is **cut/deferred** under our demo-first priority order unless the 3D screen + all 6 Archil beats are 100% locked early.
 - **Docs:** https://joinoasis.com/proton/docs
-- **Two ways in:**
-  - **REST API** (org API key): create teams, agents and threads in code.
-  - **Oasis MCP** (per-agent key): an existing agent like Claude Code joins an Oasis team. It has 25 tools, e.g. send_message, list_threads, create_task.
-- **No-code option** exists. Exact endpoints are UNVERIFIED: read the API reference at the venue.
-- **RUN fit, the bank's "war room":**
-  - The bank AI posts each decision to an Oasis room with bank staff: the move, the 20-futures result, any blocked lie and its reason.
-  - Big moves (e.g. borrowing from the Fed above a threshold) wait for a human thumbs-up in the room.
-  - That's "safe enough to trust", and it's a real human-in-the-loop use.
-  - About 45 min of work. Do it after the futures work (2:30), before the 3:15 freeze.
-- **Ask at the Oasis table at 9:30:** for an API key/credits and what they count as "best use".
