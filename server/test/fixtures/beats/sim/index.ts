@@ -1,10 +1,10 @@
 // Fixture sim for the beat tests: the stand-in sim, plus
 //  - tick() returns sim-style events after a Headline (known, unknown and server-derived kinds), and
 //  - Headline text prefixes that set up a situation without waiting for the stand-in street:
-//      HOLD: freeze the world (the tick only counts), LOW: freeze with cash 3000, FAIL: freeze with the bank failed,
+//      HOLD: freeze the world (the tick only counts, and the teller still pays the line), LOW: freeze with cash 3000, FAIL: freeze with the bank failed,
 //      PAY: pay Depositor d0 3000 and mark it gone on the next tick.
 import type { Event } from "../../../../../shared/types.ts";
-import { stubSim, type Sim } from "../../../../src/sim-stub.ts";
+import { payQueue, stubSim, type Sim } from "../../../../src/sim-stub.ts";
 
 let frozen = false;
 let pay = false;
@@ -13,7 +13,7 @@ let queued: Event[] = [];
 export const sim: Sim = {
   newWorld(seed) { frozen = false; pay = false; queued = []; return stubSim.newWorld(seed); },
   tick(w) {
-    if (!frozen && !pay) { stubSim.tick(w); } else { w.tick++; }
+    if (!frozen && !pay) { stubSim.tick(w); } else { w.tick++; if (frozen) payQueue(w); } // a frozen world still has its teller
     if (pay) {
       pay = false;
       const d = w.depositors[0]!;
@@ -44,4 +44,5 @@ export const sim: Sim = {
     );
   },
   applyDefense: (w) => stubSim.applyDefense(w),
+  withdraw: (w, id) => stubSim.withdraw!(w, id),
 };

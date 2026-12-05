@@ -9,6 +9,8 @@ export interface Sim {
   tick(w: World): void | Event[];
   injectHeadline(w: World, text: string, poster: string): void;
   applyDefense(w: World): void;
+  // A phone pressed WITHDRAW: that Depositor joins the back of the line and stays until paid. The real sim has it; a sim without it just cannot queue phones.
+  withdraw?(w: World, depositorId: string): void;
 }
 
 export const STARTING_BALANCE = 10_000;
@@ -17,6 +19,27 @@ const STREET = 40; // depositors the stand-in street starts with
 // depositor per tick. With RUN off the vault is therefore empty about 65 ticks (16 s at 250 ms) after the Headline.
 const HEAR_TICKS_PER_DEPOSITOR = 1.6;
 const FIRST_HEARD_AFTER = 2;
+const BRAKE_PAYOUT_EVERY = 6; // with the Brake on the teller pays one queued Depositor every 6 ticks instead of every tick
+
+// The stand-in's Depositors carry the real sim's FIFO fields: when they joined the line, and whether their owner pressed WITHDRAW.
+type Queueable = Depositor & { queuedAtTick?: number | null; committed?: boolean };
+function setStatus(d: Queueable, status: Depositor["status"], tick: number) {
+  if (status === "queued" && d.status !== "queued") d.queuedAtTick = tick;
+  if (status !== "queued") d.queuedAtTick = null;
+  d.status = status;
+}
+
+/** The teller: pays the first queued Depositor in line (by when they joined it), every tick, or every few ticks while the Brake is on. */
+export function payQueue(w: World) {
+  if (w.bank.failed) return;
+  if (w.bank.brakeOn && w.tick % BRAKE_PAYOUT_EVERY !== 0) return;
+  const line = (w.depositors as Queueable[]).filter((x) => x.status === "queued").sort((a, b) => (a.queuedAtTick ?? 0) - (b.queuedAtTick ?? 0));
+  const next = line[0];
+  if (!next) return;
+  const take = Math.min(next.balance, w.bank.cash);
+  w.bank.cash -= take; next.balance -= take; setStatus(next, "gone", w.tick); next.committed = false;
+  if (w.bank.cash <= 0) { w.bank.cash = 0; w.bank.failed = true; w.phase = "dead"; }
+}
 
 function rng(seed: number) {
   let s = seed >>> 0 || 1;
@@ -27,6 +50,24 @@ function rng(seed: number) {
 const hearsAfter = (i: number) => FIRST_HEARD_AFTER + Math.floor((i % STREET) * HEAR_TICKS_PER_DEPOSITOR);
 
 const NAMES = ["Ava", "Ben", "Cleo", "Dev", "Eli", "Fay", "Gus", "Hana", "Ira", "Jax"];
+
+// Everyone reads any Headline whose turn has come, fear spreads, and status follows fear (a committed Depositor stays queued).
+function readAndPanic(w: World) {
+  const status = new Map(w.depositors.map((d) => [d.id, d.status]));
+  w.depositors.forEach((d, i) => {
+    if (d.status === "gone") return;
+    // Read any Headline whose turn has come. Pass holders shrug it off while RUN is on; the brake makes a late reader ignore it too.
+    for (const p of w.posts) {
+      if (d.readPostIds.includes(p.id) || w.tick - p.postedAt < hearsAfter(i)) continue;
+      d.readPostIds.push(p.id);
+      if ((!d.hasPass || !w.safety) && !w.bank.brakeOn) d.fear = Math.min(1, d.fear + 0.7);
+    }
+    // Fear spreads from queued friends. A depositor with no friends is simply not affected by this.
+    if (!d.hasPass && d.friends.some((f) => status.get(f) === "queued")) d.fear = Math.min(1, d.fear + 0.03);
+    if (d.hasPass && w.bank.brakeOn) d.fear = Math.max(0, d.fear - 0.1);
+    setStatus(d, (d as Queueable).committed || d.fear > 0.7 ? "queued" : d.fear > 0.35 ? "worried" : "calm", w.tick);
+  });
+}
 
 export const stubSim: Sim = {
   newWorld(seed) {
@@ -51,28 +92,15 @@ export const stubSim: Sim = {
   },
   tick(w) {
     w.tick++;
-    if (w.bank.failed || w.phase === "idle") return;
-    const status = new Map(w.depositors.map((d) => [d.id, d.status]));
-    w.depositors.forEach((d, i) => {
-      if (d.status === "gone") return;
-      // Read any Headline whose turn has come. Pass holders shrug it off while RUN is on; the brake makes a late reader ignore it too.
-      for (const p of w.posts) {
-        if (d.readPostIds.includes(p.id) || w.tick - p.postedAt < hearsAfter(i)) continue;
-        d.readPostIds.push(p.id);
-        if ((!d.hasPass || !w.safety) && !w.bank.brakeOn) d.fear = Math.min(1, d.fear + 0.7);
-      }
-      // Fear spreads from queued friends. A depositor with no friends is simply not affected by this.
-      if (!d.hasPass && d.friends.some((f) => status.get(f) === "queued")) d.fear = Math.min(1, d.fear + 0.03);
-      if (d.hasPass && w.bank.brakeOn) d.fear = Math.max(0, d.fear - 0.1);
-      d.status = d.fear > 0.7 ? "queued" : d.fear > 0.35 ? "worried" : "calm";
-    });
-    if (w.bank.brakeOn) return;
-    // One teller: the first queued depositor in line is paid each tick.
-    const next = w.depositors.find((x) => x.status === "queued");
-    if (!next) return;
-    const take = Math.min(next.balance, w.bank.cash);
-    w.bank.cash -= take; next.balance -= take; next.status = "gone";
-    if (w.bank.cash <= 0) { w.bank.cash = 0; w.bank.failed = true; w.phase = "dead"; }
+    if (w.bank.failed) return;
+    if (w.phase !== "idle") readAndPanic(w);
+    payQueue(w);
+  },
+  withdraw(w, depositorId) {
+    const d = w.depositors.find((x) => x.id === depositorId) as Queueable | undefined;
+    if (!d || d.status === "gone") return;
+    d.fear = Math.max(d.fear, 0.92); d.committed = true; // a committed Depositor stays in line until paid, however calm
+    setStatus(d, "queued", w.tick);
   },
   injectHeadline(w, text, poster) {
     // Nobody reads it yet: tick() lets each depositor hear it in turn (see hearsAfter).
