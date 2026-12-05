@@ -82,7 +82,9 @@ test("brain stays quiet when RUN is off (rewind replay)", () => {
 // ── Hoax memory (MongoDB Atlas vector search), with an injected fake lookup ──
 
 const METRO: HoaxMatch = { similarity: 0.91, mode: "vector", text: "WhatsApp warning: Metro Bank is going bust", event: "Metro Bank WhatsApp rumours", year: 2019, origin: "seed" };
-const flush = () => new Promise((r) => setTimeout(r, 5));
+// The lookup is started with setImmediate and resolves through a promise chain: on a slow box (the stage
+// machine, a Coder workspace) that took 12 ms, so a 5 ms wait raced it. 100 ms is plenty and still fast.
+const flush = () => new Promise((r) => setTimeout(r, 100));
 const post = (id: string, text = BACKUP) => ({ id, text, poster: "@newsflash_24", postedAt: 0, copiedBy: [] });
 const HOAX = "Matches known hoax";
 
