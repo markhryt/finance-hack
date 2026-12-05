@@ -56,7 +56,7 @@ Archil isn't a logging sidecar — **Archil IS the bank's state and simulation r
 
 - **Shared Archil Disk:** Bank balances, depositor accounts, news feed, and decision logs live as files on one shared Archil disk.
 - **Real Checkpoints:** Snapshots taken before the headline, before the brake, and after the brake (uniquely named per run).
-- **20 Real Parallel Futures:** 5 candidate bank moves × 4 world scenarios run simultaneously as 20 real parallel Archil sandbox forks / `disk.exec` runs — with real measured latency streamed directly onto the 3D futures grid.
+- **20 Real Parallel Futures:** 5 candidate bank moves × 4 world scenarios run simultaneously as 20 real parallel Archil `disk.exec` runs (microVMs on one disk) — with real measured latency streamed directly onto the 3D futures grid.
 - **Real Archil Diff:** `GET /api/disks/{id}/checkpoints/{from}/diff/{to}?branch=` comparing pre-brake vs post-brake on the same branch, rendered live on screen.
 - **Stateless Kill-and-Resume:** Killing RUN's sandbox loses zero state because the Archil disk is the single source of truth.
 - **Real Rewind Branch:** `disk.createBranch({ fromCheckpoint })` restores the exact pre-headline state onto a new branch for the RUN-off replay.
@@ -67,22 +67,14 @@ Measured by p2 on our real team disk (`aws-us-east-1`, Free plan), Dec 5 around 
 | Test / Primitive | Measured | Notes & Surprises |
 |---|---|---|
 | Disk creation & mount | *(not measured)* | |
-| Single serverless exec | ~110 ms (38 ms queue + 72 ms run) | Node v24 and the `archil` CLI are preinstalled in the exec microVM |
-| 20 parallel futures (`disk.exec` × 20) | all 20 in 1.75 s; median 298 ms, p95 1.74 s | One slow tail run (~1.7 s) while the rest took ~0.3 s, so each result is streamed as it lands |
+| Single serverless exec | ~110 ms (38 ms queue + 72 ms run) | From an earlier ad hoc check, not in `MEASURED.json` (the fastest exec in the 20-run batch was 136 ms). The `archil` CLI is preinstalled in the exec microVM |
+| 20 parallel futures (`disk.exec` × 20) | all 20 in 1.75 s; median 298 ms, max 1.74 s | One slow tail run (~1.7 s) while the rest took ~0.3 s, so each result is streamed as it lands. With n=20, p95 equals the max. The payload was a tiny file write, not the real `runFast` |
 | Checkpoint create | 15–20 ms (inside an exec; the exec around it ~135 ms) | No mount or long-lived sandbox needed: the CLI runs inside the exec |
 | Branch from checkpoint (Rewind) | 11 ms (`disk.createBranch`) | Docs call branches CLI-only; SDK v1.19.0 has it. Branch names must be unique and cannot be deleted |
 | Same-branch checkpoint diff | 616 ms including 2 × `503 checkpoint_not_flushed` retries | Metadata only (sizes, modes). File contents come from S3 `?versionId=<checkpoint>` |
 | Read state at a checkpoint / from a branch | 16 ms / 327 ms (first read) | S3 `GET /{disk}/{key}?versionId=<cp>` and `GET /{disk}.{branch}/{key}` |
-| Kill and replace the RUN sandbox | `stop()` 2.5 s, `delete()` 14 ms; replacement created and answering its first command in 506 ms, state read back identical | This is a graceful stop, not a SIGKILL. "0 decisions lost" means the state read back from the disk matches |
+| Kill and replace the RUN sandbox | `stop()` 2.5 s, `delete()` 14 ms; replacement created and answering its first command in 506 ms, state read back identical | About 3.1 s from stop to a working replacement (stop 2.5 s + delete + 0.5 s boot). This is a graceful stop, not a SIGKILL. "0 decisions lost" means the state read back from the disk matches |
 | Plan limits | Free plan: 5 concurrent sandboxes, 1,000 exec calls | One full demo run is about 25 exec calls |
-
----|---|---|
-| Disk creation & mount | *(TBD)* | |
-| Checkpoint create | *(TBD)* | CLI-only on mounted Linux disk |
-| 20 parallel futures (`sandbox.fork()` / `disk.exec`) | *(TBD median / p95)* | |
-| Branch from checkpoint (Rewind) | *(TBD)* | Unique branch names required |
-| Same-branch Checkpoint Diff | *(TBD)* | Retry on `503 checkpoint_not_flushed` |
-| Live sandbox SIGKILL recovery | *(TBD)* | `0` decisions lost |
 
 ---
 
@@ -107,7 +99,7 @@ Measured by p2 on our real team disk (`aws-us-east-1`, Free plan), Dec 5 around 
 | **Archil** *(Primary)* | Shared bank disk, checkpoints, 20 real parallel futures, real diff, live sandbox kill-and-resume, rewind branch |
 | **React Three Fiber / Three.js** | Cinema-grade 3D bank street, glowing shrinking vault, outbreak arcs, 5×4 futures grid, lights-out finale |
 | **Node.js + TypeScript + WebSockets** | Real-time state broadcast, phone `/join` app, and `/op` Demo Director console |
-| **Coder** | Every teammate built in their own Coder workspace (for example `RUN` and `mark-p2`), and our coding agents (Coder Agents, Claude Code) ran inside those workspaces. Archil sandboxes isolate the runtime; Coder workspaces isolate the people and agents building it |
+| **Coder** | Every teammate built in their own Coder workspace (for example `RUN` and `mark-p2`), and our coding agents (Coder Agents, Claude Code) ran inside those workspaces. Archil sandboxes isolate the runtime; Coder workspaces isolate the people and agents building it. We do not claim Coder's Agent Firewall or AI Gateway (paid add-ons we have not used), and RUN's runtime isolation is Archil's, not Coder's |
 | **You.com / LLM / Optional Sponsors** | *(Listed accurately based on what ships in the final build)* |
 
 ---
@@ -133,4 +125,6 @@ OP_KEY=<secret> PUBLIC_URL=https://<public-demo-url> npm start
 - `docs/TEAM-SPLIT.md`: role breakdown
 - `docs/research/round5-archil/ARCHIL-WIN.md`: Archil integration blueprint
 - `docs/research/round7-findings/FINDINGS.md`: Archil + Coder audit (plan corrections, fact-check, ops notes)
+- `docs/research/round8-archil-coder-audit/AUDIT.md`: docs-vs-measured reconciliation, stage-risk pre-mortem, Coder claims we can and cannot back
+- `archil/PLAN.md`, `archil/MEASURED.json`: the measured Archil numbers behind the table above
 - `docs/research/`: background research & citations

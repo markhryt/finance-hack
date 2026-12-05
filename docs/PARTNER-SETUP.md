@@ -23,17 +23,17 @@
 | MongoDB | $1k cash, 1st place team | Atlas database |
 | Monk, Nimble, Google DeepMind | no prize | AR automation API, web data API, Gemini |
 
-## 1. Archil (PRIMARY SPONSOR — UNLIMITED USAGE CONFIRMED!)
-- **Plan / Usage:** **WE HAVE UNLIMITED ARCHIL USAGE TODAY.** Ignore old Free-plan caps (no 5-sandbox cap, no 1,000-call cap, no 1-sandbox-hour cap, no rationing calls). Rehearse live on real Archil freely!
+## 1. Archil (PRIMARY SPONSOR — Free plan until upgraded)
+- **Plan / Usage:** **Free plan (measured):** 5 concurrent sandboxes, 1,000 exec calls, 1 sandbox-hour; "unlimited" was never confirmed. Ask Hunter for an upgrade, count calls, and keep about 100 in reserve for the stage.
 - **Env vars:** `ARCHIL_API_KEY`, `ARCHIL_REGION=aws-us-east-1` (optional: `ARCHIL_GIT_URL` if Git hosting is enabled).
 - **Install:** `npm i disk` (Node 22.19+, CLI: `npx disk`), or `pip install archil`. For agent tools: `@archildata/ai-sdk`.
 - **Core primitives we use for real in RUN:**
   - **Shared bank disk:** `npx disk create bank-disk` / `archil.getDisk(id)` — stores bank state, accounts, news feed, and decisions.
-  - **20 real parallel futures (UNLIMITED):**
-    - Real concurrent sandbox forks: `sb = await archil.createSandbox({...}); child = await sb.fork({name})` (stop sandbox first if a disk is mounted, or you get `409 sandbox_fork_mounted`), AND/OR
+  - **20 real parallel futures:**
+    - Sandbox forks (`sb.fork({name})`) are NOT what we use: a mounted sandbox must be stopped first (`409 sandbox_fork_mounted`), forks re-mount the same bank disk, Free caps sandboxes at 5, and it was never benchmarked.
     - Parallel serverless Firecracker exec: `disk.exec("...")` / `npx disk exec <id> "..."` (disk mounted at `/mnt/archil`, returns measured `timing`).
-    - Benchmark both in the first 15 minutes and pick the snappiest real path for the live 3D 5×4 grid!
-  - **Real checkpoints & rewind branches:** CLI-only on a mounted Linux disk (`archil checkpoints create`, `archil branches create --from-checkpoint`) — run inside a persistent Linux Archil sandbox called from Node. Use unique names per run (cannot be deleted).
+    - Measured path for the live 3D 5×4 grid: 20 parallel `disk.exec` (see `archil/PLAN.md`).
+  - **Real checkpoints & rewind branches:** checkpoint = `archil checkpoints create /mnt/archil <name>` run inside a `disk.exec` (no persistent sandbox); branch = SDK `disk.createBranch({ name, fromCheckpoint })`. Use unique names per run (cannot be deleted).
   - **Real checkpoint diff:** `GET /api/disks/{id}/checkpoints/{from}/diff/{to}?branch=` (same branch only; retry on `503 checkpoint_not_flushed`; fetch file contents via S3 `GetObject` / disk read).
   - **Live Kill Test:** kill RUN's mounted Archil sandbox mid-crisis and boot a fresh sandbox on the same disk -> `0 decisions lost`.
 - **No MCP server.** Give Claude Code https://archil.com/skill.md instead.
@@ -41,7 +41,7 @@
 ---
 
 > **NOTE ON SPONSORS 2–10 BELOW (PRIORITY ORDER):**
-> Per `START-HERE.md` and `status/decisions.md`, **#1 is the Live Demo + Banger 3D Look**, **#2 is Unlimited Archil**, and **#3 (LAST) is extra backend functionality / extra sponsors**. Only wire You.com / LLM / MongoDB / Cognee / Coder / Oasis if they take minutes and NEVER risk slowing down the 3D screen or Archil!
+> Per `START-HERE.md` and `status/decisions.md`, **#1 is the Live Demo + Banger 3D Look**, **#2 is real Archil (Free plan)**, and **#3 (LAST) is extra backend functionality / extra sponsors**. Only wire You.com / LLM / MongoDB / Cognee / Coder / Oasis if they take minutes and NEVER risk slowing down the 3D screen or Archil!
 
 ## 2. MongoDB
 - **Setup:** Atlas M0 free. `atlas setup --clusterName fin --provider AWS --region us-east-1 ...`
@@ -103,7 +103,7 @@
 - **Skill:** `npx skills add https://github.com/gensyn-ai/gensyn-delphi-skills --skill delphi`
 
 ## Quick Setup Checklist (Demo-First)
-1. **Archil (REQUIRED — UNLIMITED USAGE):** put `ARCHIL_API_KEY` + `ARCHIL_REGION=aws-us-east-1` in `.env`, run `npm i disk`, test `npx disk create bank-disk`, 20 parallel sandbox forks / `disk.exec`, Linux sandbox checkpoint + branch + diff.
+1. **Archil (REQUIRED — Free plan):** put `ARCHIL_API_KEY` + `ARCHIL_REGION=aws-us-east-1` in `.env`, run `npm i disk`, test `npx disk create bank-disk`, 20 parallel `disk.exec`, checkpoint inside an exec, `disk.createBranch`, REST diff.
 2. **Optional / Last Priority only:** You.com (`YDC_API_KEY`) or Gemini/Claude key if used for optional polish — never block the 3D screen or Archil on them.
 3. **Storage:** keep every key in a local `.env` that is gitignored. Never commit it.
 
