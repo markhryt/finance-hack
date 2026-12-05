@@ -10,7 +10,8 @@ RUN is a live AI bank run. AI-agent depositors (plus judges joining from their p
 
 **Where things are written down:**
 - Idea + architecture: **README.md** (Mark's; the source of truth)
-- Detailed plan: docs/SPEC.md
+- **THE BUILD PLAN (follow this): docs/BUILD-PLAN.md** (upgraded: fake-headline attack, Patient Zero, trust score, recall, brake, futures, honesty gate, fraud report)
+- Older detailed plan: docs/SPEC.md
 - Who does what: docs/TEAM-SPLIT.md
 - Sponsor keys/setup: docs/PARTNER-SETUP.md
 - Progress: **status/p1.md ... p4.md** (one file per person, so no conflicts) + status/decisions.md
