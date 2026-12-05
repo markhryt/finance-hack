@@ -1,4 +1,4 @@
-# Crowd realism: what to do with this (from Akhil, 3:12 PM)
+# Crowd realism: what to do with this (from Akhil, 3:05 PM)
 
 A mentor said the agents respond too fast and too uniformly: real people are not all on their phones, news arrives at different times, and panic spreads person to person. This folder is the answer.
 
