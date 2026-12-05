@@ -1,0 +1,152 @@
+.ss-root {
+  --ink: #f2f4f8;
+  --mute: #8b93a7;
+  --line: rgba(255, 255, 255, 0.09);
+  --surface: rgba(8, 10, 18, 0.9);
+  --red: #f0455a;
+  --cyan: #4cc9e0;
+  --amber: #f5a524;
+
+  position: fixed;
+  top: 236px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(760px, 44vw);
+
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.ss-card {
+  box-sizing: border-box;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--line);
+  border-radius: 6px;
+  padding: 16px 22px;
+  animation: ss-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ss-spike {
+  border-left-color: var(--red);
+}
+
+.ss-slowed {
+  border-left-color: var(--cyan);
+}
+
+.ss-label {
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.14em;
+  color: var(--mute);
+}
+
+.ss-label-red {
+  color: var(--red);
+}
+
+.ss-big {
+  margin-top: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 22px;
+  row-gap: 2px;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.ss-part {
+  white-space: nowrap;
+}
+
+.ss-reason {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.ss-trace {
+  margin-top: 10px;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 18px;
+  row-gap: 2px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--mute);
+}
+
+.ss-trace b {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.ss-slowed-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.ss-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--cyan);
+  animation: ss-pulse 2s ease-in-out infinite;
+}
+
+.ss-slowed-title {
+  font-size: 34px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.ss-slowed-sub {
+  margin-top: 8px;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--mute);
+}
+
+@keyframes ss-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ss-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-card,
+  .ss-dot {
+    animation: none;
+  }
+}
