@@ -25,7 +25,10 @@ async function setup(t: test.TestContext, env: Record<string, string> = {}) {
 
 type BeatAck = Extract<ServerMsg, { t: "beat" }>;
 const acks = (c: WsClient) => c.messages.filter((m): m is BeatAck => m.t === "beat");
-const started = (c: WsClient) => acks(c).filter((a) => a.status === "running").map((a) => a.name);
+const started = (c: WsClient) => acks(c).filter((a) => a.status === "running" && a.name !== "autoplay").map((a) => a.name);
+// The autoplay acks, in order, as "running" / "done" / "failed".
+const autoplayAcks = (c: WsClient) => acks(c).filter((a) => a.name === "autoplay");
+const autoplayStatuses = (c: WsClient) => autoplayAcks(c).map((a) => a.status);
 const ack = (c: WsClient, name: string, status: BeatAck["status"], ms = 5000) =>
   c.waitFor((m) => m.t === "beat" && m.name === name && m.status === status, ms, `${name} ${status} ack`) as Promise<BeatAck>;
 const finished = (c: WsClient, name: string, ms = 5000) =>
@@ -51,7 +54,7 @@ test("start resets the world first", async (t) => {
   await ack(op, "reset", "done");
   const afterReset = await screen.waitForState((w) => w.posts.length === 0, 2000, "fresh world");
   assert.equal(afterReset.phase, "idle");
-  const first = op.messages.slice(before).filter((m): m is BeatAck => m.t === "beat" && m.status === "running")[0];
+  const first = op.messages.slice(before).filter((m): m is BeatAck => m.t === "beat" && m.status === "running" && m.name !== "autoplay")[0];
   assert.equal(first?.name, "reset", "reset is the first beat auto-play fires");
   await ack(op, "shock", "done"); // and the Headline works again because the reset re-armed it
   await screen.waitForState((w) => w.posts.length === 1);
@@ -147,4 +150,76 @@ test("a beat that never acknowledges is given up on after the ack timeout", asyn
   await ack(op, "kill_sandbox", "done", 6000);
   assert.equal(acks(op).some((a) => a.name === "run_futures" && a.status !== "running"), false);
   assert.match(server.log(), /run_futures: timeout, carrying on/);
+});
+
+test("acks: start sends autoplay running, a natural end sends done, to operators only", async (t) => {
+  const { op, screen } = await setup(t, pausesOf(30));
+  op.op({ t: "autoplay", on: true });
+  await ack(op, "autoplay", "running");
+  assert.deepEqual(autoplayStatuses(op), ["running"]);
+  const i = (name: string, status: string) => op.messages.findIndex((m) => m.t === "beat" && m.name === name && m.status === status);
+  const done = await ack(op, "autoplay", "done", 8000);
+  assert.deepEqual(autoplayStatuses(op), ["running", "done"]);
+  assert.equal(done.error, undefined);
+  assert.ok(i("autoplay", "running") < i("reset", "running"), "autoplay running comes before the first beat");
+  assert.ok(i("rewind", "done") < i("autoplay", "done"), "autoplay done comes after the last beat");
+  await sleep(100);
+  assert.deepEqual(autoplayStatuses(op), ["running", "done"], "nothing after done");
+  assert.equal(screen.messages.some((m) => m.t === "beat"), false, "screens never get beat acks");
+  // a second run is announced again
+  op.op({ t: "autoplay", on: true });
+  await op.waitFor(() => autoplayStatuses(op).length === 3, 3000, "second running");
+  assert.deepEqual(autoplayStatuses(op), ["running", "done", "running"]);
+});
+
+test("acks: autoplay off sends done once, and off when stopped sends nothing", async (t) => {
+  const { op } = await setup(t, pausesOf({ AFTER_RESET: 30, AFTER_SHOCK: 5000 }));
+  op.op({ t: "autoplay", on: true });
+  await finished(op, "shock");
+  op.op({ t: "autoplay", on: false });
+  const done = await ack(op, "autoplay", "done");
+  assert.equal(done.error, undefined);
+  op.op({ t: "autoplay", on: false });
+  await sleep(300);
+  assert.deepEqual(autoplayStatuses(op), ["running", "done"]);
+  assert.deepEqual(started(op), ["reset", "shock"]);
+});
+
+test("acks: a Reset from the operator mid-run ends it with done, before that reset's own ack", async (t) => {
+  const { op } = await setup(t, pausesOf({ AFTER_RESET: 30, AFTER_SHOCK: 5000 }));
+  op.op({ t: "autoplay", on: true });
+  await finished(op, "shock");
+  const before = op.messages.length;
+  const resetDone = op.next((m) => m.t === "beat" && m.name === "reset" && m.status === "done", 3000, "the operator's reset");
+  op.op({ t: "reset" });
+  await ack(op, "autoplay", "done");
+  await resetDone;
+  assert.deepEqual(autoplayStatuses(op), ["running", "done"]);
+  const after = op.messages.slice(before).filter((m): m is BeatAck => m.t === "beat").map((m) => `${m.name}:${m.status}`);
+  assert.deepEqual(after.slice(0, 2), ["autoplay:done", "reset:running"]);
+  await sleep(300);
+  assert.deepEqual(autoplayStatuses(op), ["running", "done"], "the run is over: no further acks");
+});
+
+test("acks: a duplicate start while running re-acks running and never starts a second run", async (t) => {
+  const { op } = await setup(t, pausesOf({ AFTER_RESET: 300 }));
+  op.op({ t: "autoplay", on: true });
+  op.op({ t: "autoplay", on: true });
+  await op.waitFor(() => autoplayStatuses(op).length === 2, 3000, "second running");
+  assert.deepEqual(autoplayStatuses(op), ["running", "running"]);
+  await ack(op, "autoplay", "done", 8000);
+  assert.deepEqual(autoplayStatuses(op), ["running", "running", "done"], "one done: one run");
+  assert.deepEqual(started(op), ORDER);
+});
+
+test("a beat dropped as a duplicate is not waited for: auto-play moves on at once", async (t) => {
+  // run_futures hangs and holds the queue. A manual one during the pause makes auto-play's own run_futures a duplicate.
+  const { server, op } = await setup(t, { ...pausesOf({ AFTER_RESET: 30, AFTER_SHOCK: 500 }), BEATS_ENGINE: "hang", AUTOPLAY_ACK_TIMEOUT_MS: "5000" });
+  op.op({ t: "autoplay", on: true });
+  await ack(op, "shock", "done");
+  op.op({ t: "run_futures" });
+  await ack(op, "run_futures", "running");
+  await sleep(1200);
+  assert.match(server.log(), /autoplay step 3\/8 run_futures: dropped, carrying on/);
+  assert.doesNotMatch(server.log(), /run_futures: timeout/, "no ack timeout was waited out");
 });

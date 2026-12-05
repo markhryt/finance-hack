@@ -2,7 +2,7 @@
 import type { Event, OpMsg, ServerMsg, World } from "../../shared/types.ts";
 import { BACKUP_HEADLINE, FALSE_CLAIM, INIT_TIMEOUT_MS, MAX_HEADLINE_CHARS, MAX_HEADLINE_WORDS } from "./config.ts";
 import { engine, sim } from "./load.ts";
-import { clean, clampWords, clearBeatQueue, guarded, logErr, safe, soft } from "./util.ts";
+import { clean, clampWords, clearBeatQueue, enqueueBeat, logErr, safe, soft } from "./util.ts";
 import { clients, emit, freshWorld, send, state, type Client } from "./state.ts";
 import { blockedPayload, fireHeadline, postPayload, recallPayload, spikePayload, withdrawalPayload } from "./derive.ts";
 import { addTestCustomers, headlineAllowed, noteHeadline, onWorldReplaced } from "./players.ts";
@@ -29,7 +29,25 @@ export function onBeatAck(fn: (m: BeatAck) => void): () => void {
   return () => { ackListeners.delete(fn); };
 }
 
-function ackOps(m: BeatAck) {
+/** Hear every beat dropped because the same beat was already queued or running (auto-play must not wait for an ack that will not come). */
+const droppedListeners = new Set<(name: string) => void>();
+export function onBeatDropped(fn: (name: string) => void): () => void {
+  droppedListeners.add(fn);
+  return () => { droppedListeners.delete(fn); };
+}
+const beatDropped = (name: string) => {
+  for (const l of droppedListeners) { try { l(name); } catch (e) { logErr("beat dropped listener")(e); } }
+};
+
+// Queue a beat (see enqueueBeat); a beat dropped as a duplicate is announced to onBeatDropped listeners only, never to the operator.
+function guarded<M>(label: string, fn: (m: M) => Promise<void> | void) {
+  return (m: M) => {
+    if (!enqueueBeat(label, () => fn(m))) beatDropped(label);
+  };
+}
+
+/** Send a beat acknowledgement to operator clients only (and to onBeatAck listeners). */
+export function ackOps(m: BeatAck) {
   for (const fn of ackListeners) { try { fn(m); } catch (e) { logErr("beat ack listener")(e); } }
   for (const c of clients) if (c.role === "op") send(c, m);
 }
@@ -53,7 +71,7 @@ function tracked<M>(name: OpMsg["t"], fn: (m: M) => Promise<void> | void) {
 const unqueuedRunning = new Map<string, symbol>();
 function once<M>(name: string, fn: (m: M) => Promise<void> | void) {
   return async (m: M) => {
-    if (unqueuedRunning.has(name)) return;
+    if (unqueuedRunning.has(name)) { beatDropped(name); return; }
     const token = Symbol(name);
     unqueuedRunning.set(name, token);
     try { await fn(m); } finally { if (unqueuedRunning.get(name) === token) unqueuedRunning.delete(name); }
