@@ -1,5 +1,7 @@
 // The world, the connected clients, and how messages leave the server. Shared and read-only for tickets.
 import type { WebSocket } from "ws";
+import { webCheck, withWebFactor } from "./webcheck.ts";
+import type { TrustData } from "../../shared/types.ts";
 import type { Event, ServerMsg, World } from "../../shared/types.ts";
 import { BACKUP_HEADLINE, BOOT, INIT_TIMEOUT_MS, MAX_BUFFERED } from "./config.ts";
 import { engine, sim } from "./load.ts";
@@ -52,7 +54,15 @@ export function broadcastState() {
 export const emit = (kind: Event["kind"], data: Record<string, unknown> = {}) => {
   const s = JSON.stringify({ t: "event", event: { tick: state.world.tick, kind, data } } satisfies ServerMsg);
   for (const c of clients) if (c.role !== "phone") send(c, s);
+  if (kind === "trust" && !data.webCheck) void webFollowUp(data as unknown as TrustData);
 };
+// You.com live web check: sends the Trust Card again with one web reason on top. Late or failed answers are dropped (server/src/webcheck.ts).
+async function webFollowUp(trust: TrustData) {
+  const world = state.world, post = world.posts.find((p) => p.id === trust.postId);
+  const check = post && await webCheck(post.text).catch(() => null);
+  // The sim makes a new world object every tick, so compare the run and the post, not the object. A reset or a rewind changes one of them.
+  if (check && state.world.runId === world.runId && state.world.safety && state.world.posts.some((p) => p.id === trust.postId && p.text === post.text)) emit("trust", { ...withWebFactor(trust, check) });
+}
 
 // Last, because the engine gets `emit` (the RUN brain sends spike/trace/trust through it).
 await soft("engine.init", engine.init?.(state.world, emit), INIT_TIMEOUT_MS);
