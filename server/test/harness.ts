@@ -9,6 +9,11 @@ export const SERVER_ENTRY = path.resolve(here, "../src/index.ts");
 /** Fixture root holding the stand-in sim and Archil engine. Tests must never load the real archil/index.ts. */
 export const FIXTURES = path.join(here, "fixtures");
 
+/** Fixture root pairing the real sim with the stand-in RUN brain (spike, trace, trust on a fixed schedule). No Archil. */
+export const RUN_BRAIN_ROOT = path.join(FIXTURES, "roots", "run-brain");
+export type TrustVerdict = "LIKELY FAKE" | "UNVERIFIED" | "PLAUSIBLE";
+const VERDICTS: readonly TrustVerdict[] = ["LIKELY FAKE", "UNVERIFIED", "PLAUSIBLE"];
+
 export interface RunningServer {
   port: number;
   base: string; // http://127.0.0.1:<port>
@@ -53,4 +58,20 @@ export async function startServer(opts: StartOptions): Promise<RunningServer> {
       if (child.exitCode === null) { child.kill("SIGKILL"); await exited; }
     },
   };
+}
+
+export interface RunBrainOptions {
+  verdict?: TrustVerdict; // the Trust verdict the stand-in emits; default "LIKELY FAKE" (not PLAUSIBLE)
+  delaysMs?: [spike: number, trace: number, trust: number]; // after the Headline; default [2500, 3500, 4500]
+  tickMs?: number;
+  env?: Record<string, string>;
+}
+
+/** Starts the server on RUN_BRAIN_ROOT. After a Shock the stand-in emits RUN's `spike` ({detected: true}), `trace` and `trust`. */
+export function startRunBrainServer(opts: RunBrainOptions = {}): Promise<RunningServer> {
+  if (opts.verdict !== undefined && !VERDICTS.includes(opts.verdict)) throw new Error(`unknown Trust verdict "${opts.verdict}"`);
+  const env: Record<string, string> = { ...opts.env };
+  if (opts.verdict) env.RUN_BRAIN_VERDICT = opts.verdict;
+  if (opts.delaysMs) env.RUN_BRAIN_DELAYS_MS = opts.delaysMs.join(",");
+  return startServer({ fixtureRoot: RUN_BRAIN_ROOT, tickMs: opts.tickMs, env });
 }
