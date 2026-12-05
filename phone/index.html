@@ -4,86 +4,268 @@
 <meta name="theme-color" content="#070b14"><title>RUN · Join</title>
 <link rel="stylesheet" href="/phone/style.css"></head>
 <body>
-<h1><span id="dot" class="dot"></span>RUN · FIRST CITY BANK</h1>
+<div class="topbar">
+  <h1><span id="dot" class="dot"></span>RUN · FIRST CITY BANK</h1>
+  <span id="conn" class="conn" role="status" aria-live="polite">CONNECTING…</span>
+</div>
 
 <section id="join">
   <h2>Join the bank</h2>
   <div class="card">
     <label for="name">Your name</label>
-    <input id="name" type="text" maxlength="24" autocomplete="off" placeholder="e.g. Judge Riley">
-    <div class="switch"><div><b>Verified Pass</b><div class="dim">Pass holders can be recalled by RUN</div></div><input id="pass" type="checkbox"></div>
+    <input id="name" type="text" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="go" placeholder="e.g. Judge Riley">
+    <label class="switch"><span><b>Verified Pass</b><span class="dim" style="display:block">Pass holders can be recalled by RUN</span></span><input id="pass" type="checkbox" role="switch"></label>
     <button id="joinBtn">ENTER</button>
   </div>
 </section>
 
 <section id="play" class="hidden">
-  <div class="card">
+  <div class="card" id="acct">
     <label>Your account</label>
-    <div class="row"><div class="big" id="bal">$10,000</div><div style="text-align:right"><span id="status" class="pill calm">CALM</span></div></div>
-    <div class="bar"><i id="fear" style="width:5%"></i></div>
-    <div class="dim" id="msg" style="margin-top:10px"></div>
+    <div class="row"><div class="hero" id="bal">$—</div><div style="text-align:right"><span id="status" class="pill calm">CALM</span></div></div>
+    <div class="bar fear"><i id="fear" style="width:5%"></i></div>
+    <div class="dim" id="msg" style="margin-top:10px" aria-live="polite"></div>
   </div>
   <div class="card">
-    <label for="headline">Fake headline <span id="count">0</span>/30 words</label>
-    <textarea id="headline" placeholder="BREAKING: ..."></textarea>
+    <label for="headline">Fake headline <span id="counter"><span id="count">0</span>/30 words</span></label>
+    <textarea id="headline" placeholder="BREAKING: ..." enterkeyhint="done"></textarea>
+    <div class="dim hint" id="hint"></div>
     <div style="height:10px"></div>
     <button id="headBtn" class="red">SEND FAKE HEADLINE</button>
   </div>
-  <button id="wdBtn" class="green">WITHDRAW $10,000</button>
+  <button id="editBtn" class="linkbtn">Change name or Pass</button>
+
+  <div id="state" class="screenState hidden" role="status" aria-live="polite"></div>
+  <div id="flash" aria-live="polite"></div>
+  <div id="bar"><button id="wdBtn" class="green" disabled>JOINING…</button></div>
 </section>
 
 <script type="module">
 import { connect } from "/phone/ws.js";
 const $ = (id) => document.getElementById(id);
-let me = sessionStorage.getItem("runName") ? { name: sessionStorage.getItem("runName"), hasPass: sessionStorage.getItem("runPass") === "1" } : null;
-let myId = null, lastRecalled = false;
-// Stable id for this phone so a Wi-Fi reconnect re-seats the same depositor instead of adding a ghost.
-const token = localStorage.getItem("runToken") || (crypto.randomUUID?.() ?? String(Math.random()).slice(2));
-localStorage.setItem("runToken", token);
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch { /* private mode */ } },
+};
+// Name and Pass used to live in sessionStorage; carry them over once so an open tab keeps its seat.
+for (const k of ["runName", "runPass"]) {
+  try { const v = sessionStorage.getItem(k); if (v !== null && store.get(k) === null) store.set(k, v); } catch { /* ignore */ }
+}
 const money = (n) => "$" + Math.round(n).toLocaleString();
+const MAX_WORDS = 30, MAX_CHARS = 280; // match the server's clamps
+
+// Stable id for this phone so a Wi-Fi reconnect or a re-opened tab re-seats the same depositor.
+const token = store.get("runToken") || (crypto.randomUUID?.() ?? Date.now().toString(36) + String(Math.random()).slice(2));
+store.set("runToken", token);
+
+let me = store.get("runName") ? { name: store.get("runName"), hasPass: store.get("runPass") === "1" } : null;
+let myId = null, world = null, lastD = null, peak = 0, peakId = null;
+{ const [pid, pv] = (store.get("runPeak") ?? "").split(":"); if (pid && Number.isFinite(+pv)) { peakId = pid; peak = +pv; } } // survives reloads and reconnects
+const savePeak = () => store.set("runPeak", peakId + ":" + peak);
+let lock = null, lastFullAt = 0, joinGap = 2500;
+let connected = false, everUp = false, lastJoinAt = 0;
+let wdPending = false, wdTimer = null, headLockUntil = 0;
+let lastSent = null, flashTimer = null;
+
+const sendJoin = () => { lastJoinAt = Date.now(); return link.send({ t: "join", ...me, token }); };
 
 const link = connect("phone", {
-  onStatus(ok) { $("dot").classList.toggle("on", ok); if (ok && me) link.send({ t: "join", ...me, token }); },
-  onNotice(text) { $("msg").textContent = text; },
-  onYou(id) { myId = id; },
+  onStatus(ok) {
+    connected = ok;
+    if (ok) { everUp = true; if (me) sendJoin(); }
+    else {
+      myId = null; // the server re-sends our id after the next join
+      clearWithdrawPending(); // a drop is not a rejection: the next state shows "gone" if it went through
+    }
+    render();
+  },
+  onNotice(text) {
+    const back = lastSent && Date.now() - lastSent.at < 4000;
+    if (back) {
+      // The server refused the headline we just sent: give the text back and say so.
+      const ta = $("headline");
+      if (!ta.value.trim()) { ta.value = lastSent.text; updateCount(); }
+      lastSent = null;
+      flash("Headline not used: " + text + " Your text is back in the box.");
+    } else if (/bank is full/i.test(text)) {
+      // We re-ask for a seat on a timer: say it once, then ask less often.
+      joinGap = 15000;
+      if (Date.now() - lastFullAt > 15000) flash(text);
+      lastFullAt = Date.now();
+    } else flash(text);
+  },
+  onYou(id) { myId = id; if (id !== peakId) { peakId = id; peak = 0; savePeak(); } render(); },
   onState(w) {
-    if (!me) return;
-    const d = w.depositors.find((x) => x.id === myId);
-    if (!d) return;
-    $("bal").textContent = money(d.balance);
-    $("fear").style.width = Math.round(d.fear * 100) + "%";
-    const recalled = d.hasPass && w.bank.brakeOn && d.status !== "gone";
-    const label = recalled ? "RECALLED" : d.status === "gone" ? "WITHDRAWN" : d.status === "queued" ? "PANICKING" : d.status.toUpperCase();
-    const cls = recalled ? "recalled" : d.status;
-    $("status").className = "pill " + cls; $("status").textContent = label;
-    $("msg").textContent = w.bank.failed ? "The bank has failed." : w.bank.message;
-    $("wdBtn").disabled = d.status === "gone" || w.bank.brakeOn || w.bank.failed;
-    lastRecalled = recalled;
+    world = w;
+    const d = depositor();
+    if (d) {
+      lastD = d; joinGap = 2500;
+      if (d.status === "gone") clearWithdrawPending();
+      else if (d.balance > peak) { peak = d.balance; savePeak(); }
+    }
+    // Missing after a reset or rewind: ask to be seated again, but not on every tick.
+    else if (me && connected && Date.now() - lastJoinAt > joinGap) sendJoin();
+    render();
   },
 });
 
+const depositor = () => (world && myId ? world.depositors.find((x) => x.id === myId) : undefined);
+
+function flash(text, kind = "") {
+  clearTimeout(flashTimer);
+  const f = $("flash");
+  f.replaceChildren();
+  if (!text) return;
+  const el = document.createElement("div");
+  el.textContent = text; if (kind) el.className = kind;
+  f.append(el);
+  flashTimer = setTimeout(() => f.replaceChildren(), 7000);
+}
+const setText = (el, t) => { if (el.textContent !== t) el.textContent = t; };
+
+function clearWithdrawPending() { wdPending = false; clearTimeout(wdTimer); wdTimer = null; }
+
+function withdrawState(d, bank, failed) {
+  if (!connected) return ["RECONNECTING…", true];
+  if (!d) return [lastD ? "RE-JOINING…" : "JOINING…", true];
+  if (d.status === "gone") return ["WITHDRAWN", true];
+  if (wdPending) return ["WITHDRAWING…", true];
+  if (failed) return ["THE BANK HAS FAILED", true];
+  if (bank.brakeOn) return ["WITHDRAWALS PAUSED", true];
+  if (d.balance <= 0) return ["NOTHING TO WITHDRAW", true];
+  if (bank.cash <= 0) return ["THE BANK IS OUT OF CASH", true];
+  return ["WITHDRAW " + money(Math.min(d.balance, bank.cash)), false];
+}
+
+function render() {
+  // Connection state: always visible text, never colour alone.
+  const conn = $("conn");
+  setText(conn, connected ? "LIVE" : everUp ? "RECONNECTING…" : "CONNECTING…");
+  conn.className = "conn " + (connected ? "on" : "wait");
+  $("dot").className = "dot " + (connected ? "on" : "wait");
+  if (!me) return;
+
+  const bank = world?.bank;
+  const d = depositor();
+  const shown = d ?? lastD;
+  const failed = !!(bank?.failed || world?.phase === "dead");
+  const recalled = !!(d && d.hasPass && bank?.brakeOn && d.status !== "gone");
+  let mode = "calm";
+  if (failed) mode = "failed";
+  else if (recalled) mode = "recalled";
+  else if (d?.status === "gone") mode = "gone";
+  else if (d?.status === "queued" || (d?.status === "worried" && world.phase === "panic")) mode = "panic";
+  else if (d?.status === "worried") mode = "worried";
+
+  if (shown) {
+    setText($("bal"), money(shown.balance));
+    $("fear").style.width = Math.round(shown.fear * 100) + "%";
+  }
+  const label = { calm: "CALM", worried: "WORRIED", panic: "PANICKING", recalled: "RECALLED", gone: "WITHDRAWN", failed: "BANK FAILED" }[mode];
+  const pill = $("status");
+  setText(pill, d ? label : "—"); pill.className = "pill " + (d ? { panic: "queued", failed: "gone" }[mode] ?? mode : "calm");
+  $("acct").className = "card st-" + (d ? mode : "calm");
+  setText($("msg"), !d ? (connected ? "Re-joining the bank…" : "Offline — your seat is saved. Reconnecting…")
+    : failed ? "The bank has failed." : bank.message);
+
+  // Full-screen states, driven by world.phase, bank.failed, bank.brakeOn and our own Depositor.
+  const st = $("state");
+  const out = peak - (shown?.balance ?? 0);
+  const screens = {
+    panic: ["PANIC", "BANK RUN", "Everyone is rushing for the exit.", d ? "Your money: " + money(d.balance) : ""],
+    recalled: ["RECALLED", "RUN PULLED YOU BACK", "Your verified Pass was honoured. Withdrawals are paused and your money is safe.", d ? "Safe: " + money(d.balance) : ""],
+    failed: ["BANK FAILED", "IT'S OVER", d?.status === "gone" ? "You got out before the doors closed." : "The vault is empty.", d?.status === "gone" ? (out > 0 ? "You kept " + money(out) : "") : d ? "Stuck inside: " + money(d.balance) : ""],
+  };
+  const sc = screens[mode];
+  st.classList.toggle("hidden", !sc);
+  if (sc) {
+    st.className = "screenState " + mode;
+    const html = [["tag", sc[0]], ["title", sc[1]], ["sub", sc[2]], ["amt", sc[3]]];
+    const sig = html.map((x) => x[1]).join("|");
+    if (st.dataset.sig !== sig) {
+      st.dataset.sig = sig;
+      st.replaceChildren(...html.filter((x) => x[1]).map(([c, t]) => { const e = document.createElement("div"); e.className = c; e.textContent = t; return e; }));
+    }
+  } else delete st.dataset.sig;
+
+  const [wdLabel, wdOff] = withdrawState(d, bank, failed);
+  setText($("wdBtn"), wdLabel); $("wdBtn").disabled = wdOff;
+  updateHeadButton(d, failed);
+}
+
+function updateHeadButton(d, failed) {
+  const ready = connected && !!d && !failed;
+  $("headBtn").disabled = !ready || headCheck().over || Date.now() < headLockUntil;
+  setText($("headBtn"), !connected ? "RECONNECTING…" : !d ? "JOINING…" : failed ? "THE BANK HAS FAILED" : headCheck().over ? "TRIM THE HEADLINE" : "SEND FAKE HEADLINE");
+}
+
+// ---- join ----
+function showJoin() { $("join").classList.remove("hidden"); $("play").classList.add("hidden"); if (me) { $("name").value = me.name; $("pass").checked = me.hasPass; } }
 function enter() {
   $("join").classList.add("hidden"); $("play").classList.remove("hidden");
-  link.send({ t: "join", ...me, token });
+  sendJoin(); wake(); render();
 }
-if (me) enter();
-$("joinBtn").onclick = () => {
+function submitJoin() {
   const name = $("name").value.trim(); if (!name) return $("name").focus();
   me = { name, hasPass: $("pass").checked };
-  sessionStorage.setItem("runName", name); sessionStorage.setItem("runPass", me.hasPass ? "1" : "0");
+  store.set("runName", name); store.set("runPass", me.hasPass ? "1" : "0");
   enter();
-};
-const words = (s) => s.trim().split(/\s+/).filter(Boolean);
-$("headline").oninput = () => {
-  const w = words($("headline").value);
-  if (w.length > 30) $("headline").value = w.slice(0, 30).join(" ");
-  $("count").textContent = Math.min(w.length, 30);
-};
+}
+$("joinBtn").onclick = submitJoin;
+$("name").onkeydown = (e) => { if (e.key === "Enter") submitJoin(); };
+$("editBtn").onclick = showJoin;
+if (me) { $("name").value = me.name; $("pass").checked = me.hasPass; enter(); }
+
+// ---- headline box: count only, never rewrite what the Customer typed ----
+function headCheck() {
+  const text = $("headline").value;
+  const words = text.trim().split(/\s+/).filter(Boolean).length;
+  const chars = text.replace(/\s+/g, " ").trim().length;
+  return { words, chars, over: words > MAX_WORDS || chars > MAX_CHARS };
+}
+function updateCount() {
+  const c = headCheck();
+  setText($("count"), String(c.words));
+  $("counter").classList.toggle("over", c.over);
+  const hint = $("hint");
+  setText(hint, c.words > MAX_WORDS ? `${c.words - MAX_WORDS} word${c.words - MAX_WORDS === 1 ? "" : "s"} over. Shorten it to send.`
+    : c.chars > MAX_CHARS ? `${c.chars - MAX_CHARS} characters over. Shorten it to send.` : "");
+  hint.classList.toggle("over", c.over);
+  render();
+}
+for (const ev of ["input", "change", "compositionend"]) $("headline").addEventListener(ev, updateCount);
 $("headBtn").onclick = () => {
   const text = $("headline").value.trim(); if (!text) return $("headline").focus();
-  link.send({ t: "headline", text }); $("headline").value = ""; $("count").textContent = "0";
+  if ($("headBtn").disabled) return;
+  if (!link.send({ t: "headline", text })) return flash("Not sent: no connection. Your text is still here. Try again when it says LIVE.");
+  lastSent = { text, at: Date.now() };
+  $("headline").value = ""; updateCount();
+  headLockUntil = Date.now() + 1500; setTimeout(render, 1550);
+  flash("Sent. Watch the big screen. If the bank can't use it, we'll tell you.", "ok");
   navigator.vibrate?.(60);
+  render();
 };
-$("wdBtn").onclick = () => { link.send({ t: "withdraw" }); navigator.vibrate?.(40); };
+
+// ---- withdraw: disabled the moment it is tapped ----
+$("wdBtn").onclick = () => {
+  const b = $("wdBtn"); if (b.disabled || wdPending) return;
+  wdPending = true; b.disabled = true; setText(b, "WITHDRAWING…");
+  if (!link.send({ t: "withdraw" })) { clearWithdrawPending(); flash("Not sent: no connection. Tap again when it says LIVE."); render(); return; }
+  navigator.vibrate?.(40);
+  // The server stays silent when it rejects a withdrawal, so give up waiting and say so.
+  wdTimer = setTimeout(() => { wdPending = false; flash("The withdrawal didn't go through. The bank may have paused withdrawals."); render(); }, 3500);
+};
+
+// ---- keep the screen on, and take the lock back whenever the page returns ----
+// `lock` is declared near the top: enter() runs wake() during module evaluation, before this point.
+async function wake() {
+  try {
+    if (!navigator.wakeLock || document.visibilityState !== "visible" || lock) return;
+    const l = await navigator.wakeLock.request("screen");
+    lock = l; l.addEventListener("release", () => { if (lock === l) lock = null; });
+  } catch { /* denied, low battery or insecure origin: the page still works */ }
+}
+document.addEventListener("visibilitychange", () => { if (me && document.visibilityState === "visible") wake(); });
+render();
 </script>
 </body></html>
