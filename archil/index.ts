@@ -1,0 +1,182 @@
+// RUN Archil engine. The server auto-loads this file (`engine` export) in
+// place of its fallback. Contract: ./contract.ts and ./CONTRACT.md.
+//
+// Every demo beat maps to a real Archil primitive:
+//   onTick      → bank state saved to the shared disk (bank/*.json)
+//   onShock     → checkpoint pre-headline-<tag>
+//   runFutures  → 20 parallel serverless execs reading that state
+//   onDefense   → checkpoints pre-brake-<tag> / post-brake-<tag> + decision via worker sandbox
+//   showDiff    → checkpoint diff pre-brake → post-brake
+//   killSandbox → stop+delete the worker sandbox, replacement on same disk, recount decisions
+//   rewind      → branch from pre-headline-<tag>, read the bank back from it
+// ARCHIL=off (emergency only) runs the same beats locally, every event marked mode:"fallback".
+import type { World } from "./shared-types.ts";
+import type { ArchilEngine, DefenseWhen, Emit } from "./contract.ts";
+import { cfg, SESSION, log, now, ms } from "./config.ts";
+import { StateSync, writeJson } from "./state.ts";
+import { checkpoint } from "./checkpoint.ts";
+import { runFuturesLive, runFuturesOffline, uploadRuntime } from "./futures.ts";
+import { showDiffLive, showDiffOffline } from "./diff.ts";
+import { rewindLive } from "./rewind.ts";
+import { Worker } from "./worker.ts";
+
+// One "tag" per attack, so checkpoint/branch names never repeat (Archil can't delete them).
+let attack = 0;
+const tag = (w: World) => `${(w.runId || "run").replace(/[^A-Za-z0-9_-]/g, "")}-${SESSION}${attack}`;
+
+function telemetry(w: World, patch: Partial<World["archil"]>) {
+  w.archil = { ...w.archil, mode: cfg.live ? "live" : "fallback", diskId: cfg.live ? cfg.diskId : "offline", ...patch };
+}
+
+// ── live engine ──────────────────────────────────────────────────────────────
+const sync = new StateSync();
+const worker = new Worker();
+let cur = { tag: "", preHeadline: "", preBrake: "", postBrake: "" };
+const decisions: unknown[] = [];
+
+async function safeCheckpoint(w: World, name: string) {
+  try {
+    await sync.flush(w);
+    const r = await checkpoint(name);
+    telemetry(w, { lastCheckpoint: name, branch: "main" });
+    return r;
+  } catch (e) {
+    log("checkpoint failed:", String(e).slice(0, 300));
+    return null;
+  }
+}
+
+/** If the server never called onShock (no hooks yet), make sure a pre-headline checkpoint exists. */
+async function ensureAttack(w: World) {
+  if (cur.preHeadline) return;
+  attack++;
+  cur = { tag: tag(w), preHeadline: `pre-headline-${tag(w)}`, preBrake: "", postBrake: "" };
+  await safeCheckpoint(w, cur.preHeadline);
+}
+
+const live: ArchilEngine = {
+  async init(w) {
+    telemetry(w, { branch: "main", lastCheckpoint: "", sandboxesKilled: 0, decisionsLost: 0 });
+    await Promise.all([uploadRuntime(), sync.flush(w)]).catch((e) => log("init:", String(e).slice(0, 200)));
+    log(`live on ${cfg.diskId} (session ${SESSION})`);
+  },
+
+  onTick(w) {
+    sync.onTick(w);
+  },
+
+  async onShock(w, headline) {
+    attack++;
+    cur = { tag: tag(w), preHeadline: `pre-headline-${tag(w)}`, preBrake: "", postBrake: "" };
+    if (headline) await writeJson("bank/headline.json", headline).catch(() => {});
+    await safeCheckpoint(w, cur.preHeadline);
+    worker.ensure().catch((e) => log("worker boot:", String(e).slice(0, 200))); // ready before the kill beat
+  },
+
+  async runFutures(w, emit) {
+    w.phase = "futures";
+    await ensureAttack(w);
+    try {
+      await runFuturesLive(w, emit, cur.preHeadline, cur.tag);
+    } catch (e) {
+      log("futures failed, running offline:", String(e).slice(0, 300));
+      await runFuturesOffline(w, emit);
+    }
+  },
+
+  async onDefense(w, when: DefenseWhen, decision) {
+    await ensureAttack(w);
+    if (when === "pre") {
+      cur.preBrake = `pre-brake-${cur.tag}`;
+      await safeCheckpoint(w, cur.preBrake);
+      return;
+    }
+    const d = { move: decision?.move ?? "Recall + Brake", reason: decision?.reason ?? "won 4/4 futures", tick: w.tick, brakeOn: w.bank.brakeOn };
+    decisions.push(d);
+    await Promise.all([
+      writeJson("bank/decisions.json", decisions),
+      worker.record(d).catch((e) => log("worker record:", String(e).slice(0, 200))),
+    ]);
+    cur.postBrake = `post-brake-${cur.tag}`;
+    await safeCheckpoint(w, cur.postBrake);
+  },
+
+  async showDiff(w, emit) {
+    if (!cur.preBrake || !cur.postBrake) {
+      // Defense hooks not wired yet: take both ends now so the beat still shows a real diff.
+      await live.onDefense!(w, "pre");
+      await live.onDefense!(w, "post");
+    }
+    try {
+      emit("archil_diff", { ...(await showDiffLive(cur.preBrake, cur.postBrake)) });
+    } catch (e) {
+      log("diff failed:", String(e).slice(0, 300));
+      emit("archil_diff", { ...showDiffOffline({}, {}), error: String(e).slice(0, 200) });
+    }
+  },
+
+  async killSandbox(w, emit) {
+    try {
+      const r = await worker.kill();
+      w.archil.sandboxesKilled++;
+      w.archil.decisionsLost += r.decisionsLost;
+      emit("archil_kill", { ...r, sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, mode: "live" });
+    } catch (e) {
+      log("kill failed:", String(e).slice(0, 300));
+      emit("archil_kill", { sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, recoveryMs: 0, error: String(e).slice(0, 200), mode: "fallback" });
+    }
+  },
+
+  async rewind(w, emit) {
+    w.phase = "rewinding";
+    await ensureAttack(w);
+    try {
+      const { world, data } = await rewindLive(cur.preHeadline, `rewind-${cur.tag}`);
+      telemetry(w, { branch: data.branch, lastCheckpoint: cur.preHeadline });
+      emit("rewind", { ...data });
+      if (world) {
+        world.archil = { ...w.archil }; // keep kills/branch telemetry across the rewind
+        return world;
+      }
+    } catch (e) {
+      log("rewind failed:", String(e).slice(0, 300));
+      emit("rewind", { branch: `rewind-${cur.tag}`, fromCheckpoint: cur.preHeadline, error: String(e).slice(0, 200), mode: "fallback" });
+    }
+  },
+
+  onReset(w) {
+    cur = { tag: "", preHeadline: "", preBrake: "", postBrake: "" };
+    decisions.length = 0;
+    telemetry(w, { branch: "main", lastCheckpoint: "" });
+  },
+};
+
+// ── offline engine (ARCHIL=off, stage Wi-Fi emergency only) ──────────────────
+let offPre: World | null = null, offPreBrake: World | null = null, offPostBrake: World | null = null;
+const offline: ArchilEngine = {
+  async init(w) { telemetry(w, { branch: "main" }); log("ARCHIL=off: offline fallback engine"); },
+  onTick() {},
+  async onShock(w) { offPre = structuredClone(w); },
+  async runFutures(w, emit) { w.phase = "futures"; await runFuturesOffline(w, emit); },
+  async onDefense(w, when) { if (when === "pre") offPreBrake = structuredClone(w); else offPostBrake = structuredClone(w); },
+  async showDiff(_w, emit) { emit("archil_diff", { ...showDiffOffline(offPreBrake, offPostBrake) }); },
+  async killSandbox(w, emit) {
+    w.archil.sandboxesKilled++;
+    emit("archil_kill", { sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, recoveryMs: 0, mode: "fallback" });
+  },
+  async rewind(w, emit) {
+    w.phase = "rewinding";
+    emit("rewind", { branch: "offline", fromCheckpoint: "pre-headline", ms: 0, restoredTick: offPre?.tick ?? -1, mode: "fallback" });
+    return offPre ? structuredClone(offPre) : undefined;
+  },
+  onReset() { offPre = offPreBrake = offPostBrake = null; },
+};
+
+export const engine: ArchilEngine = cfg.live ? live : offline;
+export default engine;
+
+/** For the harness/shutdown: stop the worker sandbox so nothing keeps running. */
+export async function shutdown() {
+  await worker.stop();
+}
+export { now, ms };
