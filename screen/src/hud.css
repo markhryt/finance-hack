@@ -108,6 +108,8 @@
 
 /* ---- headline, as a lower third */
 .hud-headline { left: 32px; bottom: 32px; width: min(720px, 46vw); padding: 20px 24px; border-left: 3px solid var(--red); animation: hud-up 360ms var(--ease) both; }
+.hud-ambient { border-left-color: var(--line); }
+.hud-ambient .hud-headline-text { font-size: 20px; font-weight: 500; }
 .hud-poster { margin-left: 8px; color: var(--mute); letter-spacing: 0.04em; text-transform: none; font-size: 14px; }
 .hud-headline-text { margin-top: 8px; font-size: 26px; font-weight: 600; line-height: 1.25; text-wrap: balance; }
 .hud-trust { display: flex; align-items: center; gap: 20px; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); animation: hud-in 320ms var(--ease) both; }
