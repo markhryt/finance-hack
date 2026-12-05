@@ -9,4 +9,6 @@
 
 - UPGRADE (docs/research/round4-crazy-upgrade/UPGRADE.md): the run is started by a judge-written fake headline; RUN traces Patient Zero, proves it's fake with You.com, recalls it via agent passes, applies a plain-code brake, and flags whoever shorted the bank. Adopt? (Recommended: A+B+C+E core; F stretch.)
 
+- ADD-ON: source trust score. Don't trust credibility cues (they're what fake news copies). Check 4 things: (1) did the named source really publish it (You.com on their site), (2) the poster's track record (Cognee remembers it across runs), (3) the spread pattern (one account plus many new copycat accounts = red flag), (4) whether the poster profits (shorted the bank). Show a trust-score card. About 30-45 min, Person 2 + Cognee.
+
 ## Decided
