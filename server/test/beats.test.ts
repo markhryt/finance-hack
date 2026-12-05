@@ -335,3 +335,91 @@ test("Reset clears snapshot, queue and stored Headline, and always uses the same
   await nth(screen, "post", 3);
   assert.match(String(screen.events("post")[2]!.data.text), /freezes withdrawals/, "Rewind replays this incident's Headline, not the one from before Reset");
 });
+
+// ---- follow-ups from the #6 review (r1) ----
+
+test("a beat aborted by Reset gets a failed ack, not done (Headline, defense, rewind)", async (t) => {
+  const { op, screen } = await setup(t, "slow");
+  op.op({ t: "shock", text: "HOLD: first" }); // waits on the slow checkpoint
+  await sleep(100);
+  op.op({ t: "reset" });
+  assert.match((await ack(op, "shock", "failed")).error ?? "", /world changed/);
+  assert.equal(acks(op, "shock").some((a) => a.status === "done"), false);
+
+  op.op({ t: "shock", text: "HOLD: second" });
+  await nth(screen, "post", 1);
+  op.op({ t: "apply_defense" });
+  await sleep(100); // inside the slow pre-brake hook
+  op.op({ t: "reset" });
+  assert.match((await ack(op, "apply_defense", "failed")).error ?? "", /world changed/);
+  assert.equal(acks(op, "apply_defense").some((a) => a.status === "done"), false);
+
+  op.op({ t: "shock", text: "HOLD: third" });
+  await nth(screen, "post", 2);
+  op.op({ t: "rewind", safetyOn: true });
+  await probe(screen, "rewind:start");
+  op.op({ t: "reset" }); // while the branch is being read
+  assert.match((await ack(op, "rewind", "failed")).error ?? "", /world changed/);
+  assert.equal(acks(op, "rewind").some((a) => a.status === "done"), false);
+});
+
+test("Reset forgets an unqueued kill_sandbox that never settles, so the next kill runs", async (t) => {
+  const server = await startServer({ fixtureRoot: BEATS, env: { BEATS_HANG_KILL: "1", BEAT_TIMEOUT_MS: "60000" } });
+  t.after(() => server.stop());
+  const op = await new Operator(server.wsBase).connect();
+  const screen = await new Screen(server.wsBase).connect();
+  t.after(() => Promise.all([screen.close(), op.close()]));
+  op.op({ t: "kill_sandbox" });
+  await probe(screen, "kill_sandbox:start");
+  op.op({ t: "kill_sandbox" }); // still running: dropped
+  await sleep(100);
+  assert.equal(probes(screen).filter((p) => p === "kill_sandbox:start").length, 1);
+  op.op({ t: "reset" });
+  await ack(op, "reset", "done");
+  op.op({ t: "kill_sandbox" });
+  await sleep(300);
+  assert.equal(probes(screen).filter((p) => p === "kill_sandbox:start").length, 2, "the kill after Reset ran");
+});
+
+test("a slow engine.init from an earlier Reset does not emit into the next world", async (t) => {
+  const server = await startServer({ fixtureRoot: BEATS, env: { BEATS_INIT_DELAY: "300" } });
+  t.after(() => server.stop());
+  const op = await new Operator(server.wsBase).connect();
+  const screen = await new Screen(server.wsBase).connect();
+  t.after(() => Promise.all([screen.close(), op.close()]));
+  op.op({ t: "reset", seed: 11 });
+  await sleep(100);
+  op.op({ t: "reset", seed: 12 });
+  await sleep(800);
+  const seeds = screen.events("probe").filter((e) => e.data.hook === "init").map((e) => e.data.seed);
+  assert.deepEqual(seeds, [12], "only the latest world's init reports");
+});
+
+test("a phone Headline the bank refuses gets a notice and does not spend the cooldown", async (t) => {
+  const server = await startServer({ fixtureRoot: BEATS, env: { BEATS_SIM_FAIL_TICK: "5" } });
+  t.after(() => server.stop());
+  const screen = await new Screen(server.wsBase).connect();
+  const bot = new Bot(server.wsBase, "Eve");
+  t.after(() => Promise.all([screen.close(), bot.close()]));
+  await bot.join();
+  await screen.waitForState((w) => w.bank.failed);
+  bot.headline("BREAKING: too late");
+  await bot.waitFor((m) => m.t === "notice", 3000, "failed-bank notice");
+  bot.headline("BREAKING: still too late");
+  await bot.waitFor(() => bot.messages.filter((m) => m.t === "notice").length >= 2, 3000, "second notice");
+  const texts = bot.messages.flatMap((m) => (m.t === "notice" ? [m.text] : []));
+  assert.equal(texts.length >= 2 && texts.every((x) => /already failed/.test(x)), true, `notices: ${texts.join(" | ")}`);
+  assert.equal(screen.events("post").length, 0);
+});
+
+test("trigger_blocked: a gate that emits blocked and then throws does not produce a second blocked event", async (t) => {
+  const server = await startServer({ fixtureRoot: BEATS, env: { BEATS_GATE: "throw" } });
+  t.after(() => server.stop());
+  const screen = await new Screen(server.wsBase).connect();
+  const op = await new Operator(server.wsBase).connect();
+  t.after(() => Promise.all([screen.close(), op.close()]));
+  op.op({ t: "trigger_blocked" });
+  await ack(op, "trigger_blocked", "done");
+  await sleep(200);
+  assert.equal(screen.events("blocked").length, 1);
+});
