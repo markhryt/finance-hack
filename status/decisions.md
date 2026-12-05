@@ -13,4 +13,6 @@
 
 - STRETCH: "RUN gets stronger every attack" self-improving loop (attacker headlines vs a locked grader; only agent/rules.json is editable). Only if the core is done by 2:45. See docs/BUILD-PLAN.md, STRETCH.
 
+- ARCHIL (docs/research/round5-archil/ARCHIL-WIN.md): Archil's founder Hunter Leath is here today. Past Best Use winner = Teleport (shared disk is the only state; kill machines, 0 work lost); Best Overall = Model Derby (forks + crowd betting). Make Archil the backbone: bank on one disk, checkpoint every tick, futures = branches, replay = branch + archil diff, kill-RUN button, git audit repo, a 'What we learned about Archil' README section. Adopt?
+
 ## Decided

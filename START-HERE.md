@@ -62,6 +62,8 @@ Everything in one page. Details: `docs/BUILD-PLAN.md` (who builds what), `docs/S
 
 **11:00, first 15 minutes, everyone:** write `shared/types.ts` (Depositor, Post, Poster, Bank, World, Action, Event). Then build in parallel.
 
+**To win Archil ($20k + Mac mini): read docs/research/round5-archil/ARCHIL-WIN.md.** Archil's founder is in the room today.
+
 ## 6. Sponsors (each does real work; list them all in the README)
 | Sponsor | Prize | What it does in RUN |
 |---|---|---|
