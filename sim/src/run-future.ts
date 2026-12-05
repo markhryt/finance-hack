@@ -4,7 +4,8 @@
  *   node sim/src/run-future.ts --world world.json --index 7 --out result.json
  *   node sim/src/run-future.ts --world world.json --move recall_brake --scenario fed_slow --out result.json
  *
- * --index N (0..19) is a shortcut: move = BANK_MOVES[floor(N / 4)], scenario = WORLD_SCENARIOS[N % 4].
+ * --index N (0..19) is a shortcut that matches the big screen's grid (archil/CONTRACT.md):
+ * index = world * 5 + column, so scenario = WORLD_SCENARIOS[floor(N / 5)] and move = BANK_MOVES[N % 5].
  * --horizon N overrides the default horizon. Without --out the result is printed to stdout.
  * Needs only Node 22.18+ (it runs .ts directly). `ms` is this run's own time for the simulation.
  */
@@ -37,7 +38,7 @@ function parseArgs(argv: string[]): Map<string, string> {
 }
 
 export function runFuture(world: WorldState, move: BankMove, scenario: WorldScenario, horizon: number): FutureResult {
-  const index = BANK_MOVES.indexOf(move) * WORLD_SCENARIOS.length + WORLD_SCENARIOS.indexOf(scenario);
+  const index = WORLD_SCENARIOS.indexOf(scenario) * BANK_MOVES.length + BANK_MOVES.indexOf(move);
   const start = performance.now();
   const result = runFast(world, move, scenario, horizon);
   const ms = Number((performance.now() - start).toFixed(2));
@@ -55,8 +56,8 @@ function main(): void {
     if (!Number.isInteger(n) || n < 0 || n >= BANK_MOVES.length * WORLD_SCENARIOS.length) {
       fail('--index must be an integer from 0 to 19');
     }
-    move = BANK_MOVES[Math.floor(n / WORLD_SCENARIOS.length)];
-    scenario = WORLD_SCENARIOS[n % WORLD_SCENARIOS.length];
+    scenario = WORLD_SCENARIOS[Math.floor(n / BANK_MOVES.length)];
+    move = BANK_MOVES[n % BANK_MOVES.length];
   } else {
     const m = args.get('move') ?? fail('give --index N or both --move and --scenario');
     const sc = args.get('scenario') ?? fail('give --index N or both --move and --scenario');

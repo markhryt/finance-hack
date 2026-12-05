@@ -167,6 +167,7 @@ export function step(prevState: WorldState, input: StepInput, seed = prevState.s
     }
 
     case 'rumor': {
+      // Oldest first, like the server's stand-in sim: the newest post is `posts.at(-1)`.
       const postId = input.id ?? `post-${next.posts.length + 4}`;
       const poster = input.poster ?? '@newsflash_24';
       const copiedBy = input.copiedBy ?? [
@@ -175,7 +176,7 @@ export function step(prevState: WorldState, input: StepInput, seed = prevState.s
         '@macro_leak7',
         '@zero_lag_bot',
       ];
-      next.posts.unshift({
+      next.posts.push({
         id: postId,
         text: input.text,
         poster,

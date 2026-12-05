@@ -181,6 +181,15 @@ test('a judge who presses WITHDRAW in a calm bank still gets paid', () => {
   assert.deepEqual(paid, ['judge-y']);
 });
 
+test('new posts are appended, so the newest headline is posts.at(-1)', () => {
+  const w = headlineWorld();
+  assert.equal(w.posts.length, 4);
+  assert.equal(w.posts.at(-1)!.id, 'post-7');
+  assert.equal(w.posts[0].id, 'post-1');
+  const second = step(w, { kind: 'rumor', id: 'post-8', text: 'BREAKING: more bad news' }).state;
+  assert.equal(second.posts.at(-1)!.id, 'post-8');
+});
+
 test('a judge who joins after the headline still reads it, and shows up in the trace', () => {
   let w = headlineWorld();
   w = step(w, { kind: 'join', name: 'Late judge', id: 'late' }).state;
@@ -282,11 +291,11 @@ test('run-future CLI plays one future and writes result.json', () => {
   writeFileSync(worldPath, JSON.stringify(world));
 
   const cli = new URL('./run-future.ts', import.meta.url).pathname;
-  execFileSync(process.execPath, [cli, '--world', worldPath, '--index', '15', '--out', outPath]);
+  execFileSync(process.execPath, [cli, '--world', worldPath, '--index', '18', '--out', outPath]);
   const result = JSON.parse(readFileSync(outPath, 'utf8'));
 
-  // index 15 = BANK_MOVES[3] x WORLD_SCENARIOS[3]
-  assert.equal(result.index, 15);
+  // index 18 = world 3 (fed_slow) * 5 + column 3 (recall_brake), the same numbering as the big screen's grid
+  assert.equal(result.index, 18);
   assert.equal(result.move, 'recall_brake');
   assert.equal(result.scenario, 'fed_slow');
   assert.equal(typeof result.ms, 'number');
@@ -297,12 +306,14 @@ test('run-future CLI plays one future and writes result.json', () => {
   execFileSync(process.execPath, [
     cli, '--world', worldPath, '--move', 'recall_brake', '--scenario', 'fed_slow', '--out', outPath,
   ]);
-  assert.equal(JSON.parse(readFileSync(outPath, 'utf8')).index, 15);
+  assert.equal(JSON.parse(readFileSync(outPath, 'utf8')).index, 18);
 
-  // all 20 indexes work and bad input fails loudly
+  // all 20 indexes work and follow the screen's grid: 5 move columns x 4 world rows
   for (let i = 0; i < 20; i++) {
     const r = JSON.parse(execFileSync(process.execPath, [cli, '--world', worldPath, '--index', String(i)]).toString());
     assert.equal(r.index, i);
+    assert.equal(r.move, BANK_MOVES[i % 5], `index ${i}`);
+    assert.equal(r.scenario, WORLD_SCENARIOS[Math.floor(i / 5)], `index ${i}`);
   }
   const bad = spawnSync(process.execPath, [cli, '--world', worldPath, '--index', '20']);
   assert.equal(bad.status, 2);
@@ -325,7 +336,8 @@ test('server adapter: loads the way the server loads it and mutates the world in
 
   adapter.injectHeadline(w, HEADLINE, '@judge');
   assert.equal(w.phase, 'panic');
-  assert.equal(w.posts[0].poster, '@judge');
+  assert.equal(w.posts.at(-1)!.poster, '@judge');
+  assert.equal(w.posts.at(-1)!.id, 'post-7', 'the newest post is the last one, like the server stub');
   for (let i = 0; i < 25; i++) adapter.tick(w);
   assert.ok(queued(w) >= 30);
 

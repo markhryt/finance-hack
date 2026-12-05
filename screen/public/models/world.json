@@ -1,31 +1,74 @@
 {
- "look": "Concept 06: hologram city on a war-room table. Cyan light-line city, solid gold bank, glowing pawn people. See assets-src/concept-06.jpg.",
- "note": "All positions are three.js coords (Y up), metres. bank.glb and city.glb share one origin; load both at 0,0,0.",
+ "look": "Clean night scene: one BIG white-marble-and-gold bank loaded with cash, real people on glowing fear pads, and only three landmarks behind. See assets-src/preview/clean_*.jpg.",
+ "note": "All positions are three.js coords (Y up), metres. bank.glb, street.glb and landmarks.glb share one origin; load all three at 0,0,0.",
  "files": {
   "bank": "bank.glb",
-  "city": "city.glb",
+  "street": "street.glb",
+  "landmarks": "landmarks.glb",
   "cash": "cash_stack.glb",
   "people": [
-   "human_suit.glb",
-   "human_phone.glb",
-   "human_coat.glb",
-   "human_puffer.glb",
-   "human_walk.glb",
-   "human_walk2.glb"
+   "person_coat.glb",
+   "person_phone.glb",
+   "person_phone2.glb",
+   "person_puffer.glb",
+   "person_suit.glb",
+   "person_walk.glb",
+   "person_walk2.glb"
   ]
  },
- "bankNodes": {
-  "Bank": "gold building + vault frame",
-  "BankLines": "bright gold outline",
-  "VaultDoor": "round door, origin on hinge; rotation.y 0 = closed, about 1.95 rad = open (exported open)",
-  "SignLetters": "FIRST CITY BANK letters",
-  "Marquee": "LED board for bank.message",
-  "BrakeGate": "cyan gate, exported DOWN (closed). Open = position.y + 3.5 then visible = false"
+ "cars": [
+  {
+   "file": "car_taxi.glb",
+   "pos": [
+    -26,
+    0.04,
+    24.0
+   ],
+   "rotY": 0.0,
+   "scale": 1.0
+  },
+  {
+   "file": "car_sedan.glb",
+   "pos": [
+    29,
+    0.04,
+    24.0
+   ],
+   "rotY": 0.0,
+   "scale": 1.0
+  },
+  {
+   "file": "car_taxi.glb",
+   "pos": [
+    12,
+    0.04,
+    29.6
+   ],
+   "rotY": 3.1416,
+   "scale": 1.0
+  },
+  {
+   "file": "car_sedan.glb",
+   "pos": [
+    -40,
+    0.04,
+    29.6
+   ],
+   "rotY": 3.1416,
+   "scale": 1.0
+  }
+ ],
+ "landmarkNodes": {
+  "Empire": "Empire State Building",
+  "WorldTrade": "One World Trade Center",
+  "Garden": "Madison Square Garden"
  },
- "cityNodes": {
-  "City": "table, grid, wire towers, road, lamps, trees, queue ropes (one mesh)",
-  "NewsCard": "floating screen for the fake headline",
-  "NewsCardFrame": "its cyan frame"
+ "bankNodes": {
+  "Bank": "building + vault frame",
+  "VaultDoor": "round door, origin on hinge; rotation.y 0 = closed, about 1.95 rad = open (exported open)",
+  "SignLetters": "ARCHIL NO.1 BANK letters",
+  "Marquee": "LED board for bank.message",
+  "BrakeGate": "cyan gate, exported DOWN (closed). Open = position.y + gate.openOffsetY then visible = false"
  },
  "materialsToDrive": {
   "lightsOut": [
@@ -35,214 +78,256 @@
    "VaultGlow",
    "CyanGlow",
    "MarqueeScreen",
-   "LampGlow",
-   "GoldLine",
-   "Stone",
-   "StoneLight",
-   "StoneDark",
-   "Bronze",
-   "Steel"
+   "LampGlow"
   ],
-  "hint": "On bank_failed lerp emissiveIntensity of these to 0 so the gold bank goes dark while the cyan city stays lit. On panic you can pulse HoloLine toward red."
+  "hint": "On bank_failed lerp emissiveIntensity of these to 0.",
+  "mood": "EmpireCrownGlow is the lit top of the Empire State Building. Optional: set its emissive to the crowd mood colour (emerald, amber, crimson)."
  },
  "vaultInner": {
   "min": [
-   -3.9,
-   1.45,
-   -5.0
+   -5.4,
+   2.075,
+   0.525
   ],
   "max": [
-   3.9,
-   6.3,
-   0.4
+   5.4,
+   9.5,
+   -7.425
   ],
-  "hint": "Fill with instanced cash_stack.glb (0.62 x 0.14 x 0.30). Count scales with bank.cash / bank.startCash."
+  "cashScale": 2.5,
+  "hint": "Fill with instanced cash_stack.glb at scale cashScale (1.55 x 0.35 x 0.75 at that scale), stacked from the floor up as a pile. Full vault = about 1,400 stacks, filled nearly to the roof. Count follows bank.cash / bank.startCash, removing from the top."
+ },
+ "hallCash": {
+  "areas": [
+   {
+    "min": [
+     -15.6,
+     1.7,
+     6.3
+    ],
+    "max": [
+     -8.6,
+     5.15,
+     -2.6
+    ]
+   },
+   {
+    "min": [
+     8.6,
+     1.7,
+     6.3
+    ],
+    "max": [
+     15.6,
+     5.15,
+     -2.6
+    ]
+   }
+  ],
+  "hint": "Extra cash pallets on the hall floor left and right of the vault, seen through the glass roof: 3 x 4 pallets per side, each 2 stacks wide and 5 to 10 high at cashScale. These drain first, then the vault pile."
  },
  "marquee": {
   "center": [
-   0,
-   7.0,
-   7.05
+   0.0,
+   10.5,
+   10.575
   ],
   "size": [
-   9.6,
-   0.95
+   14.4,
+   1.425
   ],
   "facing": "+Z"
  },
- "newsCard": {
-  "center": [
-   22,
-   17,
-   -1.9
-  ],
-  "size": [
-   10,
-   5.6
-  ],
-  "facing": "+Z",
-  "hint": "Show the headline here. On the trace event draw thin red lines from this card down to every queued pawn."
- },
  "gate": {
   "closed": [
-   0,
-   2.72,
-   6.2
+   0.0,
+   4.08,
+   9.3
   ],
-  "openOffsetY": 3.5
+  "openOffsetY": 5.25
  },
  "door": [
   0,
-  1.1,
-  5.9
+  1.65,
+  8.85
  ],
  "queue": {
   "path": [
    [
     0,
-    1.0,
-    9.2
+    1.5,
+    9.8
+   ],
+   [
+    0,
+    1.5,
+    13.3
    ],
    [
     0,
     0.2,
-    10.8
+    16.4
    ],
    [
     0,
     0.2,
-    15.2
+    20.3
    ],
    [
-    30,
+    32,
     0.2,
-    14.6
+    20.3
    ]
   ],
-  "spacing": 1.1,
-  "hint": "Queue runs down the steps between the rope posts, then turns along the pavement."
+  "spacing": 0.9,
+  "hint": "Between the second and third points the queue walks down four steps; lerp the height."
  },
  "crowdAreas": [
   {
    "min": [
-    -36,
+    -38,
     0.2,
-    11.2
+    16.8
    ],
    "max": [
-    -3,
+    -3.5,
     0.2,
-    15.4
+    21.2
    ]
   },
   {
    "min": [
-    3,
+    3.5,
     0.2,
-    11.2
+    16.8
    ],
    "max": [
-    36,
+    38,
     0.2,
-    15.4
+    21.2
    ]
   },
   {
    "min": [
     -40,
     0.2,
-    27.2
+    32.4
    ],
    "max": [
     40,
     0.2,
-    28.6
+    36.4
    ]
   }
  ],
  "lamps": [
   [
    -34,
-   5.4,
-   15.7
+   6.3,
+   22.5
   ],
   [
    -22,
-   5.4,
-   15.7
+   6.3,
+   22.5
   ],
   [
    -10,
-   5.4,
-   15.7
+   6.3,
+   22.5
   ],
   [
    10,
-   5.4,
-   15.7
+   6.3,
+   22.5
   ],
   [
    22,
-   5.4,
-   15.7
+   6.3,
+   22.5
   ],
   [
    34,
-   5.4,
-   15.7
+   6.3,
+   22.5
   ]
  ],
  "person": {
   "height": 1.76,
-  "scale": 1.5,
+  "scale": 1.0,
   "faces": "+Z",
   "standing": [
-   "human_suit",
-   "human_phone",
-   "human_coat",
-   "human_puffer"
+   "person_coat",
+   "person_phone",
+   "person_phone2",
+   "person_puffer",
+   "person_suit"
   ],
   "walking": [
-   "human_walk",
-   "human_walk2"
-  ],
-  "tint": "One InstancedMesh per file. White MeshStandardMaterial + setColorAt(i, fearColor), and make the colour glow: material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace(\"#include <emissivemap_fragment>\", \"#include <emissivemap_fragment>\\n totalEmissiveRadiance += vColor.rgb * 0.75;\") }. Keep one soft light so the body shape still reads. Pass holders: thin cyan ring at the feet."
+   "person_walk",
+   "person_walk2"
+  ]
  },
- "table": {
-  "min": [
-   -50,
-   0.2,
-   -46
-  ],
-  "max": [
-   50,
-   0.2,
-   36
-  ],
-  "hint": "Everything sits on a dark table floating in a black room. Keep fog and background near #05080f."
+ "fearPad": {
+  "colors": {
+   "calm": "#00d964",
+   "worried": "#ff8a00",
+   "queued": "#ff1a2e"
+  },
+  "ring": {
+   "inner": 0.42,
+   "outer": 0.52
+  },
+  "outerRing": {
+   "inner": 0.62,
+   "outer": 0.65
+  },
+  "disc": {
+   "radius": 0.42,
+   "opacity": 0.3
+  },
+  "beam": {
+   "radius": 0.47,
+   "height": 1.25,
+   "opacityBottom": 0.5,
+   "opacityAt0.4": 0.14,
+   "opacityTop": 0.0
+  },
+  "marker": {
+   "shape": "diamond (octahedron)",
+   "y": 2.15,
+   "halfWidth": 0.09,
+   "halfHeight": 0.15
+  },
+  "hint": "Keep the people in their real colours; never tint the body. Under each person: a bright ring, a thin second ring, and a faint filled disc. Around them: an open cylinder that fades to nothing at the top (additive, depthWrite off). Above the head: a small diamond that bobs and spins slowly. All in the fear colour. The outer ring pulses faster as fear rises. Pass holders: outer ring turns cyan. Judges: floating name tag."
  },
  "camera": {
   "idleOrbitCenter": [
    0,
-   5,
-   6
+   6,
+   10
   ],
-  "idleRadius": 44,
-  "idleHeight": 20,
+  "idleRadius": 52,
+  "idleHeight": 14,
+  "hero": [
+   24,
+   25,
+   78
+  ],
+  "heroTarget": [
+   -3,
+   13,
+   -4
+  ],
   "wide": [
    30,
-   34,
-   50
-  ],
-  "far": [
-   10,
-   38,
-   95
+   30,
+   56
   ],
   "vaultCloseUp": [
-   5,
-   3.6,
-   14
+   7,
+   4.6,
+   22
   ]
  }
 }

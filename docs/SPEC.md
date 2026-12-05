@@ -1,7 +1,7 @@
 # [ARCHIVED / SUPERSEDED] RUN: early architecture spec
 
 > **NOTE (Dec 5, 12:00 PM):** This early spec is **superseded by `START-HERE.md`, `docs/BUILD-PLAN.md`, and `status/decisions.md`**.
-> Do **NOT** follow the old Archil free-tier limits (we now have **UNLIMITED Archil usage**), the old "2D fallback" mindset, or the old functionality-heavy scope (Cognee/MongoDB/forecasters are now last priority). Only Section "Checked stage facts" at the bottom remains a live reference.
+> Do **NOT** follow the old Archil free-tier limits (the Free-plan numbers were re-measured and still apply; "unlimited" was never confirmed), the old "2D fallback" mindset, or the old functionality-heavy scope (Cognee/MongoDB/forecasters are now last priority). Only Section "Checked stage facts" at the bottom remains a live reference.
 
 ---
 

@@ -6,14 +6,28 @@
 import { archil, cfg, disk, now, ms, log, SESSION } from "./config.ts";
 
 const MOUNT = "/mnt/archil";
-const LOG = `${MOUNT}/decisions.jsonl`;
+// Sibling folder per server process. Archil refuses a mount that overlaps another
+// sandbox's write mount ("force mount will revoke … delegations"), so a worker left
+// over from a previous process (or a teammate's server) must not share our folder tree.
+const DIR = `workers/${SESSION}`;
 
 export class Worker {
   private sb: any = null;
   private booting: Promise<any> | null = null;
   private n = 0;
   recorded = 0;
+  private booted = false;
+  /** The last record() still in flight: the kill test waits for it before counting. */
+  pending: Promise<unknown> = Promise.resolve();
   killed = 0;
+  /** One log file per attack, so the kill test counts only this attack's decisions. */
+  log = `${MOUNT}/decisions.jsonl`;
+
+  /** Called at each new headline: start a fresh decision log (old ones stay on the disk). */
+  newAttack(tag: string) {
+    this.log = `${MOUNT}/decisions-${tag.replace(/[^\w-]/g, "")}.jsonl`;
+    this.recorded = 0;
+  }
 
   get name(): string {
     return this.sb?.name ?? "";
@@ -21,12 +35,15 @@ export class Worker {
 
   private async boot() {
     const d = await disk();
-    if (!(await d.objectExists("worker/decisions.jsonl").catch(() => false))) await d.putObject("worker/decisions.jsonl", "");
+    // Each server process mounts its own folder: a worker left over from a previous
+    // process (it self-deletes after 5 idle minutes) then can't hold up our mount.
+    if (!this.booted) await d.putObject(`${DIR}/.keep`, "").catch(() => {});
+    this.booted = true;
     const name = `run-worker-${SESSION}-${++this.n}`;
     const t = now();
     const sb: any = await archil.createSandbox({
       name,
-      mounts: [{ disk: cfg.diskId, path: MOUNT, subdirectory: "worker", queueMs: 30000 }],
+      mounts: [{ disk: cfg.diskId, path: MOUNT, subdirectory: DIR, queueMs: 30000 }],
       idleTtlSeconds: 300,
       onTimeout: "delete", // Free plan: never leave sandboxes running
       labels: { app: "run", role: "worker" },
@@ -49,13 +66,14 @@ export class Worker {
   async record(decision: Record<string, unknown>) {
     const sb = await this.ensure();
     const line = Buffer.from(JSON.stringify({ ...decision, at: new Date().toISOString(), by: this.name }) + "\n").toString("base64");
-    const r = await sb.exec(`echo ${line} | base64 -d >> ${LOG} && sync && wc -l < ${LOG}`);
+    const r = await sb.exec(`echo ${line} | base64 -d >> ${this.log} && sync && wc -l < ${this.log}`);
     if ((r.exitCode ?? 0) !== 0) throw new Error(`record failed: ${r.stderr}`);
     this.recorded = Number(r.stdout.trim()) || this.recorded + 1;
   }
 
   /** Kill the running worker for real and bring up a replacement on the same disk. */
   async kill() {
+    await this.pending;
     const old = await this.ensure();
     const oldName = this.name;
     const expected = this.recorded;
@@ -65,9 +83,9 @@ export class Worker {
     // waits (queueMs) for the old one to release the disk.
     const stopping = old.stop().then(() => old.delete()).catch((e: unknown) => log("old worker cleanup:", String(e).slice(0, 200)));
     const sb = await this.ensure();
-    const r = await sb.exec(`wc -l < ${LOG}`);
+    const r = await sb.exec(`touch ${this.log} && wc -l < ${this.log}`);
     const recoveryMs = ms(t);
-    await stopping;
+    void stopping; // the old sandbox finishes stopping in the background (~2.5 s); the screen doesn't wait for it
     const onDisk = Number(String(r.stdout).trim()) || 0;
     this.killed++;
     log(`kill: ${oldName} → ${this.name}, ${onDisk}/${expected} decisions on disk, ${recoveryMs} ms`);

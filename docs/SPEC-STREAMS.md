@@ -3,14 +3,14 @@
 > **STATUS: DEFERRED / LAST-PRIORITY STRETCH (Dec 5, 12:00 PM).**
 > Per our locked team priorities (`START-HERE.md`, `status/decisions.md`):
 > 1. **#1 — The Live Demo & Banger 3D Look**
-> 2. **#2 — Deep, Real Archil Incorporation (UNLIMITED USAGE)**
+> 2. **#2 — Deep, Real Archil Incorporation (real Archil, Free plan)**
 > 3. **#3 (Last Priority) — Complex Backend Functionality**
 >
 > **Do NOT let Bedrock/MCP agent loops slow down the 3D screen, the phone UX, or the Archil engine.** Only build Stream C (MCP Bank Door + live LLM Depositor Agents) if the entire 3D demo + all 6 real Archil beats are already banger, fast, and rehearsed. If added later, cap at 2–3 showcase agents so LLM latency never stalls a stage beat.
 
 ---
 
-*(Original proposal preserved below with Archil updated for **UNLIMITED USAGE**)*
+*(Original proposal preserved below with Archil updated to the measured Free plan)*
 
 ## The concept in one breath
 Every person who scans the QR gets a real **Depositor Agent** (an LLM on Bedrock, running in our Coder workspace) that manages their money through one shared MCP server, the **Bank Door**. RUN lives behind that door: the Brake is enforced inside the `withdraw` tool and the Recall is delivered through it. The 40 Crowd Depositors stay, because a handful of live agents alone can't make a visible Run.
@@ -31,14 +31,14 @@ Pitch line: "Banks are blocking agents because they can't tell good from bad. RU
                                         ^                 20 REAL Archil Futures
                                         | MCP over HTTP        |
                                AGENT RUNNER (STRETCH)          v
-                               Bedrock model + 4 tools    ARCHIL DISK (UNLIMITED USAGE)
+                               Bedrock model + 4 tools    ARCHIL DISK (Free plan)
                                                           world.json + checkpoints,
                                                           20 real sandbox forks / disk.exec,
                                                           real diff, live kill test,
                                                           rewind branch from checkpoint
 ```
 
-- **Archil is UNLIMITED and is the backbone** (`docs/research/round5-archil/ARCHIL-WIN.md`). Live animation ticks run in server memory for 60fps smoothness while bank state, checkpoints, 20 parallel futures (`sandbox.fork()` / `disk.exec`), real diff, live sandbox kill-and-resume, and rewind branch all run for real on Archil with measured ms shown on screen.
+- **Archil is the backbone (Free plan: budget calls)** (`docs/research/round5-archil/ARCHIL-WIN.md`). Live animation ticks run in server memory for 60fps smoothness while bank state, checkpoints, 20 parallel futures (`disk.exec`), real diff, live sandbox kill-and-resume, and rewind branch all run for real on Archil with measured ms shown on screen.
 - **Agents never block the demo:** if adopted, agent tool calls land asynchronously and never delay a tick or demo beat.
 
 ## The Bank Door contract (4 tools, if built)

@@ -6,7 +6,7 @@ Build 12:00–4:30 · freeze 3:15 · submit by 4:30 · finalist demos 5:00 · aw
 Everything is in this one file. Deeper detail, if you need it:
 - `docs/BUILD-PLAN.md`: step-by-step tasks
 - `docs/TEAM-SPLIT.md`: role breakdown
-- `docs/research/round5-archil/ARCHIL-WIN.md`: deep Archil architecture (updated for unlimited usage)
+- `docs/research/round5-archil/ARCHIL-WIN.md`: deep Archil architecture (read the Free-plan correction at its top)
 - `README.md`: the judge-facing story
 
 ---
@@ -17,8 +17,8 @@ Everything we build today pushes toward **one unforgettable 3-minute live stage 
 
 1. **PRIORITY #1 — THE DEMO & A BANGER LOOK.**
    The 3D big screen, cinematic camera moves, dramatic HUD overlays, and slick phone UI are what win the room. Never settle for ugly placeholder UI, never plan around a "2D fallback", and never let backend perfectionism starve visual polish.
-2. **PRIORITY #2 — DEEP, UNDENIABLE ARCHIL INCORPORATION (UNLIMITED USAGE).**
-   **We have UNLIMITED Archil usage today.** No 5-sandbox cap, no 1,000-call cap, no sandbox-hour rationing, no rehearsing in mock mode to save quota. Make Archil the unmistakable beating heart of RUN — visible live on screen with real measured milliseconds: shared Archil disk, real checkpoints, **20 real concurrent Archil sandbox forks / parallel runs**, real Archil diff, live sandbox Kill Test, and real Archil rewind branch.
+2. **PRIORITY #2 — DEEP, UNDENIABLE ARCHIL INCORPORATION (REAL AND MEASURED).**
+   **Plan reality:** workspace `RUN` is on Archil's **Free plan** (5 concurrent sandboxes, 1,000 exec calls; a full demo run is about 25 calls). "Unlimited" was never confirmed, so budget calls and ask Hunter for an upgrade. Make Archil the unmistakable beating heart of RUN — visible live on screen with real measured milliseconds: shared Archil disk, real checkpoints, **20 real parallel Archil `disk.exec` runs**, real Archil diff, live sandbox Kill Test, and real Archil rewind branch.
 3. **PRIORITY #3 (LAST PRIORITY) — BACKEND FUNCTIONALITY.**
    Sim physics, detection algorithms, LLM pipelines, and extra sponsor integrations exist *only* to serve the demo beats. Keep them thin, fast, deterministic, and bulletproof. If any backend feature threatens the demo's look, speed, or Archil reliability, simplify or cut it immediately.
 
@@ -123,37 +123,37 @@ Before RUN acts, it forks **20 real parallel Archil futures** (5 candidate bank 
 
 ---
 
-## 6. How Archil Wins Its Prize ($20k credits + Mac mini) — UNLIMITED USAGE
+## 6. How Archil Wins Its Prize (credits + Mac mini; the "$20k" figure is unconfirmed)
 
-### 6.1 We have UNLIMITED Archil usage!
-**Zero quota anxiety today:**
-- **No 5-sandbox cap** — run **20 concurrent Archil sandbox forks (`base.fork()`)** AND/OR 20 parallel `disk.exec` runs at full blast.
-- **No 1,000-call cap & no 1-sandbox-hour cap** — rehearse live on real Archil as many times as we want.
-- **Do NOT ration calls or rehearse in `ARCHIL=off`.** Keep `ARCHIL=off` strictly as an emergency stage-Wi-Fi-died kill-switch.
+### 6.1 Plan reality: Free until Archil says otherwise
+- Workspace `RUN` is on the **Free plan**: 5 concurrent sandboxes, 1,000 exec calls, 1 sandbox-hour. One full demo run is about 25 calls (about 40 runs in total). Source: `archil/PLAN.md`, `status/p2.md`.
+- The 20 futures are **20 parallel `disk.exec` runs** (measured: 20/20 in 1.75 s). `sandbox.fork()` x 20 is not possible on Free (cap 5) and was never benchmarked.
+- Ask Hunter to upgrade the org in writing; until then count calls (a call counter on `/op` is still to be added), keep about 100 calls in reserve for the stage, and limit rehearsals to a few full runs plus the recorded backup.
+- `ARCHIL=off` stays an emergency switch. Everything it shows must be labelled FALLBACK (`mode: "fallback"`), never presented as measured Archil.
 
 ### 6.2 What Archil's founder (Hunter Leath, judging today) rewards
-Past Archil hackathon winners (**Teleport** = Best Use, **Model Derby** = Best Overall, **Day Route Planner** = Technical Execution) all share four traits:
+Past Archil hackathon winners are reported as **Teleport** (Best Use), **Model Derby** (Best Overall) and **Day Route Planner** (Technical Execution); the prize labels are not independently verified. Teleport shows all four traits below (it has a kill test and an observed-surprises table); Model Derby and Day Route Planner show only some:
 1. **Archil is the core state & fork engine**, not a bolted-on log.
 2. **Archil primitives are unmistakably visible on screen** (fork tree, measured ms, diff, storage saved).
 3. **Proven live and destructively** (20 concurrent runs + killing a live sandbox with 0 lost work).
 4. **Honest README "What we learned about Archil" table** with our own measured timings and real edge cases.
 
-### 6.3 Our Unlimited Archil Architecture
+### 6.3 Our Archil Architecture
 1. **One shared Archil disk = the bank's state:** `world.json`, `accounts/`, `feed.json`, `decisions/` live on the disk.
-2. **Real checkpoints** via Linux Archil CLI (run inside a persistent Linux Archil sandbox, invoked from Node):
+2. **Real checkpoints** via `archil checkpoints create /mnt/archil <name>` run **inside a `disk.exec`** (the CLI is preinstalled in the exec microVM; no mount token or long-lived sandbox; 15-20 ms measured):
    - `pre-headline-<runId>` right before the fake headline lands
    - `pre-brake-<runId>` and `post-brake-<runId>` on the same branch for the diff
-3. **20 Futures = 20 real parallel Archil runs** (`sandbox.fork({name})` across 20 concurrent sandboxes if fast & smooth, or 20 parallel `disk.exec` Firecracker microVMs — benchmark both in the first 15 minutes and pick whichever gives the cleanest, fastest live demo!). Each writes `/futures/NN/result.json` and returns its real measured `ms`.
+3. **20 Futures = 20 real parallel `disk.exec` Firecracker microVMs** (measured; `sandbox.fork()` was not benchmarked and Free caps sandboxes at 5). Each reports its own `timing.totalMs` (show which metric the tile uses); results are streamed as they land because one tail run takes about 1.7 s.
 4. **Real Archil Diff:** `GET /api/disks/{id}/checkpoints/{from}/diff/{to}?branch=` between `pre-brake` and `post-brake` on the same branch (retry on 503 `checkpoint_not_flushed`), displayed live in the big-screen Diff Drawer.
-5. **Kill-the-Bodyguard live test:** RUN's worker runs in a real Archil sandbox mounted to the shared disk. Clicking "Kill Sandbox" destroys that sandbox live, spawns a replacement attached to the same disk, and resumes from the latest checkpoint with `0 decisions lost`.
-6. **Real Archil Rewind Branch:** `archil branches create <DISK_ID> rewind-<runId> --from-checkpoint pre-headline-<runId>` to load the exact pre-headline bank state (via mount or S3 `GetObject` with `versionId=<checkpoint>`) and replay with RUN OFF until lights go out.
+5. **Kill-the-Bodyguard live test:** RUN's worker runs in a real Archil sandbox mounted to the shared disk. Clicking "Kill Sandbox" stops and deletes that sandbox live and attaches a replacement to the same disk (measured: stop 2.5 s + replacement answering in 0.5 s, about 3 s end to end). It is a graceful stop, not a SIGKILL, unless `kill -9 -1` is run first; mount with `conditional: true`. `decisions lost` is the difference between the decision count before and after, read back from the disk.
+6. **Real Archil Rewind Branch:** `disk.createBranch({ name: "rewind-<runId>", fromCheckpoint: "pre-headline-<runId>" })` (SDK, 11 ms measured) to load the exact pre-headline bank state (via mount or S3 `GetObject` with `versionId=<checkpoint>`) and replay with RUN OFF until lights go out.
 7. **Keep the 250ms animation tick smooth in server memory** while syncing checkpoints/state to Archil off the hot path — so the 3D screen stays butter-smooth 60fps while every future, checkpoint, diff, kill, and rewind runs 100% for real on Archil!
 
-### 6.4 Technical gotchas to remember (still true regardless of unlimited usage)
-- Checkpoint & branch creation are CLI-only (`archil checkpoints create`, `archil branches create --from-checkpoint`) and need a mounted disk on Linux — run them inside a Linux Archil sandbox called from Node.
+### 6.4 Technical gotchas to remember
+- Checkpoint creation is CLI-only, but it runs inside `disk.exec` (no persistent sandbox). Branch creation is the SDK `disk.createBranch` (also `archil branches --region R create <disk> <name> --from-checkpoint <cp>` on the CLI).
 - Checkpoints and branches must have **unique names per run** (they cannot be deleted).
 - A sandbox with mounted disks must be **stopped** before calling `sandbox.fork()`, or you get `409 sandbox_fork_mounted`.
-- `diff` only compares two checkpoints **on the same branch**, can return `503 checkpoint_not_flushed` (so add a quick retry loop), and returns metadata (fetch file content via S3/disk read for the diff preview).
+- `diff` only compares two checkpoints **on the same branch**, can return `503 checkpoint_not_flushed` (so add a quick retry loop), and returns metadata only (files, sizes, modes), so fetch file content via S3 `?versionId=<checkpoint>` for the diff preview.
 - **Never fake Archil:** never compute futures locally and pretend they were Archil, never quote website speeds instead of our measured ms, never fake a diff.
 
 ---
@@ -165,12 +165,12 @@ Keep backend logic **minimal, fast, and deterministic** so every minute goes int
 | Item | Priority | Guidance |
 |---|---|---|
 | **3D Screen + HUD + Camera Choreography** | **#1 CRITICAL** | Start immediately with mock/live stream. Make it look jaw-dropping. Never drop to 2D. |
-| **Archil (Disk, Checkpoints, 20 Futures, Diff, Kill Test, Rewind)** | **#1 CRITICAL** | Unlimited usage — build real, measure real ms, put it front and center on screen. |
+| **Archil (Disk, Checkpoints, 20 Futures, Diff, Kill Test, Rewind)** | **#1 CRITICAL** | Free-plan caps apply (5 sandboxes, 1,000 calls) — build real, measure real ms, put it front and center on screen. |
 | **Phone `/join` + Operator `/op` Demo Director** | **#1 CRITICAL** | Slick dark mobile UI + one-click operator triggers for every beat + backup headline. |
 | **Thin Deterministic Sim + Thin RUN Rules** | **#2 SUPPORTING** | Just enough clean rule-based state transitions to drive the drama reliably every single time. No complex economic modeling. |
 | **You.com** | **LAST / OPTIONAL** | One fast web-check call for the Trust Card with a 2-second timeout fallback so it can NEVER stall the demo. |
 | **LLM (Claude / Gemini)** | **LAST / OPTIONAL** | Optional message phrasing / claim check; keep deterministic instant rules ready so LLM latency never freezes the stage. |
-| **MongoDB / Cognee / Oasis / Coder / Live MCP Agents / 30-run stats / Autoresearch loop** | **CUT UNLESS EVERYTHING ABOVE IS 100% POLISHED** | Do NOT spend critical-path time here until the 3D demo + unlimited Archil showcase are completely banger and rehearsed. |
+| **MongoDB / Cognee / Oasis / Coder (product integration) / Live MCP Agents / 30-run stats / Autoresearch loop** | **CUT UNLESS EVERYTHING ABOVE IS 100% POLISHED** | Do NOT spend critical-path time here until the 3D demo + Archil showcase are completely banger and rehearsed. Coder is already the team's build environment (README "Built on Coder" row); claim only that. |
 
 ---
 
@@ -196,7 +196,7 @@ Messages:
 ## 9. Who Does What (4 People, Demo-First)
 
 - **Person 3 — Big 3D Screen (`screen/`) [VISUAL HERO]:** Starts immediately with a built-in preview/demo-mock mode so they never wait on the server. Owns lighting, glass bank, glowing shrinking cash vault, 40+ expressive agents, breaking ticker, red Patient Zero lasers, Trust Card, 5×4 20-Futures grid with live Archil ms, BLOCKED stamp, green Recall wave, Brake gate, Archil Diff Drawer, Kill Sandbox HUD, and Lights-Out finale.
-- **Person 2 — Archil Engine + Thin RUN (`archil/`, `agent/`) [ARCHIL HERO]:** Starts immediately with a 15-min unlimited Archil benchmark (`sandbox.fork()` × 20 vs `disk.exec` × 20, checkpoint, branch, diff, kill). Owns the shared Archil disk, checkpoints, 20 real parallel futures runner, real Archil diff, live sandbox kill-and-recover, real Archil rewind branch, plus ultra-thin spike/trace/trust/gate triggers.
+- **Person 2 — Archil Engine + Thin RUN (`archil/`, `agent/`) [ARCHIL HERO]:** Ran the Archil benchmark (done, `archil/PLAN.md`: `disk.exec` × 20, checkpoint, branch, diff, kill). Owns the shared Archil disk, checkpoints, 20 real parallel futures runner, real Archil diff, live sandbox kill-and-recover, real Archil rewind branch, plus ultra-thin spike/trace/trust/gate triggers.
 - **Person 1 — Thin Sim + Demo Choreography (`sim/`) [DEMO PACE]:** Builds the super-clean, deterministic, tuned-for-drama world loop + `runFast()` script that executes inside Archil futures. Tunes numbers so the run is visually dramatic within 10 seconds and every single beat lands cleanly. Once sim is tuned (~1:30), jumps in to help Person 3 polish visuals or Person 2 wire Archil!
 - **Person 4 — Server, Slick Phone UI, Operator Console, Deploy & Video (`server/`, `phone/`) [STAGE GLUE]:** WebSocket server connecting Sim + Archil + Screen, banger dark-mode `/join` phone page + QR, `/op` Demo Director console, public URL by 2:00, measured Archil numbers in README, and the final killer 2–3 min demo video.
 
@@ -206,7 +206,7 @@ Messages:
 
 | Time | Milestone |
 |---|---|
-| 12:00 | Lock `shared/types.ts` (10 min). P3 starts 3D scene; P2 runs 15-min Unlimited Archil spike; P1 builds thin sim; P4 builds WS server + `/join` |
+| 12:00 | Lock `shared/types.ts` (10 min). P3 starts 3D scene; P2 runs 15-min Archil spike; P1 builds thin sim; P4 builds WS server + `/join` |
 | 12:45 | **Visual + Archil checkpoint:** 3D street & vault look great; real Archil disk + checkpoint + 20 parallel runs proven with real ms |
 | 1:45 | **Full demo loop wired end-to-end:** QR join → fake headline → red lines → Trust Card → 20 real Archil futures grid → BLOCKED stamp → Recall + Brake |
 | 2:30 | **Archil showstoppers + public URL live:** Archil Diff drawer + live Kill Sandbox test + Archil Rewind lights-out finale |
@@ -223,6 +223,6 @@ Messages:
 3. **(25 s) Attack:** "Judge, fire a 30-word fake headline." It slams onto the ticker. "Every agent reads it in the same second — watch the crowd turn red and drain the vault."
 4. **(25 s) Patient Zero + Trust:** Red laser arcs snap back to the headline. Trust card ticks down to `4/100`. "RUN traces the panic to Post #7 and flags it unverified."
 5. **(35 s) 20 Real Archil Futures:** Camera pulls back into the glowing 5×4 grid. "Before RUN touches the bank, it forks 20 real parallel Archil futures off the bank's live Archil disk — [X] ms median, nothing mocked. Watch the failing futures die off. Recall + Brake survives 4 of 4 worlds — and notice the Lie row dies." Red **`BLOCKED`** stamp slams onto the fake guarantee.
-6. **(25 s) Save + Archil Diff:** Green Recall wave washes over Pass holders, Brake gate drops, vault stabilizes. Slide-in Archil Diff panel: "Here's the real Archil diff of the exact bytes that defense changed on disk."
-7. **(15 s) Kill the Bodyguard:** Hit **Kill Sandbox**. "We just killed RUN's Archil sandbox mid-crisis. Because the bank lives on an Archil disk, a new sandbox picks up instantly — 1 machine killed, 0 decisions lost."
+6. **(25 s) Save + Archil Diff:** Green Recall wave washes over Pass holders, Brake gate drops, vault stabilizes. Slide-in Archil Diff panel: "Here's the real Archil diff: which files and sizes that defense changed on disk."
+7. **(15 s) Kill the Bodyguard:** Hit **Kill Sandbox**. "We just killed RUN's Archil sandbox mid-crisis. Because the bank lives on an Archil disk, a new sandbox picks up the same disk in about half a second — 1 machine killed, 0 decisions lost."
 8. **(20 s) Archil Rewind → Lights Out:** "We checkpointed the Archil disk right before your headline. Watch us branch back to that exact millisecond, turn RUN off, and replay the exact same lie." Vault hits $0, bank lights go dark. "The next bank run will start with a lie. RUN stops it on Archil."
