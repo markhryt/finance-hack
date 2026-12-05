@@ -2,6 +2,8 @@
 // replacement mounts the same disk and recounts RUN's decisions from it. Data: live.kill from
 // ./live.js (archil_kill event, archil/CONTRACT.md §3). Renders nothing until the first kill.
 // Wording: the sandbox is stopped and deleted, never "crashed".
+// Under it, when the engine's MongoDB ledger is live: the same decisions recounted in Atlas
+// (ledgerCount/ledgerExpected, ledgerMode "live"). Nothing shows when it is off or timed out.
 import React from 'react'
 import { useLive } from './live.js'
 
@@ -38,6 +40,15 @@ export default function KillCounter() {
               {Number.isFinite(kill.decisionsOnDisk) && <> · {kill.decisionsOnDisk} decision{kill.decisionsOnDisk === 1 ? '' : 's'} still on disk</>}
             </>}
       </div>
+      {kill.ledgerMode === 'live' && Number.isFinite(kill.ledgerCount) && (
+        // Independent check: the same decisions counted again in the MongoDB Atlas ledger.
+        <div className="ap-ledger">
+          <span className="ap-ledger-name">MongoDB Atlas ledger</span>
+          <span className={`ap-mono ${kill.ledgerCount === kill.ledgerExpected ? 'ok' : 'bad'}`}>
+            {kill.ledgerCount}/{kill.ledgerExpected ?? '?'}{kill.ledgerCount === kill.ledgerExpected ? ' ✓' : ''}
+          </span>
+        </div>
+      )}
     </div>
   )
 }
