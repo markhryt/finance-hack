@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import type { World } from "./shared-types.ts";
+import type { World } from "../shared/types.ts";
 import type { Emit, FutureCell, FutureDoneData } from "./contract.ts";
 import { MOVE_LABELS } from "./contract.ts";
 import { cfg, disk, now, ms, stats, log } from "./config.ts";

@@ -27,7 +27,7 @@ export class Worker {
     const sb: any = await archil.createSandbox({
       name,
       mounts: [{ disk: cfg.diskId, path: MOUNT, subdirectory: "worker", queueMs: 30000 }],
-      idleTtlSeconds: 900,
+      idleTtlSeconds: 300,
       onTimeout: "delete", // Free plan: never leave sandboxes running
       labels: { app: "run", role: "worker" },
     });

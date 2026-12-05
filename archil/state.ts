@@ -5,7 +5,7 @@
 //   bank/feed.json      posts (the fake headline and who copied it)
 //   bank/snapshot.json  the whole World, exactly as the server had it (rewind restores this)
 //   bank/decisions.json RUN's decision log (written by onDefense)
-import type { World } from "./shared-types.ts";
+import type { World } from "../shared/types.ts";
 import { disk, now, ms, log } from "./config.ts";
 
 const MIN_GAP_MS = 1000;
