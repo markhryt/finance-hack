@@ -45,3 +45,33 @@ This is the vector idea, and it fits our story.
 ## What Akhil's side already has for this
 - The Trust Card on the big screen shows up to three factor labels from `trust.factors`. A new factor appears with no screen change, but only the first three show. Put the new one first if it should be seen.
 - Research on what the screen shows per agent and how real crowds behave: `docs/research/round9`, `round10`, `round11`.
+
+---
+
+## Added 3:33 PM: research it properly before building (Akhil's ask)
+
+Akhil wants this researched in depth, not guessed: what wins these sponsor prizes, and what we can do that no other team in the room can. Run it as parallel research, time-boxed to 10 minutes, while the rehearsal machine is busy.
+
+### How to research
+1. **Playwright on X, read-only.** Open X in the browser and search (do not post, like, follow or reply; never type a password; if it asks to log in, stop and use plain web search):
+   - `"best use of" (You.com OR MongoDB OR Cognee OR Archil) hackathon winner`
+   - `from:youdotcom hackathon`, `from:MongoDB hackathon winner`, `from:cognee_ hackathon`, `from:archildata` (check the real handles first)
+   - `"Agentic Finance Hack"` and `tokens&` for anything the organisers or judges posted today about what they want to see
+   Note what the winners built and how central the sponsor's product was.
+2. **A research workflow with parallel researchers**, one per sponsor: read the official quickstart, find 2 to 4 real past winners (Devpost, sponsor blogs), and list what the judges praised. Every claim needs a URL. Mark anything unconfirmed.
+3. **Read the sponsor people in the room.** The fastest research is asking the You.com, MongoDB and Cognee reps at their tables: "what would make you pick a project?" Two minutes each.
+
+### The question to answer: what can only we do?
+Every team can bolt a search call or a vector store onto a chatbot. What we have that they do not:
+- **A live crowd that reacts.** 40 agents plus the judges' own phones. A sponsor feature that changes what the crowd does is visible to the whole room.
+- **A rewind.** We can show the same attack twice: once with the sponsor feature off, once with it on. No other team can A/B their own demo live. Example: first attack, RUN takes 6 s to score the headline; rewind; second attack, vector memory recognises it in under 1 s and the bank loses less money. Show both numbers.
+- **The judge writes the input.** A judge types the fake headline on their phone. A live web check or a memory match on text the judge just wrote cannot be faked or pre-baked, and they know it.
+- **Measured numbers on screen.** We already print real milliseconds for Archil. Print the sponsor call's milliseconds and result count the same way.
+- **Archil as the store.** The rumor library and its vectors can live on the Archil disk and be checkpointed and rewound with the bank. "Memory that rewinds with the world" is something a plain vector database demo cannot show.
+
+Pick the one idea where the sponsor's product is on the critical path of the story and visibly changes the outcome. One real integration that changes the ending beats four logos.
+
+### Write down what you find
+Put the findings in `archil/SPONSORS-FINDINGS.md` (what wins, sources, the one idea you picked and why), then build. Akhil's side is collecting the official API details for You.com, Atlas Vector Search, Cognee and Oasis and will add them to this folder as `archil/SPONSORS-API-NOTES.md`.
+
+Same rules as above: rehearsal first, 2 s timeout with fallback, keys in `.env` only, drop it at 4:10 if it is not on screen.
