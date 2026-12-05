@@ -68,11 +68,11 @@ It prints a sign-in URL. Open it on your laptop, sign in, and paste the code bac
 ```bash
 cd ~/finance-hack/server
 mkdir -p ~/logs
-OP_KEY=<pick-a-secret> PORT=8080 setsid nohup npm start > ~/logs/server.log 2>&1 < /dev/null &
+OP_KEY=<pick-a-secret> PORT=8080 PUBLIC_URL=$(echo "$VSCODE_PROXY_URI" | sed 's/{{port}}/8080/') setsid nohup npm start > ~/logs/server.log 2>&1 < /dev/null &
 curl -s localhost:8080/health
 echo "$VSCODE_PROXY_URI" | sed 's/{{port}}/8080/'     # the URL to open, and to use as PUBLIC_URL
 ```
-- Use the printed URL, never `localhost`: your browser is not in the workspace. `PUBLIC_URL=<that URL>` makes `/qr.svg` point phones at `/join`.
+- Use the printed URL, never `localhost`: your browser is not in the workspace. `PUBLIC_URL` (set by the command above, and required with `OP_KEY` or the server refuses to start) makes `/qr.svg` and `/config.json` (join URL, screen socket URL) point phones and the screen at the public URL; `/screen` redirects to `?ws=wss://<host>/ws?role=screen` by itself. Tunnel fallback if the Coder port cannot be made Public: `cloudflared tunnel --url http://localhost:8080`, then restart with `PUBLIC_URL=<the https URL it prints>`.
 - By default only the workspace owner can open it. **Judges' phones need the port set to Public, and that can only be done in the Coder dashboard**: workspace page, **Open ports**, port 8080, share level **Public**, protocol HTTP. "Authenticated" still asks for a Coder login, so phones would fail. If Public is greyed out, the template caps sharing and an admin has to raise it. Test from a phone on cellular, signed out of Coder.
 - Use only the subdomain URL (`8080--main--...`), not `/proxy/8080/...` paths.
 - Set `OP_KEY` before sharing the port, or anyone with the link can drive `/op`.
