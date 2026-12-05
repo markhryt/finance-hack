@@ -12,7 +12,7 @@
 //  • `mode: "live"` = real Archil call; `mode: "fallback"` = ARCHIL=off
 //    emergency path. Never send "live" for something Archil did not do.
 // ─────────────────────────────────────────────────────────────────────────────
-import type { Event, World } from "./shared-types.ts";
+import type { Event, World } from "../shared/types.ts";
 
 /** How the engine talks to the screen. Same as server/src/engine.ts `Emit`. */
 export type Emit = (kind: Event["kind"], data?: Record<string, unknown>) => void;

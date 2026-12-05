@@ -207,14 +207,16 @@ Until p1's sim is on main: `SIM_DIR=~/sim-p1/sim/src npm run harness`.
 
 **Env (`.env` in repo root, gitignored):** `ARCHIL_API_KEY` (a `key-…` API key, not an `adt_` disk token), `ARCHIL_REGION=aws-us-east-1`; optional `ARCHIL_DISK_ID` (default the team disk), `ARCHIL=off`, `SIM_DIR`.
 
-**Last harness run (Dec 5, ~13:15, real Archil):** futures 20/20 OK, median 461 ms, p95 2033 ms, all done in 2.05 s, winner Recall + Brake · diff 345 ms · kill → replacement answered in 475 ms, 1/1 decisions on disk, 0 lost · rewind branch 14 ms, restored the exact pre-headline tick.
+**End-to-end through p4's real server** (`cd server && PORT=8099 npm start`, then `cd archil && node e2e.ts`): an operator socket presses the buttons and a screen socket checks the events. Dec 5 ~13:10: futures 20/20 live, 0 errors, 6 hedged, whole grid 2.8 s · diff live 348 ms · rewind live 276 ms · `world.archil` telemetry arrives in every state message.
+
+**Last harness run (Dec 5, ~13:00, real Archil):** futures 20/20 OK, median 461 ms, p95 2033 ms, all done in 2.05 s, winner Recall + Brake · diff 345 ms · kill → replacement answered in 475 ms, 1/1 decisions on disk, 0 lost · rewind branch 14 ms, restored the exact pre-headline tick.
 
 **Cost:** one full demo ≈ 24 exec calls + ~2 sandbox-minutes. The workspace is on the **Free plan** (1,000 calls, 1 sandbox-hour), so that's roughly 40 rehearsals. Get it upgraded before heavy rehearsals.
 
 ---
 
 ## 7. Known limits
-- `shared/types.ts` isn't on `main` yet, so `archil/shared-types.ts` is a verbatim copy from `docs/BUILD-PLAN.md`. Swap the imports back when p4 pushes it.
-- The futures have a long tail: most finish in ~0.4 s, one or two take ~2 s. The screen should light tiles as each `future_done` arrives.
-- The worker sandbox is only started on the first `onShock`, to save Free-plan sandbox time. A kill before any shock boots one first, so it takes ~1.5 s longer.
+- **Archil exec has a long tail.** Most futures finish in ~0.3–0.5 s, but a run occasionally takes 2–10 s (we saw one at 10.4 s). The engine **hedges**: if a future isn't back after 1.2 s (`ARCHIL_HEDGE_MS`), it launches a second identical Archil run and uses whichever answers first (`hedged: true` on the tile). That cut the worst case from 10.4 s to ~2.8 s for the whole grid, at the cost of a few extra exec calls. The screen should still light tiles as each `future_done` arrives.
+- The worker sandbox starts on the first `onShock` (or the first decision), to save Free-plan sandbox time. A kill before that boots one first, so it takes ~0.5–1.5 s longer. Workers delete themselves after 5 min idle.
+- **Without the §2 hooks** the beats still work, but `showDiff` has to take both checkpoints at the moment it's clicked, so the drawer only shows the decision record and not the Recall + Brake changes. Wire `onDefense` to get the real before/after.
 - `onShock` blocks the headline for ~150–400 ms (one checkpoint). That's needed: the checkpoint must come before the lie lands.

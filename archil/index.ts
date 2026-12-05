@@ -10,7 +10,7 @@
 //   killSandbox → stop+delete the worker sandbox, replacement on same disk, recount decisions
 //   rewind      → branch from pre-headline-<tag>, read the bank back from it
 // ARCHIL=off (emergency only) runs the same beats locally, every event marked mode:"fallback".
-import type { World } from "./shared-types.ts";
+import type { World } from "../shared/types.ts";
 import type { ArchilEngine, DefenseWhen, Emit } from "./contract.ts";
 import { cfg, SESSION, log, now, ms } from "./config.ts";
 import { StateSync, writeJson } from "./state.ts";

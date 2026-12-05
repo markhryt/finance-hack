@@ -1,7 +1,7 @@
 // Real Archil rewind: create a new branch from the pre-headline checkpoint
 // (disk.createBranch, ~11 ms measured) and read the bank back from that branch.
 // The server loads the returned World, flips RUN off and replays the attack.
-import type { World } from "./shared-types.ts";
+import type { World } from "../shared/types.ts";
 import type { RewindData } from "./contract.ts";
 import { cfg, disk, now, ms, sleep, s3Read, log } from "./config.ts";
 
