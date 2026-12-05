@@ -30,6 +30,8 @@ instant actions at the current tick. Phones joining never speed up the panic.
 Inputs: `tick`, `join`, `withdraw`, `rumor`, `rumor_fade`, `message`, `recall`, `brake`, `raise_rate`,
 `sell_assets`, `borrow_fed`. `World` is an alias of `WorldState`.
 
+Posts are kept oldest first, so the newest headline is `posts.at(-1)` (same as the server's stand-in sim).
+
 Events: `withdrawal`, `post`, `spike`, `recall`, `brake`, `bank_failed`, plus `join`, `withdraw_request`,
 `lie_exposed`, `liquidity_action`. **Ignore event kinds you don't know.** The sim only sets the phases
 `panic`, `defending`, `saved`, `dead`. The server / RUN sets `idle`, `tracing`, `futures`, `rewinding`.
@@ -40,7 +42,8 @@ One future = one command. It reads a saved `WorldState` and writes one result:
 node sim/src/run-future.ts --world world.json --index 7 --out result.json
 node sim/src/run-future.ts --world world.json --move recall_brake --scenario fed_slow --out result.json
 ```
-`--index N` (0 to 19): move = `BANK_MOVES[floor(N/4)]`, scenario = `WORLD_SCENARIOS[N % 4]`.
+`--index N` (0 to 19) uses the big screen's grid numbering (`archil/CONTRACT.md`): `index = world * 5 + column`, so
+scenario = `WORLD_SCENARIOS[floor(N/5)]` and move = `BANK_MOVES[N % 5]`. The result's `index` is the same number.
 The result has `index, move, scenario, survived, failedAtTick, finalCash, cashLeft, ticks, curve, finalCashPct,
 withdrawalsTotal, fedBorrowed, panickedEndCount, settled, ms` (`ms` is the run's own time).
 `cashLeft` = `finalCash`; `ticks` = ticks simulated; `curve` = bank cash as % of start at every tick
