@@ -87,5 +87,23 @@ const [top] = await col.aggregate([
 
 ---
 
-## Cognee and Oasis
-Research still running when this was written. Will be added below.
+## Cognee Cloud (agent memory)
+- Hosted, plain HTTP, no Python needed. Base URL is per tenant:  (copy the exact host from the API Keys page). Header  (docs also list ). [HTTP API](https://docs.cognee.ai/cognee-cloud/http-api)
+- Sign up: https://platform.cognee.ai/sign-up. Free Standard plan, 100M tokens, no card ([pricing](https://www.cognee.ai/pricing)). A new workspace takes a couple of minutes; a waitlist can appear.
+- Calls:
+  - Add: , multipart,  and repeated  fields.
+  - Cognify: , JSON . Runs in the background by default;  blocks until done.
+  - Search: , JSON  (also , , ).
+  - Shortcuts:  (add + cognify in one),  with .
+- UNCONFIRMED: the response shapes (the docs show no success examples: log one real response first), how long cognify takes, whether search returns a similarity score, whether the LLM and embeddings are bundled.
+- No JS SDK. Hosted MCP at  (account sign-in).
+- Fit for us:  each incident (headline, trust score, what RUN did, outcome),  on the next headline. Because the timing and the response shape are unknown, Atlas is the safer pick for the hot path. Cognee suits the after-incident memory.
+
+## Oasis
+- Most likely Oasis HQ (https://joinoasis.com): a workspace where people and AI teammates work in rooms, with approvals and shared memory. UNCONFIRMED that this is the sponsor: check the link on the hackathon page.
+- Docs: https://joinoasis.com/docs/llms-full.txt, OpenAPI at https://api.joinoasis.com/openapi.json.
+- Smallest real integration (REST): key from https://joinoasis.com/settings/api, header , base . , , then  with . The  format is UNCONFIRMED (see  in the OpenAPI file).
+- Fit for us: after each incident RUN posts the incident report (headline, trust score, the move chosen, cash saved, the Archil checkpoint names) to a bank "risk desk" room, where a human or an AI teammate approves lifting the limits. That is the ladder's step 5 with a human in the loop. Needs a workspace, a room and a teammate set up by hand first.
+
+## If there is time for only one
+You.com Search. One fetch, a documented response shape, a free key with no card, and it lands on the Trust Card that is already on screen. Atlas vectors second (needs a cluster and an index built before the demo, and watch the 3 queries per minute limit).
