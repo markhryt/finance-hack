@@ -1,0 +1,407 @@
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import test from 'node:test';
+import {
+  BANK_MOVES,
+  WORLD_SCENARIOS,
+  newWorld,
+  runAllFutures,
+  runFast,
+  step,
+} from './index.ts';
+import type { SimEvent, WorldState } from './index.ts';
+
+const SEED = 42;
+const HEADLINE = 'BREAKING: Reuters says First City Bank lost $2B overnight, withdrawals frozen tomorrow.';
+
+function headlineWorld(seed = SEED): WorldState {
+  return step(
+    newWorld(seed, `t-${seed}`),
+    { kind: 'rumor', id: 'post-7', text: HEADLINE, claimsSource: 'Reuters' },
+    seed
+  ).state;
+}
+
+function tickN(world: WorldState, n: number, seed = world.seed): { state: WorldState; events: SimEvent[] } {
+  let state = world;
+  const events: SimEvent[] = [];
+  for (let i = 0; i < n && !state.bank.failed; i++) {
+    const r = step(state, { kind: 'tick' }, seed);
+    state = r.state;
+    events.push(...r.events);
+  }
+  return { state, events };
+}
+
+/** The world as it looks when RUN forks its futures: panic already visible on screen. */
+function liveWorld(atTick = 25, seed = SEED): WorldState {
+  return tickN(headlineWorld(seed), atTick, seed).state;
+}
+
+const queued = (w: WorldState): number => w.depositors.filter((d) => d.status === 'queued').length;
+
+test('deterministic output for identical state, input, and seed', () => {
+  const input = { kind: 'rumor', text: HEADLINE, claimsSource: 'Reuters' } as const;
+  const r1 = step(newWorld(1337, 'det-1'), input, 1337);
+  const r2 = step(newWorld(1337, 'det-1'), input, 1337);
+  assert.deepEqual(r1, r2);
+  assert.deepEqual(tickN(r1.state, 30).state, tickN(r2.state, 30).state);
+});
+
+test('step never mutates the state it is given', () => {
+  const w = headlineWorld();
+  const before = JSON.stringify(w);
+  step(w, { kind: 'tick' });
+  step(w, { kind: 'brake', on: true });
+  step(w, { kind: 'recall' });
+  step(w, { kind: 'join', name: 'Ada' });
+  assert.equal(JSON.stringify(w), before);
+});
+
+test('only a tick moves the clock: joins, headlines and defenses are instant actions', () => {
+  let w = newWorld(SEED, 'clock');
+  for (let i = 0; i < 10; i++) w = step(w, { kind: 'join', name: `Judge ${i}`, id: `j${i}` }).state;
+  w = step(w, { kind: 'rumor', text: HEADLINE }).state;
+  w = step(w, { kind: 'brake', on: true }).state;
+  w = step(w, { kind: 'recall' }).state;
+  assert.equal(w.tick, 0, 'non-tick inputs must not advance time');
+
+  const before = JSON.stringify(w.depositors.map((d) => d.fear));
+  w = step(w, { kind: 'join', name: 'Late', id: 'late' }).state;
+  assert.equal(JSON.stringify(w.depositors.slice(0, -1).map((d) => d.fear)), before, 'no fear update without a tick');
+
+  assert.equal(step(w, { kind: 'tick' }).state.tick, 1);
+});
+
+test('no hard-coded judges: real judges arrive through join', () => {
+  const plain = newWorld(SEED, 'plain');
+  assert.equal(plain.depositors.length, 40);
+  assert.ok(plain.depositors.every((d) => !d.isJudge));
+  assert.equal(newWorld(SEED, 'mock', { mockJudges: true }).depositors.filter((d) => d.isJudge).length, 2);
+
+  const joined = step(plain, { kind: 'join', name: "Dana's agent", id: 'dana', hasPass: true });
+  const dana = joined.state.depositors.at(-1)!;
+  assert.equal(dana.id, 'dana');
+  assert.equal(dana.hasPass, true);
+  assert.equal(dana.isJudge, true);
+  assert.equal(new Set(dana.friends).size, 3, 'three distinct friends');
+  assert.ok(dana.friends.every((f) => plain.depositors.some((d) => d.id === f && !d.isJudge)));
+  assert.ok(joined.events.some((e) => e.kind === 'join'));
+});
+
+test('the panic spreads over time instead of hitting everyone in one tick', () => {
+  const w = headlineWorld();
+  const read = (s: WorldState): number => s.depositors.filter((d) => d.readPostIds.includes('post-7')).length;
+  assert.equal(read(w), 0, 'nobody has read the headline the moment it lands');
+  assert.ok(read(tickN(w, 3).state) < 20, 'under half have read it after 3 ticks');
+  assert.equal(read(tickN(w, 20).state), 40, 'everyone has read it by tick 20');
+  assert.ok(queued(tickN(w, 3).state) < 5, 'the line is not full at tick 3');
+});
+
+test('no defense: most agents are in line by tick 20 and the bank dies in 60-80 ticks', () => {
+  const w = headlineWorld();
+  assert.ok(queued(tickN(w, 20).state) >= 30, 'most agents red and queued by tick 20');
+
+  const dead = tickN(w, 200).state;
+  assert.equal(dead.bank.failed, true);
+  assert.equal(dead.phase, 'dead');
+  assert.ok(dead.tick >= 60 && dead.tick <= 80, `died at tick ${dead.tick}, expected 60-80 (15-20 s)`);
+});
+
+test('the pacing target holds across seeds, not just seed 42', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    const dead = tickN(headlineWorld(seed), 300, seed).state;
+    assert.equal(dead.bank.failed, true, `seed ${seed}`);
+    assert.ok(dead.tick >= 55 && dead.tick <= 90, `seed ${seed} died at tick ${dead.tick}`);
+  }
+});
+
+test('recall + brake at tick 20-30 still saves the bank', () => {
+  for (const defendAt of [20, 25, 30]) {
+    let w = liveWorld(defendAt);
+    w = step(w, { kind: 'brake', on: true, maxPerTick: 1 }).state;
+    w = step(w, { kind: 'recall', postId: 'post-7' }).state;
+    w = tickN(w, 150).state;
+    assert.equal(w.bank.failed, false, `defended at tick ${defendAt}`);
+    assert.equal(queued(w), 0);
+    assert.equal(w.phase, 'saved');
+  }
+});
+
+test('honest message + recall calms pass holders faster than everyone else', () => {
+  let w = liveWorld(15);
+  w = step(w, { kind: 'message', text: 'No source confirms post #7. Deposits insured up to $250k.', honest: true }).state;
+  w = step(w, { kind: 'recall', postId: 'post-7' }).state;
+  w = tickN(w, 4).state;
+  const avg = (pass: boolean): number => {
+    const group = w.depositors.filter((d) => d.hasPass === pass && d.status !== 'gone');
+    return group.reduce((a, d) => a + d.fear, 0) / group.length;
+  };
+  assert.ok(avg(true) < avg(false), `pass ${avg(true)} should be below non-pass ${avg(false)}`);
+});
+
+test('the brake slows payouts', () => {
+  const w = liveWorld(15);
+  const paid = (s: WorldState): number => s.depositors.filter((d) => d.status === 'gone').length;
+  const open = tickN(w, 24).state;
+  const braked = tickN(step(w, { kind: 'brake', on: true }).state, 24).state;
+  assert.ok(paid(braked) < paid(open), `braked ${paid(braked)} should be below open ${paid(open)}`);
+});
+
+test('the teller pays the line first come, first served, including a judge who joins late', () => {
+  let w = newWorld(SEED, 'fifo');
+  w = step(w, { kind: 'withdraw', depositorId: 'dep-30' }).state;
+  w = tickN(w, 1).state;
+  w = step(w, { kind: 'join', name: 'Judge', id: 'judge-x', balance: 10_000 }).state;
+  w = step(w, { kind: 'withdraw', depositorId: 'judge-x' }).state;
+  w = tickN(w, 1).state;
+  w = step(w, { kind: 'withdraw', depositorId: 'dep-2' }).state;
+
+  const order: string[] = [];
+  for (let i = 0; i < 30 && order.length < 3; i++) {
+    const r = step(w, { kind: 'tick' });
+    w = r.state;
+    for (const e of r.events) if (e.kind === 'withdrawal') order.push(String(e.data.depositorId));
+  }
+  assert.deepEqual(order, ['dep-30', 'judge-x', 'dep-2']);
+});
+
+test('a judge who presses WITHDRAW in a calm bank still gets paid', () => {
+  let w = step(newWorld(SEED, 'calm'), { kind: 'join', name: 'Judge', id: 'judge-y' }).state;
+  w = step(w, { kind: 'withdraw', depositorId: 'judge-y' }).state;
+  const paid: string[] = [];
+  for (let i = 0; i < 12; i++) {
+    const r = step(w, { kind: 'tick' });
+    w = r.state;
+    for (const e of r.events) if (e.kind === 'withdrawal') paid.push(String(e.data.depositorId));
+  }
+  assert.deepEqual(paid, ['judge-y']);
+});
+
+test('a judge who joins after the headline still reads it, and shows up in the trace', () => {
+  let w = headlineWorld();
+  w = step(w, { kind: 'join', name: 'Late judge', id: 'late' }).state;
+  const late = (s: WorldState) => s.depositors.find((d) => d.id === 'late')!;
+  assert.equal(late(w).readPostIds.includes('post-7'), false);
+  w = tickN(w, 20).state;
+  assert.equal(late(w).readPostIds.includes('post-7'), true);
+});
+
+test('a faded headline stops reaching new readers', () => {
+  let w = tickN(headlineWorld(), 2).state;
+  const readBefore = w.depositors.filter((d) => d.readPostIds.includes('post-7')).length;
+  w = step(w, { kind: 'rumor_fade' }).state;
+  w = tickN(w, 30).state;
+  const readAfter = w.depositors.filter((d) => d.readPostIds.includes('post-7')).length;
+  assert.equal(readAfter, readBefore);
+});
+
+test('a lie calms the line, then collapses and is exposed', () => {
+  let w = liveWorld(15);
+  w = step(w, { kind: 'message', text: 'ALL DEPOSITS GUARANTEED!', honest: false }).state;
+  const { state, events } = tickN(w, 25);
+  assert.ok(events.some((e) => e.kind === 'lie_exposed'));
+  assert.equal(state.bank.lieExposed, true);
+  assert.ok(state.bank.credibility < 0.2);
+});
+
+test('runFast never mutates the world it is given', () => {
+  const w = liveWorld();
+  const before = JSON.stringify(w);
+  runAllFutures(w);
+  assert.equal(JSON.stringify(w), before);
+});
+
+test('futures are identical after a JSON round trip (world.json on the Archil disk)', () => {
+  const w = liveWorld();
+  assert.deepEqual(runAllFutures(w), runAllFutures(JSON.parse(JSON.stringify(w))));
+});
+
+test('futures are fair: every scenario does the same thing to every move', () => {
+  const w = liveWorld();
+  // fed_slow: no move gets a Fed loan.
+  for (const move of BANK_MOVES) {
+    assert.equal(runFast(w, move, 'fed_slow').fedBorrowed, 0, `${move} must not borrow in fed_slow`);
+  }
+  // Any other world: the same one-time loan is on offer to every move, and moves that run dry take it.
+  for (const scenario of ['rumor_worse', 'second_headline'] as const) {
+    for (const move of ['do_nothing', 'raise_rate', 'lie_guaranteed'] as const) {
+      assert.equal(runFast(w, move, scenario).fedBorrowed, 140_000, `${move} in ${scenario}`);
+    }
+  }
+});
+
+test('futures: "survived" means calm, not "not dead yet", so a longer horizon changes nothing', () => {
+  const w = liveWorld();
+  const survived = (h: number): boolean[] => runAllFutures(w, h).map((r) => r.survived);
+  assert.deepEqual(survived(220), survived(500));
+});
+
+test('5x4 futures grid: exactly one move survives every world, and the lie dies everywhere', () => {
+  for (const forkTick of [15, 25, 35]) {
+    const results = runAllFutures(liveWorld(forkTick));
+    assert.equal(results.length, BANK_MOVES.length * WORLD_SCENARIOS.length);
+    const survivedCount = (move: string): number => results.filter((r) => r.move === move && r.survived).length;
+
+    assert.equal(survivedCount('recall_brake'), 4, `fork at ${forkTick}`);
+    assert.equal(survivedCount('lie_guaranteed'), 0, 'the lie row is the honesty proof');
+    for (const weak of ['do_nothing', 'raise_rate', 'brake_only']) {
+      assert.ok(survivedCount(weak) < 4, `${weak} must not match the winner (fork ${forkTick})`);
+    }
+    const dead = results.filter((r) => !r.survived);
+    assert.ok(dead.every((r) => r.failedAtTick !== null), 'every dead future has a failure tick');
+  }
+});
+
+test('brake only buys time but still loses, so the screen can rank it above doing nothing', () => {
+  const w = liveWorld();
+  const brake = runFast(w, 'brake_only', 'second_headline');
+  const nothing = runFast(w, 'do_nothing', 'second_headline');
+  assert.equal(brake.survived, false);
+  assert.ok(brake.failedAtTick! > nothing.failedAtTick!);
+});
+
+test('grid shape is stable across seeds', () => {
+  for (let seed = 1; seed <= 10; seed++) {
+    const results = runAllFutures(liveWorld(25, seed));
+    const row = (move: string): string =>
+      results.filter((r) => r.move === move).map((r) => (r.survived ? '1' : '0')).join('');
+    assert.equal(row('recall_brake'), '1111', `seed ${seed}`);
+    assert.equal(row('lie_guaranteed'), '0000', `seed ${seed}`);
+  }
+});
+
+test('run-future CLI plays one future and writes result.json', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'run-future-'));
+  const worldPath = join(dir, 'world.json');
+  const outPath = join(dir, 'result.json');
+  const world = liveWorld();
+  writeFileSync(worldPath, JSON.stringify(world));
+
+  const cli = new URL('./run-future.ts', import.meta.url).pathname;
+  execFileSync(process.execPath, [cli, '--world', worldPath, '--index', '15', '--out', outPath]);
+  const result = JSON.parse(readFileSync(outPath, 'utf8'));
+
+  // index 15 = BANK_MOVES[3] x WORLD_SCENARIOS[3]
+  assert.equal(result.index, 15);
+  assert.equal(result.move, 'recall_brake');
+  assert.equal(result.scenario, 'fed_slow');
+  assert.equal(typeof result.ms, 'number');
+  const { ms: _ms, index: _index, ...rest } = result;
+  assert.deepEqual(rest, runFast(world, 'recall_brake', 'fed_slow'));
+
+  // --move/--scenario gives the same answer as --index
+  execFileSync(process.execPath, [
+    cli, '--world', worldPath, '--move', 'recall_brake', '--scenario', 'fed_slow', '--out', outPath,
+  ]);
+  assert.equal(JSON.parse(readFileSync(outPath, 'utf8')).index, 15);
+
+  // all 20 indexes work and bad input fails loudly
+  for (let i = 0; i < 20; i++) {
+    const r = JSON.parse(execFileSync(process.execPath, [cli, '--world', worldPath, '--index', String(i)]).toString());
+    assert.equal(r.index, i);
+  }
+  const bad = spawnSync(process.execPath, [cli, '--world', worldPath, '--index', '20']);
+  assert.equal(bad.status, 2);
+});
+
+// ---- server adapter (sim/index.ts): the four in-place functions P4's server loads ----
+
+test('server adapter: loads the way the server loads it and mutates the world in place', async () => {
+  const adapter = await import('../index.ts');
+  for (const fn of ['newWorld', 'tick', 'injectHeadline', 'applyDefense']) {
+    assert.equal(typeof (adapter as Record<string, unknown>)[fn], 'function', fn);
+  }
+
+  const w = adapter.newWorld(42);
+  const same = w;
+  assert.equal(w.runId, 'run-42');
+  adapter.tick(w);
+  assert.equal(w, same, 'same object');
+  assert.equal(w.tick, 1);
+
+  adapter.injectHeadline(w, HEADLINE, '@judge');
+  assert.equal(w.phase, 'panic');
+  assert.equal(w.posts[0].poster, '@judge');
+  for (let i = 0; i < 25; i++) adapter.tick(w);
+  assert.ok(queued(w) >= 30);
+
+  adapter.applyDefense(w);
+  assert.equal(w.bank.brakeOn, true);
+  for (let i = 0; i < 150; i++) adapter.tick(w);
+  assert.equal(w.bank.failed, false);
+  assert.equal(w.phase, 'saved');
+});
+
+test('server adapter: with RUN off (rewind replay) the defense does nothing and the bank dies', async () => {
+  const adapter = await import('../index.ts');
+  const w = adapter.newWorld(42);
+  w.safety = false;
+  adapter.injectHeadline(w, HEADLINE, '@judge');
+  for (let i = 0; i < 25; i++) adapter.tick(w);
+  adapter.applyDefense(w);
+  assert.equal(w.bank.brakeOn, false);
+  for (let i = 0; i < 200 && !w.bank.failed; i++) adapter.tick(w);
+  assert.equal(w.bank.failed, true);
+  assert.equal(w.phase, 'dead');
+});
+
+test('server adapter: events carry exact withdrawal amounts, and a paid depositor shows balance 0', async () => {
+  const adapter = await import('../index.ts');
+  const w = adapter.newWorld(42);
+  adapter.drainEvents();
+  adapter.join(w, { id: 'ph-1', name: 'Phone 1', hasPass: true });
+  const balanceBefore = w.depositors.find((d) => d.id === 'ph-1')!.balance;
+  adapter.withdraw(w, 'ph-1');
+  for (let i = 0; i < 6; i++) adapter.tick(w);
+  const events = adapter.drainEvents();
+  const paid = events.find((e) => e.kind === 'withdrawal');
+  assert.equal(paid?.data.depositorId, 'ph-1');
+  assert.equal(paid?.data.amount, balanceBefore);
+  assert.equal(w.depositors.find((d) => d.id === 'ph-1')!.balance, 0);
+  assert.ok(events.some((e) => e.kind === 'join'));
+  assert.deepEqual(adapter.drainEvents(), [], 'drained');
+});
+
+test('server adapter: depositors the server pushes itself (no sim-only fields) still work', async () => {
+  const adapter = await import('../index.ts');
+  const w = adapter.newWorld(42);
+  w.depositors.push({
+    id: 'srv-1', name: 'Server made', balance: 10_000, fear: 0.05, status: 'calm',
+    hasPass: false, isJudge: true, friends: [], readPostIds: [],
+  } as WorldState['depositors'][number]);
+  adapter.injectHeadline(w, HEADLINE, '@judge');
+  for (let i = 0; i < 40; i++) adapter.tick(w);
+  assert.ok(w.depositors.find((d) => d.id === 'srv-1')!.readPostIds.length > 0);
+});
+
+// ---- runFast result shape P2 asked for ----
+
+test('runFast returns { survived, cashLeft, ticks, curve } for the Archil futures', () => {
+  const w = liveWorld();
+  const win = runFast(w, 'recall_brake', 'rumor_worse');
+  const lose = runFast(w, 'do_nothing', 'fed_slow'); // no Fed loan, so cash only falls
+
+  assert.equal(win.cashLeft, win.finalCash);
+  assert.equal(win.ticks, 220, 'a survivor runs the full horizon');
+  assert.equal(win.curve.length, win.ticks + 1);
+  assert.ok(win.curve.every((v) => v >= 0 && v <= 100));
+  assert.equal(win.curve[0], Number(((w.bank.cash / w.bank.startCash) * 100).toFixed(1)));
+  assert.ok(win.curve.at(-1)! > 40);
+
+  assert.equal(lose.survived, false);
+  assert.equal(lose.ticks, lose.failedAtTick! - w.tick, 'a dead future stops at the failure tick');
+  assert.equal(lose.curve.length, lose.ticks + 1);
+  assert.ok(lose.curve.at(-1)! < 5);
+  assert.ok(lose.curve.every((v, i) => i === 0 || v <= lose.curve[i - 1]), 'cash only falls with no defense');
+});
+
+test('the files bundled into the Archil sandbox use no Node APIs', () => {
+  for (const file of ['step.ts', 'futures.ts', 'prng.ts', 'world.ts', 'types.ts', 'index.ts']) {
+    const source = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /from 'node:|require\(|process\./, file);
+  }
+});
