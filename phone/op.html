@@ -177,6 +177,7 @@ function onBeat(m) {
   const detail = [m.ms != null ? fmtMs(m.ms) : "", m.error ?? ""].filter(Boolean).join(" ");
   addLog(`› ${name} ${m.status}${detail ? " " + detail : ""}`);
   if (name === "autoplay") {
+    clientStop(); // the server owns auto-play, even if its ack came after the probe: never run both
     if (m.status === "running") { autoOn = true; autoMode = "server"; }
     else { autoOn = false; autoMode = ""; }
   } else if (name === "reset" && m.status === "done") {
@@ -273,8 +274,10 @@ $("customers").onclick = () => { if (isRunning("add_test_customers")) return; if
 let timer = null, probe = null, step = 0;
 function clientStop() { clearTimeout(timer); timer = null; clearTimeout(probe); probe = null; }
 function clientRun() {
+  if (autoMode !== "client script") return;
   if (step >= SCRIPT.length) { clientStop(); autoOn = false; autoMode = ""; render(); return; }
-  const [m, after] = SCRIPT[step++];
+  const [entry, after] = SCRIPT[step++];
+  const m = { ...entry }; // copy: never mutate SCRIPT (headline text must not persist across runs)
   if (m.t === "shock") { const text = $("hl").value.trim(); if (text) m.text = text; }
   send(m); mark(m.t);
   timer = setTimeout(clientRun, after); render();
@@ -287,8 +290,12 @@ function startAuto() {
   probe = setTimeout(() => {
     probe = null;
     if (!autoOn || autoMode === "server") return;
+    // The fallback must never wipe a live world silently: only a fresh (idle) world skips the prompt.
+    if (world?.phase !== "idle" && !confirm("The server did not acknowledge auto-play. Run the client-side script? This RESETS the world.")) {
+      autoOn = false; autoMode = ""; send({ t: "autoplay", on: false }); render(); return;
+    }
     autoMode = "client script"; step = 0;
-    send({ t: "reset" });
+    if (world?.phase !== "idle") send({ t: "reset" });
     timer = setTimeout(clientRun, 800); render();
   }, 1200);
 }
