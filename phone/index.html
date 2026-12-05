@@ -59,7 +59,10 @@ const token = store.get("runToken") || (crypto.randomUUID?.() ?? Date.now().toSt
 store.set("runToken", token);
 
 let me = store.get("runName") ? { name: store.get("runName"), hasPass: store.get("runPass") === "1" } : null;
-let myId = null, world = null, lastD = null, peak = 0;
+let myId = null, world = null, lastD = null, peak = 0, peakId = null;
+{ const [pid, pv] = (store.get("runPeak") ?? "").split(":"); if (pid && Number.isFinite(+pv)) { peakId = pid; peak = +pv; } } // survives reloads and reconnects
+const savePeak = () => store.set("runPeak", peakId + ":" + peak);
+let lock = null, lastFullAt = 0, joinGap = 2500;
 let connected = false, everUp = false, lastJoinAt = 0;
 let wdPending = false, wdTimer = null, headLockUntil = 0;
 let lastSent = null, flashTimer = null;
@@ -70,7 +73,10 @@ const link = connect("phone", {
   onStatus(ok) {
     connected = ok;
     if (ok) { everUp = true; if (me) sendJoin(); }
-    else myId = null; // the server re-sends our id after the next join
+    else {
+      myId = null; // the server re-sends our id after the next join
+      clearWithdrawPending(); // a drop is not a rejection: the next state shows "gone" if it went through
+    }
     render();
   },
   onNotice(text) {
@@ -81,15 +87,24 @@ const link = connect("phone", {
       if (!ta.value.trim()) { ta.value = lastSent.text; updateCount(); }
       lastSent = null;
       flash("Headline not used: " + text + " Your text is back in the box.");
+    } else if (/bank is full/i.test(text)) {
+      // We re-ask for a seat on a timer: say it once, then ask less often.
+      joinGap = 15000;
+      if (Date.now() - lastFullAt > 15000) flash(text);
+      lastFullAt = Date.now();
     } else flash(text);
   },
-  onYou(id) { if (id !== myId) peak = 0; myId = id; render(); },
+  onYou(id) { myId = id; if (id !== peakId) { peakId = id; peak = 0; savePeak(); } render(); },
   onState(w) {
     world = w;
     const d = depositor();
-    if (d) { lastD = d; peak = Math.max(peak, d.balance); if (d.status === "gone") clearWithdrawPending(); }
+    if (d) {
+      lastD = d; joinGap = 2500;
+      if (d.status === "gone") clearWithdrawPending();
+      else if (d.balance > peak) { peak = d.balance; savePeak(); }
+    }
     // Missing after a reset or rewind: ask to be seated again, but not on every tick.
-    else if (me && connected && Date.now() - lastJoinAt > 2500) sendJoin();
+    else if (me && connected && Date.now() - lastJoinAt > joinGap) sendJoin();
     render();
   },
 });
@@ -159,7 +174,7 @@ function render() {
   const screens = {
     panic: ["PANIC", "BANK RUN", "Everyone is rushing for the exit.", d ? "Your money: " + money(d.balance) : ""],
     recalled: ["RECALLED", "RUN PULLED YOU BACK", "Your verified Pass was honoured. Withdrawals are paused and your money is safe.", d ? "Safe: " + money(d.balance) : ""],
-    failed: ["BANK FAILED", "IT'S OVER", d?.status === "gone" ? "You got out before the doors closed." : "The vault is empty.", d?.status === "gone" ? "You kept " + money(out) : d ? "Stuck inside: " + money(d.balance) : ""],
+    failed: ["BANK FAILED", "IT'S OVER", d?.status === "gone" ? "You got out before the doors closed." : "The vault is empty.", d?.status === "gone" ? (out > 0 ? "You kept " + money(out) : "") : d ? "Stuck inside: " + money(d.balance) : ""],
   };
   const sc = screens[mode];
   st.classList.toggle("hidden", !sc);
@@ -242,10 +257,10 @@ $("wdBtn").onclick = () => {
 };
 
 // ---- keep the screen on, and take the lock back whenever the page returns ----
-let lock = null;
+// `lock` is declared near the top: enter() runs wake() during module evaluation, before this point.
 async function wake() {
-  if (!("wakeLock" in navigator) || document.visibilityState !== "visible" || lock) return;
   try {
+    if (!navigator.wakeLock || document.visibilityState !== "visible" || lock) return;
     const l = await navigator.wakeLock.request("screen");
     lock = l; l.addEventListener("release", () => { if (lock === l) lock = null; });
   } catch { /* denied, low battery or insecure origin: the page still works */ }
