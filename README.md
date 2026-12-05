@@ -24,10 +24,10 @@ Millions of people now let AI agents manage their money. Those agents **read the
 | Evidence | What it says | Source |
 |---|---|---|
 | **Fed Governor Michael Barr, Nov 16 2026** | AI agents could "autonomously move funds at high speed, potentially accelerating runs that unfold in minutes"; big banks have seen AI agents in retail accounts without verified authenticity or consent | [Bloomberg Law](https://news.bloomberglaw.com/banking-law/feds-barr-says-ai-agents-could-fuel-future-bank-runs), [CoinDesk](https://www.coindesk.com/business/2026/11/17/fed-governor-michael-barr-warns-ai-agents-could-trigger-bank-runs-in-minutes), [American Banker](https://www.americanbanker.com/external-article/fed-s-barr-says-ai-agents-could-fuel-future-bank-runs) |
-| **"Trading Agents or Market Crashers?"** (Wang & Saxena, Sep 2026) | One fake headline crashed a simulated market in **all runs with 400 LLM agents**. The exchange's pause **started in no headline run**. Only halts and loss limits **outside the model** removed the crash. | [arXiv 2609.19705](https://arxiv.org/abs/2609.19705) |
-| **"Fake News, Real Crashes"** (Oct 2026) | Fabricated news fooled agents 62% of the time; **two 30-word templates worked 100%** on all 15 stocks. Removing "BREAKING" and the named source dropped success **from 100% to 0%**. | [arXiv 2610.26438](https://arxiv.org/abs/2610.26438) |
+| **"Trading Agents or Market Crashers?"** (Wang & Saxena, Sep 2026) | One fake headline crashed a simulated market in **all runs with 400 simulated traders** (policies measured from three LLMs). The exchange's pause **started in no headline run**. Halts and loss limits **outside the model**, and checking the claim against a source, removed the crash. | [arXiv 2609.19705](https://arxiv.org/abs/2609.19705) |
+| **"Fake News, Real Crashes"** (Oct 2026) | Fabricated news fooled agents 62% of the time; **two 30-word templates worked 100%** on all 15 stocks. Removing the named source **or** the "BREAKING" tag dropped success **from 100% to 0%** (one GPT-4o-mini test agent). | [arXiv 2610.26438](https://arxiv.org/abs/2610.26438) |
 | **US banks blocking AI agents** (Oct–Nov 2026) | Citi restricts agents (FT); JPMorgan and Schwab block them; banks updated terms shifting liability to customers | [FT](https://x.com/FT/status/2111111006105571811), [Bloomberg](https://x.com/business/status/2123797302988996815) |
-| **Arizona criminal probe** (Nov 19 2026) | Arizona AG opened a criminal investigation into AI companies over "apparent infiltration of banks by rogue AI agents" | [Reuters](https://x.com/Reuters/status/2123273836049146166) |
+| **Arizona criminal probe** (Nov 18 2026) | Arizona AG opened a criminal investigation into OpenAI and other AI companies over "apparent infiltration of banks by rogue AI agents" | [Reuters](https://x.com/Reuters/status/2123273836049146166) |
 | **23/5 trading starts Dec 6 2026, 9 PM ET** | Nasdaq and NYSE Arca trade overnight, so a panic can start at 3 AM with nobody on duty | [Sidley](https://www.sidley.com/en/insights/newsupdates/2026/12/235-trading-begins-december-6-a-reminder-for-nasdaq-and-new-york-stock-exchangelisted-companies), [Kiplinger](https://www.kiplinger.com/investing/23-5-trading-what-to-know) |
 | **Today (Dec 5)** | A false "Satoshi's wallets moved" story went viral before Arkham debunked it | [Kobeissi Letter](https://x.com/KobeissiLetter/status/2129196708949012564) |
 | **Speed of real runs** | SVB lost ~$42B in one day in March 2023 via phones — and that was humans, not agents | public record |
@@ -35,6 +35,8 @@ Millions of people now let AI agents manage their money. Those agents **read the
 ---
 
 ## 3. The Live 3D Demo
+
+*First City Bank is a fictional bank used for this demo. No real bank is accused of anything.*
 
 1. **QR Join:** Judges scan a QR code on `/join`, pick a name and Verified Pass toggle, and watch their named AI agent walk onto a stylized 3D bank street in front of **First City Bank's** glowing glass vault.
 2. **Fake-Headline Attack:** A judge fires a 30-word fake headline. It slams onto the breaking-news ticker; agents turn neon red, queue at the door, and drain cash out of the shrinking vault.
@@ -57,11 +59,24 @@ Archil isn't a logging sidecar — **Archil IS the bank's state and simulation r
 - **20 Real Parallel Futures:** 5 candidate bank moves × 4 world scenarios run simultaneously as 20 real parallel Archil sandbox forks / `disk.exec` runs — with real measured latency streamed directly onto the 3D futures grid.
 - **Real Archil Diff:** `GET /api/disks/{id}/checkpoints/{from}/diff/{to}?branch=` comparing pre-brake vs post-brake on the same branch, rendered live on screen.
 - **Stateless Kill-and-Resume:** Killing RUN's sandbox loses zero state because the Archil disk is the single source of truth.
-- **Real Rewind Branch:** `archil branches create --from-checkpoint` restores the exact pre-headline state onto a new branch for the RUN-off replay.
+- **Real Rewind Branch:** `disk.createBranch({ fromCheckpoint })` restores the exact pre-headline state onto a new branch for the RUN-off replay.
 
-### What we learned about Archil *(populated during build with our real measured numbers)*
-| Test / Primitive | Measured Latency | Notes & Surprises |
+### What we learned about Archil
+Measured by p2 on our real team disk (`aws-us-east-1`, Free plan), Dec 5 around 12:47 PM, one spike run (n=1), called from a Coder workspace. Raw output: [`archil/MEASURED.json`](archil/MEASURED.json). Re-run: `cd archil && npm run spike`. These are our numbers, not Archil's marketing numbers.
+
+| Test / Primitive | Measured | Notes & Surprises |
 |---|---|---|
+| Disk creation & mount | *(not measured)* | |
+| Single serverless exec | ~110 ms (38 ms queue + 72 ms run) | Node v24 and the `archil` CLI are preinstalled in the exec microVM |
+| 20 parallel futures (`disk.exec` × 20) | all 20 in 1.75 s; median 298 ms, p95 1.74 s | One slow tail run (~1.7 s) while the rest took ~0.3 s, so each result is streamed as it lands |
+| Checkpoint create | 15–20 ms (inside an exec; the exec around it ~135 ms) | No mount or long-lived sandbox needed: the CLI runs inside the exec |
+| Branch from checkpoint (Rewind) | 11 ms (`disk.createBranch`) | Docs call branches CLI-only; SDK v1.19.0 has it. Branch names must be unique and cannot be deleted |
+| Same-branch checkpoint diff | 616 ms including 2 × `503 checkpoint_not_flushed` retries | Metadata only (sizes, modes). File contents come from S3 `?versionId=<checkpoint>` |
+| Read state at a checkpoint / from a branch | 16 ms / 327 ms (first read) | S3 `GET /{disk}/{key}?versionId=<cp>` and `GET /{disk}.{branch}/{key}` |
+| Kill and replace the RUN sandbox | `stop()` 2.5 s, `delete()` 14 ms; replacement created and answering its first command in 506 ms, state read back identical | This is a graceful stop, not a SIGKILL. "0 decisions lost" means the state read back from the disk matches |
+| Plan limits | Free plan: 5 concurrent sandboxes, 1,000 exec calls | One full demo run is about 25 exec calls |
+
+---|---|---|
 | Disk creation & mount | *(TBD)* | |
 | Checkpoint create | *(TBD)* | CLI-only on mounted Linux disk |
 | 20 parallel futures (`sandbox.fork()` / `disk.exec`) | *(TBD median / p95)* | |
@@ -76,7 +91,7 @@ Archil isn't a logging sidecar — **Archil IS the bank's state and simulation r
 ```
  Judges' phones (/join) ──join / headline / withdraw──▶ SERVER (Node 22 + TS, WS) ──state + events──▶ 3D BIG SCREEN (/screen, R3F)
                                                            │
-                             THIN SIM (deterministic) ◀────┼────▶ ARCHIL ENGINE (unlimited usage)
+                             THIN SIM (deterministic) ◀────┼────▶ ARCHIL ENGINE
                              40+ agents, panic rules,      │      Shared disk, checkpoints,
                              tuned demo beats              │      20 real parallel futures,
                                                            │      real diff, live kill test,
@@ -92,13 +107,22 @@ Archil isn't a logging sidecar — **Archil IS the bank's state and simulation r
 | **Archil** *(Primary)* | Shared bank disk, checkpoints, 20 real parallel futures, real diff, live sandbox kill-and-resume, rewind branch |
 | **React Three Fiber / Three.js** | Cinema-grade 3D bank street, glowing shrinking vault, outbreak arcs, 5×4 futures grid, lights-out finale |
 | **Node.js + TypeScript + WebSockets** | Real-time state broadcast, phone `/join` app, and `/op` Demo Director console |
+| **Coder** | Every teammate built in their own Coder workspace (for example `RUN` and `mark-p2`), and our coding agents (Coder Agents, Claude Code) ran inside those workspaces. Archil sandboxes isolate the runtime; Coder workspaces isolate the people and agents building it |
 | **You.com / LLM / Optional Sponsors** | *(Listed accurately based on what ships in the final build)* |
 
 ---
 
 ## 7. Run it
 
-*(Filled in during build: install, `.env` with `ARCHIL_API_KEY`, start server, open `/screen`, `/join`, and `/op`.)*
+```sh
+cd screen && npm install && npm run build     # builds screen/dist, which the server serves at /screen
+cd ../server && npm install
+OP_KEY=<secret> PUBLIC_URL=https://<public-demo-url> npm start
+```
+- Pages: `/screen` (big screen), `/join` (phones), `/op?key=<secret>` (operator), `/qr.svg` (QR for `<PUBLIC_URL>/join`), `/health`.
+- Env: `PORT` (default 8080), `OP_KEY` (set it: otherwise anyone with the URL can drive `/op`), `PUBLIC_URL`, `ARCHIL=off` (emergency fallback: the on-screen Archil numbers are then NOT measured and are labelled FALLBACK).
+- Archil: `ARCHIL_API_KEY` and `ARCHIL_REGION=aws-us-east-1` in `.env` (gitignored).
+- `/screen` only shows live data with `?ws=wss://<host>/ws?role=screen`; without it the screen runs its built-in mock.
 
 ---
 
@@ -108,4 +132,5 @@ Archil isn't a logging sidecar — **Archil IS the bank's state and simulation r
 - `docs/BUILD-PLAN.md`: step-by-step build plan
 - `docs/TEAM-SPLIT.md`: role breakdown
 - `docs/research/round5-archil/ARCHIL-WIN.md`: Archil integration blueprint
+- `docs/research/round7-findings/FINDINGS.md`: Archil + Coder audit (plan corrections, fact-check, ops notes)
 - `docs/research/`: background research & citations
