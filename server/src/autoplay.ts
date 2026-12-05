@@ -9,7 +9,7 @@ import { handleOp, onBeatAck } from "./beats.ts";
  * Every pause, in milliseconds, taken AFTER the named step has been acknowledged. Tune these in rehearsal.
  * Source: START-HERE.md section 11 (the 3-minute script). The stand-in futures run in about 5 s against 35 s in the script
  * (docs/research/round7-findings/FINDINGS.md), so the futures pause tops the beat up to the script's time.
- * Total: 155 s of pauses plus the beats themselves is about 3 minutes.
+ * Total: 155 s of pauses plus the beats themselves is about 3 minutes. This is the table for LADDER=off; with the ladder on, LADDER_PACING replaces three of these.
  */
 export const PACING = {
   afterReset: 35_000, // hook 15 s + join 20 s: the street fills with named agents
@@ -23,12 +23,26 @@ export const PACING = {
 } as const satisfies Record<string, number>;
 export type PauseName = keyof typeof PACING;
 
+/**
+ * The graded-response table (LADDER on, the default): the three pauses that shape the ladder, in milliseconds. Every other pause keeps its PACING value.
+ * Target: the Recall lands about 28 s after the Headline and must land by about 35 s, or the line is already empty and the Recall wave has nothing to calm.
+ */
+export const LADDER_PACING = {
+  afterShock: 12_000, // the ladder's first steps (pace, notice) play out while the crowd builds
+  afterFutures: 10_000, // the futures run themselves in about 5 s, so this is the wait after they finish
+  afterBlocked: 4_000, // the BLOCKED stamp, then straight on to the Recall
+} as const satisfies Partial<Record<PauseName, number>>;
+
+/** LADDER=off turns the ladder off everywhere; auto-play then keeps today's long pauses (PACING). Read on every use, like the other overrides. */
+export const ladderOn = () => process.env.LADDER !== "off";
+const tableMs = (name: PauseName): number => (ladderOn() ? (LADDER_PACING as Partial<Record<PauseName, number>>)[name] : undefined) ?? PACING[name];
+
 /** How long to wait for one beat's acknowledgement before moving on (a beat dropped as a duplicate never acknowledges). */
 export const ACK_TIMEOUT_MS = 60_000;
 
 // Overrides, read on every use so a rehearsal can change them without code:
 //   AUTOPLAY_SPEED=2            every pause runs twice as fast (0.5 = half speed); the ack timeout is not scaled
-//   AUTOPLAY_PAUSE_AFTER_SHOCK_MS=40000   one pause, in ms (wins over AUTOPLAY_SPEED); name is the PACING key in UPPER_SNAKE
+//   AUTOPLAY_PAUSE_AFTER_SHOCK_MS=40000   one pause, in ms (wins over AUTOPLAY_SPEED and over both tables); name is the PACING key in UPPER_SNAKE
 //   AUTOPLAY_ACK_TIMEOUT_MS=5000
 const num = (v: string | undefined): number | undefined => {
   if (v === undefined || v.trim() === "") return undefined;
@@ -41,7 +55,7 @@ export function pauseMs(name: PauseName): number {
   const own = num(process.env[envName(name)]);
   if (own !== undefined && own >= 0) return own;
   const speed = num(process.env.AUTOPLAY_SPEED);
-  return Math.round(PACING[name] / (speed !== undefined && speed > 0 ? speed : 1));
+  return Math.round(tableMs(name) / (speed !== undefined && speed > 0 ? speed : 1));
 }
 export function ackTimeoutMs(): number {
   const n = num(process.env.AUTOPLAY_ACK_TIMEOUT_MS);
