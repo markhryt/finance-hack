@@ -23,7 +23,8 @@ export default function StatusStrip() {
   const { phase, spike, trace } = live;
 
   // Only when RUN is on and its own detector fired (the server also sends a bare spike with no numbers).
-  const showSpike = !!spike && live.safety !== false && spike.detected !== false && SPIKE_PHASES.includes(phase);
+  // With the graded-response ladder on screen, the ladder tells this story: the spike card stays hidden so the two never stack.
+  const showSpike = !!spike && live.safety !== false && spike.detected !== false && SPIKE_PHASES.includes(phase) && !live.world?.ladder;
   const showSlowed =
     live.safety !== false &&
     (phase === 'tracing' || phase === 'futures') &&

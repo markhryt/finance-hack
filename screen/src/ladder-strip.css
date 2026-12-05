@@ -183,3 +183,9 @@
     animation: none;
   }
 }
+
+/* Compact: one short row. The step title and its time are enough on a projector; the long sentence wrapped and covered the scene. */
+.ls-detail { display: none; }
+.ls-title { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ls-time { font-size: 12px; white-space: nowrap; }
+.ls-card { padding: 10px 16px; }
