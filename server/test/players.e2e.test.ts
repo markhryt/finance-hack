@@ -55,7 +55,8 @@ test("a rejected name becomes a guest name and same names are told apart", async
   const screen = await new Screen(server.wsBase).connect();
   const [a, b, c] = [new Bot(server.wsBase, "Sam"), new Bot(server.wsBase, "Sam"), new Bot(server.wsBase, "asshole")];
   t.after(() => Promise.all([screen.close(), a.close(), b.close(), c.close()]));
-  const ids = await Promise.all([a.join(), b.join(), c.join()]);
+  const ids: string[] = [];
+  for (const bot of [a, b, c]) ids.push(await bot.join()); // one at a time: who is "Sam" and who is "Sam 2" is join order
   const world = await screen.waitForState((w) => ids.every((id) => w.depositors.some((d) => d.id === id)));
   const names = ids.map((id) => world.depositors.find((d) => d.id === id)!.name);
   assert.equal(names[0], "Sam");
@@ -107,8 +108,7 @@ test("the Headline cooldown follows the token across a reconnect", async (t) => 
   const bot = new Bot(server.wsBase, "Quick");
   t.after(() => bot.close());
   await bot.join();
-  bot.headline("BREAKING: first");
-  await new Promise((r) => setTimeout(r, 150));
+  bot.headline("BREAKING: first"); // the server reads this before the close frame that follows on the same socket
   await bot.reconnect();
   bot.headline("BREAKING: second");
   const n = await bot.waitFor((m) => m.t === "notice", 3000, "cooldown notice");
