@@ -15,7 +15,7 @@ const Q = new URLSearchParams(location.search)
 const M = import.meta.env.BASE_URL + 'models/'   // '/screen/models/' when the server serves the built screen
 const PEOPLE_COUNT = 96
 const FEAR = [new THREE.Color('#00d964'), new THREE.Color('#ff8a00'), new THREE.Color('#ff1a2e')]
-const GOLD = new THREE.Color('#ffc933')   // Customers' own Depositors (isJudge): gold ring plus name tag
+const JUDGE_GOLD = new THREE.Color('#e8b64c')
 const GATE_HALF = 0.5                     // brake on: the gate drops half way, so people still walk under it
 
 function rng(seed) {
@@ -184,14 +184,12 @@ function Crowd({ world, panic, amount }) {
     const disc = new THREE.CircleGeometry(pad.disc.radius, 32).rotateX(-Math.PI / 2)
     const beam = new THREE.CylinderGeometry(pad.beam.radius, pad.beam.radius, pad.beam.height, 24, 1, true).translate(0, pad.beam.height / 2, 0)
     const dia = new THREE.OctahedronGeometry(pad.marker.halfWidth).scale(1, pad.marker.halfHeight / pad.marker.halfWidth, 1)
-    const gold = new THREE.RingGeometry(pad.outerRing.outer + 0.1, pad.outerRing.outer + 0.34, 48).rotateX(-Math.PI / 2)
-    return { ring, disc, beam, dia, gold }
+    return { ring, disc, beam, dia }
   }, [pad])
   const mats = useMemo(() => ({
     solid: new THREE.MeshBasicMaterial({ toneMapped: false }),
     disc: new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false }),
     beam: new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.55, alphaMap: beamAlpha(), blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }),
-    gold: new THREE.MeshBasicMaterial({ color: GOLD, toneMapped: false, side: THREE.DoubleSide }),
   }), [])
 
   const folk = useMemo(() => {
@@ -207,7 +205,7 @@ function Crowd({ world, panic, amount }) {
   }, [world, meshes.length])
   const perModel = useMemo(() => meshes.map((_, m) => folk.filter((p) => p.model === m)), [folk, meshes])
 
-  const bodies = useRef([]), ring = useRef(), disc = useRef(), beam = useRef(), dia = useRef(), gold = useRef()
+  const bodies = useRef([]), ring = useRef(), disc = useRef(), beam = useRef(), dia = useRef()
   const o = useMemo(() => new THREE.Object3D(), []), col = useMemo(() => new THREE.Color(), [])
   useFrame((state, dt) => {
     const p = panic.current, t = state.clock.elapsedTime, step = Math.min(dt, 0.05)
@@ -252,7 +250,9 @@ function Crowd({ world, panic, amount }) {
     folk.forEach((f, i) => {
       if (f.fear < 0.5) col.copy(FEAR[0]).lerp(FEAR[1], f.fear * 2)
       else col.copy(FEAR[1]).lerp(FEAR[2], (f.fear - 0.5) * 2)
-      const pulse = 1 + Math.sin(t * (2 + f.fear * 8) + i) * 0.06 * (0.4 + f.fear)
+      const judge = !!(deps && deps[i]?.isJudge) // a real person who joined from a phone: gold, larger ring
+      if (judge) col.copy(JUDGE_GOLD)
+      const pulse = (1 + Math.sin(t * (2 + f.fear * 8) + i) * 0.06 * (0.4 + f.fear)) * (judge ? 1.6 : 1)
       o.rotation.set(0, 0, 0); o.position.set(f.pos[0], f.pos[1] + 0.03, f.pos[2])
       const vis = f.show < 0.02 ? 0 : f.show
       o.scale.set(pulse * vis, vis, pulse * vis); o.updateMatrix()
@@ -260,13 +260,8 @@ function Crowd({ world, panic, amount }) {
       o.scale.setScalar(vis); o.updateMatrix(); beam.current.setMatrixAt(i, o.matrix)
       o.position.y = f.pos[1] + pad.marker.y + Math.sin(t * 2 + i) * 0.05; o.rotation.y = t * 1.5 + i; o.updateMatrix()
       dia.current.setMatrixAt(i, o.matrix)
-      const mine = deps && deps[i]?.isJudge && vis > 0   // a Customer's own Depositor: bigger, pulsing gold ring
-      const gs = mine ? vis * (1 + Math.sin(t * 3) * 0.08) : 0
-      o.rotation.set(0, 0, 0); o.position.set(f.pos[0], f.pos[1] + 0.05, f.pos[2]); o.scale.set(gs, gs ? vis : 0, gs); o.updateMatrix()
-      gold.current.setMatrixAt(i, o.matrix)
       for (const im of [ring.current, disc.current, beam.current, dia.current]) im.setColorAt(i, col)
     })
-    gold.current.instanceMatrix.needsUpdate = true
     for (const im of [ring.current, disc.current, beam.current, dia.current]) {
       im.instanceMatrix.needsUpdate = true
       if (im.instanceColor) im.instanceColor.needsUpdate = true
@@ -281,7 +276,6 @@ function Crowd({ world, panic, amount }) {
       <instancedMesh ref={disc} args={[geo.disc, mats.disc, PEOPLE_COUNT]} frustumCulled={false} />
       <instancedMesh ref={beam} args={[geo.beam, mats.beam, PEOPLE_COUNT]} frustumCulled={false} />
       <instancedMesh ref={dia} args={[geo.dia, mats.solid, PEOPLE_COUNT]} frustumCulled={false} />
-      <instancedMesh ref={gold} args={[geo.gold, mats.gold, PEOPLE_COUNT]} frustumCulled={false} />
       <JudgeTags folk={folk} y={pad.marker.y + 0.9} />
     </>
   )

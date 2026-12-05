@@ -158,7 +158,7 @@ function Actions({ live }) {
   const lines = []
   if (live.blocked) lines.push({ key: 'blocked', tone: 'red', label: 'Blocked a false claim', text: str(live.blocked.rewritten) || str(live.blocked.claim) })
   if (live.recall) lines.push({ key: 'recall', tone: 'cyan', label: 'Recall sent', text: `${Math.round(num(live.recall.count))} pass holders asked to stay` })
-  if (live.brake && live.brake.on !== false) lines.push({ key: 'brake', tone: 'amber', label: 'Withdrawal brake', text: 'On' })
+  if (live.brake && live.brake.on !== false) lines.push({ key: 'brake', tone: 'amber', label: 'Payouts paced', text: 'Still paying, in order' })
   if (!lines.length) return null
   return (
     <section className="hud-actions">

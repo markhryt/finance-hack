@@ -337,10 +337,12 @@ export function step(prevState: WorldState, input: StepInput, seed = prevState.s
   }
 
   // Bullet-time (RUN on only): hold the stampede at its peak while RUN traces and plans. The clock still ticks.
-  if (next.safety && next.phase === 'panic' && next.rumor && next.tick - next.rumor.postedAtTick >= TUNING.bulletTimeAfterTicks) {
+  if (next.safety && !next.bank.brakeOn && next.phase === 'panic' && next.rumor && next.tick - next.rumor.postedAtTick >= TUNING.bulletTimeAfterTicks) {
     next.phase = 'tracing';
   }
-  if (next.safety && (next.phase === 'tracing' || next.phase === 'futures')) {
+  // A brake that is already on means the defense has started (the ladder's first step), so time must run even if the
+  // engine sets phase `futures` on top of `defending`.
+  if (next.safety && !next.bank.brakeOn && (next.phase === 'tracing' || next.phase === 'futures')) {
     return { state: next, events };
   }
 

@@ -1,9 +1,11 @@
 // Server-side auto-play: runs the 3-minute script hands-free (or as a safety net) by firing the same operator beats a person would.
 // Start resets the world first, each step waits for its beat's acknowledgement (done or failed) and then pauses, and a stop (or a Reset by anyone else) ends it at once.
-// The wire format has no field that tells the operator auto-play is on, so its state is only logged (shared/types.ts is frozen).
+// Operators are told through the ordinary beat acknowledgement for the name "autoplay" (what phone/op.html keys on):
+// running when a run starts (and again if a start arrives while running), done when it finishes or is stopped, failed (with the error) if it aborted on an error.
+// Acks go to operator clients only.
 import type { OpMsg } from "../../shared/types.ts";
 import { BACKUP_HEADLINE, LADDER_ON } from "./config.ts";
-import { handleOp, onBeatAck } from "./beats.ts";
+import { ackOps, handleOp, onBeatAck, onBeatDropped } from "./beats.ts";
 
 /**
  * Every pause, in milliseconds, taken AFTER the named step has been acknowledged. Tune these in rehearsal.
@@ -36,7 +38,7 @@ export const LADDER_PACING = {
 /** LADDER=off (config.ts, the one switch for the whole ladder) keeps today's long pauses, PACING. */
 const tableMs = (name: PauseName, ladder: boolean): number => (ladder ? (LADDER_PACING as Partial<Record<PauseName, number>>)[name] : undefined) ?? PACING[name];
 
-/** How long to wait for one beat's acknowledgement before moving on (a beat dropped as a duplicate never acknowledges). */
+/** How long to wait for one beat's acknowledgement before moving on (a beat that is dropped as a duplicate is not waited for at all). */
 export const ACK_TIMEOUT_MS = 60_000;
 
 // Overrides, read on every use so a rehearsal can change them without code:
@@ -74,17 +76,22 @@ export const SEQUENCE: readonly { beat: OpMsg; pause: PauseName }[] = [
 ];
 
 let current: AbortController | null = null;
+let startedAt = 0;
 let ownReset = false; // true only while auto-play itself dispatches its Reset
 
 export const autoplayRunning = () => current !== null;
 
 /** Stop at any time. Safe to call when nothing runs. Clears every timer and listener the run holds. */
+const ackAutoplay = (status: "running" | "done" | "failed", error?: string) =>
+  ackOps({ t: "beat", name: "autoplay", status, ...(status === "running" ? {} : { ms: Date.now() - startedAt }), ...(error !== undefined ? { error } : {}) });
+
 export function stopAutoplay(why = "stop requested") {
   if (!current) return;
   const c = current;
   current = null;
   console.log(`[server] autoplay stopped: ${why}`);
   c.abort();
+  ackAutoplay("done");
 }
 
 const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve) => {
@@ -94,17 +101,19 @@ const sleep = (ms: number, signal: AbortSignal) => new Promise<void>((resolve) =
   signal.addEventListener("abort", done, { once: true });
 });
 
-/** Resolves with the beat's final status, "timeout", or "aborted". */
+/** Resolves with the beat's final status, "dropped" (the same beat was already queued or running), "timeout", or "aborted". */
 function waitForAck(name: OpMsg["t"], signal: AbortSignal, ms: number) {
-  return new Promise<"done" | "failed" | "timeout" | "aborted">((resolve) => {
+  type Result = "done" | "failed" | "dropped" | "timeout" | "aborted";
+  return new Promise<Result>((resolve) => {
     if (signal.aborted) return resolve("aborted");
-    let off = () => {};
+    let offAck = () => {}, offDropped = () => {};
     const timer = setTimeout(() => finish("timeout"), ms);
-    function finish(r: "done" | "failed" | "timeout" | "aborted") {
-      clearTimeout(timer); off(); signal.removeEventListener("abort", onAbort); resolve(r);
+    function finish(r: Result) {
+      clearTimeout(timer); offAck(); offDropped(); signal.removeEventListener("abort", onAbort); resolve(r);
     }
     function onAbort() { finish("aborted"); }
-    off = onBeatAck((m) => { if (m.name === name && (m.status === "done" || m.status === "failed")) finish(m.status); });
+    offAck = onBeatAck((m) => { if (m.name === name && (m.status === "done" || m.status === "failed")) finish(m.status); });
+    offDropped = onBeatDropped((n) => { if (n === name) finish("dropped"); });
     signal.addEventListener("abort", onAbort, { once: true });
   });
 }
@@ -123,21 +132,25 @@ async function play(ctl: AbortController) {
     else console.log(`[server] autoplay step ${i + 1}/${SEQUENCE.length} ${name} done`);
     await sleep(pauseMs(step.pause), signal);
   }
-  if (current === ctl) { current = null; ctl.abort(); console.log("[server] autoplay finished"); }
+  if (current === ctl) { current = null; ctl.abort(); console.log("[server] autoplay finished"); ackAutoplay("done"); }
 }
 
 export function startAutoplay() {
-  if (current) { console.log("[server] autoplay already running, start ignored"); return; }
+  if (current) { console.log("[server] autoplay already running, start ignored"); ackAutoplay("running"); return; } // re-ack: a page that joined mid-run learns it is ON
   const ctl = new AbortController();
   current = ctl;
+  startedAt = Date.now();
   // Someone else resetting the world ends the run (our own Reset is dispatched with ownReset set). Subscribed per run: beats.ts and this file import each other.
   const off = onBeatAck((m) => { if (m.name === "reset" && m.status === "running" && !ownReset) stopAutoplay("the world was reset"); });
   ctl.signal.addEventListener("abort", off, { once: true });
   console.log("[server] autoplay started: resetting the world first");
+  ackAutoplay("running");
   play(ctl).catch((e) => {
     console.error("[server] autoplay failed", e);
-    if (current === ctl) current = null;
+    const mine = current === ctl;
+    if (mine) current = null;
     ctl.abort();
+    if (mine) ackAutoplay("failed", e instanceof Error ? e.message : String(e));
   });
 }
 
