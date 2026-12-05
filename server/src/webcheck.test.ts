@@ -30,7 +30,7 @@ test("no result names the bank: one reason on top, score drops by 10, never belo
   const t = withWebFactor(trust, c);
   assert.equal(t.score, 4);
   assert.equal(t.verdict, "LIKELY FAKE");
-  assert.match(t.factors[0].label, /^Live web: 0 of 1 results today mention "First City Bank"$/);
+  assert.match(t.factors[0].label, /^Live web: 0 trusted outlets report this today$/); // both searches answered, so the trusted line wins
   assert.equal(t.factors.length, 2);
   assert.equal(t.webCheck.provider, "you.com");
   assert.equal(withWebFactor({ ...trust, score: 3 }, c).score, 0);
@@ -43,4 +43,25 @@ test("results that name the bank are reported as mentions, not confirmation, and
   assert.equal(f.delta, 0);
   assert.match(f.label, /2 of 2 results today mention/);
   assert.match(f.detail, /not confirmation/);
+});
+
+test("trusted outlets: naming the bank is not a report; name plus a failure word is", async () => {
+  const { countReports } = await import("./webcheck.ts");
+  const r = [
+    { title: "JPMorgan Chase raises dividend", url: "https://www.reuters.com/a", snippet: "" },
+    { title: "Regulators close United Fidelity Bank", url: "https://www.fdic.gov/b", snippet: "FDIC named receiver" },
+  ];
+  assert.equal(countReports("JPMorgan Chase", r), 0);
+  assert.equal(countReports("United Fidelity Bank", r), 1);
+});
+
+test("trusted search present: a fake about a real bank loses 10; a PLAUSIBLE post is never downgraded", () => {
+  const check = { query: "q", subject: "JPMorgan Chase", results: [{ title: "JPMorgan Chase news", url: "https://x.example", snippet: "" }], mentions: 1, ms: 300,
+    trusted: { results: [{ title: "JPMorgan Chase raises dividend", url: "https://www.reuters.com/a", snippet: "" }], reports: 0 } };
+  const t = withWebFactor({ ...trust, score: 39, verdict: "UNVERIFIED" as const }, check);
+  assert.equal(t.score, 29);
+  assert.match(t.factors[0].label, /0 trusted outlets report this today/);
+  const p = withWebFactor({ ...trust, score: 70, verdict: "PLAUSIBLE" as const }, check);
+  assert.equal(p.score, 70);
+  assert.equal(p.verdict, "PLAUSIBLE");
 });
