@@ -65,6 +65,7 @@ try {
   await sleep(800);
   results.rewind = { mode: r.mode, branch: r.branch, ms: r.ms, restoredTick: r.restoredTick, error: r.error };
   results.stateArchil = lastState?.archil;
+  results.eventKindsSeen = [...new Set(seen.map((e) => e.kind))];
   console.log(JSON.stringify(results, null, 1));
 } finally {
   op.close();

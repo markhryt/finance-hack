@@ -16,6 +16,7 @@ const emit: Emit = (kind, data = {}) => {
   events.push({ kind, data });
   const d: any = data;
   if (kind === "future_done") process.stdout.write(`  · future ${String(d.index).padStart(2)} ${d.move.padEnd(15)} ${d.scenario.padEnd(16)} ${d.survived ? "SURVIVED" : "insolvent"} ${String(d.ms).padStart(5)} ms${d.error ? "  ERROR " + d.error : ""}\n`);
+  else if (kind === "trace") console.log(`  ▶ trace: Patient Zero ${d.postId} by ${d.poster}. ${d.reason} (${d.links.length} lines)`);
   else if (kind === "futures_start") console.log(`  ▶ futures_start from checkpoint ${d.checkpoint} (${d.mode})`);
   else console.log(`  ▶ ${kind}`, JSON.stringify(d, null, 1).slice(0, 1500));
 };
@@ -36,17 +37,22 @@ const tick = (n: number) => {
 };
 
 try {
-  await beat("init", () => engine.init!(w));
+  await beat("init", () => engine.init!(w, emit));
   tick(8);
   const preTick = w.tick;
   const headline = { text: "BREAKING: First City Bank hiding a $2B hole, withdrawals frozen tomorrow.", poster: "@newsflash_24" };
   await beat(`onShock (tick ${preTick}) → pre-headline checkpoint`, () => engine.onShock!(w, headline));
   w = sim.step(w, { kind: "rumor", ...headline, claimsSource: "Reuters" }).state;
-  tick(12);
+  await beat("RUN brain: watch ticks → spike, trace, trust (automatic)", async () => tick(24));
   console.log(`  bank cash ${Math.round(w.bank.cash)} / ${w.bank.startCash}, queued ${w.depositors.filter((d: any) => d.status === "queued" || d.status === "gone").length}`);
 
   await beat("runFutures → 20 parallel Archil execs", () => engine.runFutures(w, emit));
 
+  await beat("honesty gate → bank tries to lie", async () => {
+    const g = engine.gate!(w, "ALL DEPOSITS 100% GUARANTEED!", emit);
+    const ok = engine.gate!(w, g.rewrite, emit);
+    console.log(`  rewrite passes the gate: ${!ok.blocked}`);
+  });
   await beat("onDefense pre → pre-brake checkpoint", () => engine.onDefense!(w, "pre"));
   w = sim.step(w, { kind: "recall", message: "Verified: that headline is false. Deposits up to $250,000 are insured." }).state;
   w = sim.step(w, { kind: "brake", on: true }).state;
@@ -63,8 +69,11 @@ try {
   const kill = events.find((e) => e.kind === "archil_kill")?.data;
   const diff = events.find((e) => e.kind === "archil_diff")?.data;
   const rw = events.find((e) => e.kind === "rewind")?.data;
+  const brainBeats = ["spike", "trace", "trust", "blocked"].map((k) => [k, events.some((e) => e.kind === k)]);
   console.log("\n=== SUMMARY ===");
   console.log(JSON.stringify({
+    brain: Object.fromEntries(brainBeats),
+    trust: events.find((e) => e.kind === "trust")?.data?.score,
     futures: fc && { ok: fc.ok, winner: fc.winner, survivedByMove: fc.survivedByMove, medianMs: fc.medianMs, p95Ms: fc.p95Ms, totalMs: fc.totalMs, mode: fc.mode },
     diff: diff && { files: diff.files?.length, ms: diff.ms, mode: diff.mode },
     kill: kill && { recoveryMs: kill.recoveryMs, decisionsOnDisk: kill.decisionsOnDisk, lost: kill.decisionsLost, mode: kill.mode },

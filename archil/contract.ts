@@ -13,6 +13,8 @@
 //    emergency path. Never send "live" for something Archil did not do.
 // ─────────────────────────────────────────────────────────────────────────────
 import type { Event, World } from "../shared/types.ts";
+import type { GateResult } from "../agent/index.ts";
+export type { GateResult, SpikeData, TraceData, TrustData } from "../agent/index.ts";
 
 /** How the engine talks to the screen. Same as server/src/engine.ts `Emit`. */
 export type Emit = (kind: Event["kind"], data?: Record<string, unknown>) => void;
@@ -41,8 +43,18 @@ export interface ArchilEngine {
   rewind(w: World, emit: Emit): Promise<World | void>;
 
   // ── new, optional ────────────────────────────────────────────────────────
-  /** Once at server start (and after reset). Connects to the disk, uploads the futures runtime. Never throws. */
-  init?(w: World): Promise<void>;
+  /**
+   * Once at server start (and after reset). Connects to the disk, uploads the
+   * futures runtime. Never throws. Pass the server's broadcast `emit` so RUN's
+   * brain can send spike → trace → trust on its own as it detects them.
+   */
+  init?(w: World, emit?: Emit): Promise<void>;
+  /**
+   * Honesty gate (operator "Trigger Blocked Lie", or any message the bank is
+   * about to send). Synchronous, < 1 ms. Emits "blocked" when it blocks.
+   * The server should set `w.bank.message = result.rewrite`.
+   */
+  gate?(w: World, message: string, emit?: Emit): GateResult;
   /**
    * Every server tick (250 ms). MUST return immediately: the engine copies the
    * world and saves it to the Archil disk in the background (at most ~1/s).

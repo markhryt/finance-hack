@@ -19,6 +19,7 @@ import { runFuturesLive, runFuturesOffline, uploadRuntime } from "./futures.ts";
 import { showDiffLive, showDiffOffline } from "./diff.ts";
 import { rewindLive } from "./rewind.ts";
 import { Worker } from "./worker.ts";
+import { Brain, honestyGate } from "../agent/index.ts";
 
 // One "tag" per attack, so checkpoint/branch names never repeat (Archil can't delete them).
 let attack = 0;
@@ -68,7 +69,13 @@ const live: ArchilEngine = {
   async onShock(w, headline) {
     attack++;
     cur = { tag: tag(w), preHeadline: `pre-headline-${tag(w)}`, preBrake: "", postBrake: "" };
-    if (headline) await writeJson("bank/headline.json", headline).catch(() => {});
+    // New attack: clean decision log + forensics, so old runs never leak into this run's diff.
+    decisions.length = 0;
+    await Promise.all([
+      writeJson("bank/decisions.json", []),
+      writeJson("bank/forensics.json", {}),
+      headline ? writeJson("bank/headline.json", headline) : null,
+    ]).catch((e) => log("shock reset:", String(e).slice(0, 200)));
     await safeCheckpoint(w, cur.preHeadline);
     worker.ensure().catch((e) => log("worker boot:", String(e).slice(0, 200))); // ready before the kill beat
   },
@@ -147,6 +154,7 @@ const live: ArchilEngine = {
   onReset(w) {
     cur = { tag: "", preHeadline: "", preBrake: "", postBrake: "" };
     decisions.length = 0;
+    writeJson("bank/decisions.json", []).catch(() => {});
     telemetry(w, { branch: "main", lastCheckpoint: "" });
   },
 };
@@ -172,8 +180,55 @@ const offline: ArchilEngine = {
   onReset() { offPre = offPreBrake = offPostBrake = null; },
 };
 
-export const engine: ArchilEngine = cfg.live ? live : offline;
+// ── RUN brain (agent/) on top of either engine ───────────────────────────────
+// The brain is plain code, so it runs in both modes. It watches every tick and
+// emits spike → trace → trust on its own (needs the emit passed to init), and
+// answers the honesty gate. In live mode its conclusions go to the Archil disk
+// (bank/forensics.json), so they are in every checkpoint and in the diff.
+const brain = new Brain();
+let broadcast: Emit | null = null;
+
+function saveForensics(extra: Record<string, unknown> = {}) {
+  if (!cfg.live) return;
+  writeJson("bank/forensics.json", { ...brain.forensics(), ...extra }).catch((e) => log("forensics:", String(e).slice(0, 200)));
+}
+
+function withBrain(base: ArchilEngine): ArchilEngine {
+  return {
+    ...base,
+    async init(w, emit) {
+      if (emit) broadcast = emit;
+      brain.reset();
+      await base.init?.(w, emit);
+    },
+    onTick(w) {
+      base.onTick?.(w);
+      const beats = brain.observe(w);
+      if (!beats.length) return;
+      for (const b of beats) broadcast?.(b.kind, b.data);
+      saveForensics();
+    },
+    async onShock(w, headline) {
+      brain.reset(); // new attack
+      await base.onShock?.(w, headline);
+    },
+    gate(w, message, emit) {
+      const r = honestyGate(w, message, brain.lastTrust);
+      const out = emit ?? broadcast;
+      if (r.blocked) out?.("blocked", { ...r, trustScore: brain.lastTrust?.score ?? null });
+      saveForensics({ gate: r });
+      return r;
+    },
+    onReset(w) {
+      brain.reset();
+      base.onReset?.(w);
+    },
+  };
+}
+
+export const engine: ArchilEngine = withBrain(cfg.live ? live : offline);
 export default engine;
+export { brain };
 
 /** For the harness/shutdown: stop the worker sandbox so nothing keeps running. */
 export async function shutdown() {

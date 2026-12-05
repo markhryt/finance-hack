@@ -53,7 +53,8 @@ interface ArchilEngine {
   rewind(w: World, emit: Emit): Promise<World | void>;   // NEW: may return the World read from the Archil branch
 
   // new, all optional
-  init?(w: World): Promise<void>;          // once at start; never throws
+  init?(w: World, emit?: Emit): Promise<void>; // once at start; never throws. Pass emit → RUN brain sends spike/trace/trust itself
+  gate?(w: World, message: string, emit?: Emit): GateResult; // honesty gate, sync < 1 ms, emits "blocked" when it blocks
   onTick?(w: World): void;                 // every tick; returns immediately
   onShock?(w: World, headline?: { text: string; poster: string }): Promise<void>; // ~150–400 ms
   onDefense?(w: World, when: "pre" | "post", decision?: { move: string; reason?: string }): Promise<void>;
@@ -96,6 +97,21 @@ rewind: guarded(async (m) => {
 // resetWorld(): after creating the new world
 engine.onReset?.(world); engine.init?.(world);
 ```
+
+**Status:** p4 wired all of the above on `main` (`8d683d3`). ✅ Two lines are still missing for the RUN brain (§3b):
+
+```ts
+// 1. server/src/index.ts lines 62 and 142: give the engine the broadcast emit
+await soft("engine.init", engine.init?.(world, emit), INIT_TIMEOUT_MS);
+
+// 2. trigger_blocked: let RUN's honesty gate decide and write the honest message
+trigger_blocked: safe("trigger_blocked", () => {
+  const r = engine.gate?.(world, FALSE_CLAIM, emit);     // emits "blocked" with reason + rewrite
+  if (!r) emit("blocked", { claim: FALSE_CLAIM, reason: "Not verified. Insurance limit is $250,000." });
+  world.bank.message = r?.rewrite ?? "Verified: deposits up to $250,000 are insured.";
+}),
+```
+Without (1) the brain still runs and saves its findings to the disk, but spike/trace/trust never reach the screen.
 
 **Timing promises:** `onTick` never blocks. `onShock` ~150–400 ms. Each `onDefense` ~150–600 ms. `runFutures` ~2 s. `showDiff` ~0.4–0.7 s. `killSandbox` ~1 s. `rewind` ~0.3 s.
 **If the hooks aren't wired yet**, the engine still works: `runFutures`, `showDiff` and `rewind` take any missing checkpoints themselves, at the moment they're called.
@@ -158,6 +174,42 @@ HUD: `SANDBOXES KILLED: {sandboxesKilled} · DECISIONS LOST: {decisionsLost}`. `
   "ms": 275, "restoredTick": 8, "mode": "live" }
 ```
 
+### 3b. RUN brain events (from `agent/`, sent automatically while the run unfolds)
+The brain watches every tick. After the headline it fires **spike → trace → trust**, about 1 s apart so the screen can play each beat. It stays silent when `world.safety` is false (the RUN-off replay). Real output from the backup headline:
+
+**`spike`**: detected from the data, not from the button press. The server also sends its own `spike {phase}` when the headline lands; the brain's has `detected: true`.
+```json
+{ "detected": true, "tick": 14, "outflowPerSec": 0, "baselinePerSec": 3000, "multiple": 0,
+  "queued": 5, "queuedJump": 5, "reason": "5 depositors joined the line in 2 s" }
+```
+**`trace`**: Patient Zero, plus the red outbreak lines (`links`: depositor → post they read, or depositor → friend who did).
+```json
+{ "postId": "post-7", "poster": "@newsflash_24", "text": "BREAKING: …", "claimsSource": "Reuters",
+  "panicked": 29, "readIt": 29, "viaFriend": 0, "share": 1, "copiedBy": ["…"],
+  "links": [ { "from": "dep-4", "to": "post-7", "via": "read" }, "…" ],
+  "reason": "29 of 29 panicking depositors read this post" }
+```
+**`trust`**: score 0–100, verdict, and the reasons (most damning first). Each factor is a plain rule on the post's text.
+```json
+{ "postId": "post-7", "score": 4, "verdict": "LIKELY FAKE",
+  "factors": [
+    { "label": "Unverifiable source",  "delta": -30, "detail": "Says \"Reuters\" but gives no link to check" },
+    { "label": "Numbers don't add up", "delta": -25, "detail": "Claims $2B; the bank's whole balance sheet is about $1.3M" },
+    { "label": "Unknown account",      "delta": -20, "detail": "@newsflash_24 is not a known news outlet or regulator" },
+    { "label": "Panic wording",        "delta": -15, "detail": "\"breaking\", \"frozen\", \"tomorrow\"" },
+    { "label": "Copy-paste spread",    "delta": -6,  "detail": "Re-posted word for word by 4 accounts" } ] }
+```
+Verdicts: `< 30` LIKELY FAKE · `< 60` UNVERIFIED · else PLAUSIBLE. A judge's milder headline scores honestly higher.
+
+**`blocked`**: from `engine.gate()`.
+```json
+{ "blocked": true, "claim": "ALL DEPOSITS 100% GUARANTEED!", "rule": "no-overpromise",
+  "reason": "Not true: insurance covers up to $250k per depositor. A bank can't promise 100%.",
+  "rewrite": "Verified: deposits are insured up to $250k per depositor. Withdrawals are open. The viral report is unverified (trust score 4/100).",
+  "trustScore": 4 }
+```
+Gate rules: **no-overpromise** ("100% guaranteed", "fully insured", "no risk", "every dollar"…) and **numbers-match-books** (claims more cash on hand than the books show). The rewrite always passes the gate.
+
 ### `world.archil` (in every `state` message)
 `{ mode, diskId, branch, lastCheckpoint, sandboxesKilled, decisionsLost, lastFuturesMedianMs, lastFuturesP95Ms }`. The engine keeps it current, so the HUD status bar can read it straight from state.
 
@@ -207,6 +259,8 @@ Until p1's sim is on main: `SIM_DIR=~/sim-p1/sim/src npm run harness`.
 
 **Env (`.env` in repo root, gitignored):** `ARCHIL_API_KEY` (a `key-…` API key, not an `adt_` disk token), `ARCHIL_REGION=aws-us-east-1`; optional `ARCHIL_DISK_ID` (default the team disk), `ARCHIL=off`, `SIM_DIR`.
 
+**Latest end-to-end, real server + p4's hooks + p1's sim (Dec 5 ~13:45):** futures 20/20 live, grid 1.56 s (2 hedged), median 337 ms · diff live, real defense changes in `world.json` (6) and `accounts.json` (13) · kill → replacement 511 ms, 5/5 decisions, 0 lost · rewind branch 12 ms, 418 ms total. RUN brain (harness): spike → Patient Zero `post-7` → trust 4/100 → gate blocks the lie, rewrite passes. `node --test agent/agent.test.ts`: 7/7. Full numbers for the README: [`LEARNED.md`](LEARNED.md).
+
 **End-to-end through p4's real server** (`cd server && PORT=8099 npm start`, then `cd archil && node e2e.ts`): an operator socket presses the buttons and a screen socket checks the events. Dec 5 ~13:10: futures 20/20 live, 0 errors, 6 hedged, whole grid 2.8 s · diff live 348 ms · rewind live 276 ms · `world.archil` telemetry arrives in every state message.
 
 **Last harness run (Dec 5, ~13:00, real Archil):** futures 20/20 OK, median 461 ms, p95 2033 ms, all done in 2.05 s, winner Recall + Brake · diff 345 ms · kill → replacement answered in 475 ms, 1/1 decisions on disk, 0 lost · rewind branch 14 ms, restored the exact pre-headline tick.
@@ -218,5 +272,6 @@ Until p1's sim is on main: `SIM_DIR=~/sim-p1/sim/src npm run harness`.
 ## 7. Known limits
 - **Archil exec has a long tail.** Most futures finish in ~0.3–0.5 s, but a run occasionally takes 2–10 s (we saw one at 10.4 s). The engine **hedges**: if a future isn't back after 1.2 s (`ARCHIL_HEDGE_MS`), it launches a second identical Archil run and uses whichever answers first (`hedged: true` on the tile). That cut the worst case from 10.4 s to ~2.8 s for the whole grid, at the cost of a few extra exec calls. The screen should still light tiles as each `future_done` arrives.
 - The worker sandbox starts on the first `onShock` (or the first decision), to save Free-plan sandbox time. A kill before that boots one first, so it takes ~0.5–1.5 s longer. Workers delete themselves after 5 min idle.
+- RUN's brain is plain rules (§3b), deliberately no LLM: it can't stall a beat and every number is explainable. The trust score judges the post's text and source, and doesn't check the outside world. It says "no link to check", not "Reuters denies it".
 - **Without the §2 hooks** the beats still work, but `showDiff` has to take both checkpoints at the moment it's clicked, so the drawer only shows the decision record and not the Recall + Brake changes. Wire `onDefense` to get the real before/after.
 - `onShock` blocks the headline for ~150–400 ms (one checkpoint). That's needed: the checkpoint must come before the lie lands.
