@@ -27,7 +27,7 @@ All numbers are ours, measured on our team disk `financehack` (`aws-us-east-1`, 
 | Replacement sandbox on the same disk | 420–494 ms to created | 4 |
 | **Kill → replacement answered** | **475–511 ms, decisions lost: 0** (recounted from inside the new sandbox) | 3 |
 | Stopping a disk-mounted sandbox | ~2.5 s (we don't wait for it: replacement boots in parallel) | spike |
-| Cost of one full demo | ≈ 25–30 exec calls + ~1 sandbox-minute | — |
+| Cost of one full demo | ≈ 25–30 serverless calls + ~1 sandbox-minute | — |
 
 ## Surprises (what we'd tell the next team)
 1. **Checkpoints don't need a mount or a sandbox.** The docs say checkpoint creation needs a mounted disk. Every serverless exec VM already has the disk at `/mnt/archil` and the `archil` CLI preinstalled, so one exec is one checkpoint.
@@ -38,4 +38,5 @@ All numbers are ours, measured on our team disk `financehack` (`aws-us-east-1`, 
 6. **Checkpoint and branch names can't be deleted or reused.** Every attack gets a fresh tag (`<runId>-<session><n>`).
 7. **Stopping a mounted sandbox is slow (~2.5 s), booting one is fast (~0.45 s).** For a fast kill-and-recover, boot the replacement in parallel; its mount waits for the old one to release the disk.
 8. **API key vs disk token:** `adt_…` tokens are per-disk access tokens and get `401` on the API; the SDK needs a `key-…` key from the console's API Keys page.
-9. **Free plan:** 1,000 exec calls and 1 sandbox-hour. One full demo ≈ 25–30 calls.
+9. **Free plan is generous:** the console's Usage page shows 10,000,000 serverless calls, 100,000 vCPU-hours and 400,000 GiB-hours per period (we had assumed 1,000 calls). After a day of building: 229 calls, 0.42 vCPU-hours.
+10. **Sandbox mounts can't overlap.** A sandbox whose mount overlaps another live sandbox's write mount fails with *"A force mount will revoke any other delegations…"*. A worker left over from a restarted server (still inside its 5-min idle TTL) broke our kill test that way. Fix: each server process mounts its own sibling folder (`workers/<session>`); sibling folders mount side by side in ~450 ms.
