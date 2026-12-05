@@ -169,6 +169,8 @@ test("the built-in stand-in engine sends contract-shaped events, all marked fall
   assert.equal(kill.data.mode, "fallback");
   assert.equal("decisionsLost" in kill.data, false, "a stand-in must not claim a counted 0 lost");
   assert.equal(kill.data.sandboxesKilled, 1);
+  op.op({ t: "shock", text: "BREAKING: a snapshot for Rewind" }); // Rewind refuses without a snapshot (#6)
+  await screen.waitForEvent("post");
   op.op({ t: "rewind", safetyOn: true });
   const rewind = await screen.waitForEvent("rewind");
   assert.equal(rewind.data.mode, "fallback");

@@ -92,16 +92,18 @@ test("malformed, wrong-type and prototype-name messages from every role do not c
   await assertAlive(server);
 });
 
-test("a wrong-type reset seed is dropped: the world still resets, with the next seed", async (t) => {
+test("a wrong-type reset seed is dropped: the world still resets, with the default seed", async (t) => {
   const server = await withServer(t);
   const op = await new Operator(server.wsBase).connect();
   t.after(() => op.close());
-  op.sendRaw({ t: "reset", seed: "abc" });
-  await op.waitForState((w) => w.seed === 2, 5000, "seed 2");
   op.sendRaw({ t: "reset", seed: 40 });
   await op.waitForState((w) => w.seed === 40, 5000, "seed 40");
-  (op as unknown as { ws: WebSocket }).ws.send("{\"t\":\"reset\",\"seed\":1e999}"); // JSON parses this to Infinity
+  op.sendRaw({ t: "reset", seed: "abc" }); // a Reset with no usable seed always lands on seed 1 (#6)
+  await op.waitForState((w) => w.seed === 1, 5000, "seed 1");
+  op.sendRaw({ t: "reset", seed: 41 });
   await op.waitForState((w) => w.seed === 41, 5000, "seed 41");
+  (op as unknown as { ws: WebSocket }).ws.send("{\"t\":\"reset\",\"seed\":1e999}"); // JSON parses this to Infinity
+  await op.waitForState((w) => w.seed === 1, 5000, "seed 1 again");
 });
 
 test("phones and screens cannot send operator messages", async (t) => {

@@ -44,15 +44,15 @@ test("beats run in the order pressed and a duplicate press runs once", async (t)
   assert.equal(acks(op, "run_futures").filter((a) => a.status === "running").length, 1);
 });
 
-test("a throwing beat does not block the next one, and its error is acknowledged", async (t) => {
+test("a throwing engine beat falls back to the stand-in (#4) and does not block the next one", async (t) => {
   const { op, screen } = await setup(t, "throw");
   op.op({ t: "run_futures" });
   op.op({ t: "show_diff" });
-  const failed = await ack(op, "run_futures", "failed");
-  assert.match(failed.error ?? "", /boom from runFutures/);
-  assert.equal(typeof failed.ms, "number");
+  const done = await ack(op, "run_futures", "done");
+  assert.equal(typeof done.ms, "number");
   await probe(screen, "show_diff:end");
   assert.equal((await ack(op, "show_diff", "done")).status, "done");
+  assert.equal(screen.events("futures_start").at(-1)?.data.mode, "fallback");
 });
 
 test("Reset clears the queue behind a hung beat, and the same beats can be pressed again", async (t) => {
