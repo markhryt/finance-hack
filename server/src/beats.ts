@@ -8,6 +8,7 @@ import { blockedPayload, fireHeadline, postPayload, recallPayload, spikePayload,
 import { addTestCustomers, headlineAllowed, noteHeadline, onWorldReplaced } from "./players.ts";
 import { handleAutoplay } from "./autoplay.ts";
 import { moderate } from "./moderation.ts";
+import { startIncident } from "./ladder.ts";
 
 const DEFAULT_SEED = 1; // Reset with no seed always lands on the same world, so a rehearsal and the stage run match
 
@@ -138,6 +139,7 @@ const opHandlers: { [K in OpMsg["t"]]: (m: Extract<OpMsg, { t: K }>) => Promise<
     epoch++;
     state.world = restored;
     onWorldReplaced("rewind");
+    startIncident(restored); // clears any ladder the restored world carried and restarts the Headline clock
     sim.injectHeadline(restored, state.lastHeadline.text, state.lastHeadline.poster);
     emit("post", postPayload(restored, state.lastHeadline.text, state.lastHeadline.poster)); // replay: the ticker slams again
     emit("spike", spikePayload(restored));

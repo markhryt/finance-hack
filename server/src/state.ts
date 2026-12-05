@@ -52,7 +52,11 @@ export function broadcastState() {
 export const emit = (kind: Event["kind"], data: Record<string, unknown> = {}) => {
   const s = JSON.stringify({ t: "event", event: { tick: state.world.tick, kind, data } } satisfies ServerMsg);
   for (const c of clients) if (c.role !== "phone") send(c, s);
+  for (const fn of emitListeners) { try { fn(kind, data); } catch (e) { console.error("[server] emit listener failed", e); } }
 };
+// Everything the server or the engine emits passes here after it is sent (the graded-response ladder reads RUN's spike, trace and trust).
+const emitListeners: ((kind: Event["kind"], data: Record<string, unknown>) => void)[] = [];
+export const onEmit = (fn: (typeof emitListeners)[number]) => { emitListeners.push(fn); };
 
 // Last, because the engine gets `emit` (the RUN brain sends spike/trace/trust through it).
 await soft("engine.init", engine.init?.(state.world, emit), INIT_TIMEOUT_MS);
