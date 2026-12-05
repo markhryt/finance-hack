@@ -78,3 +78,9 @@ test('statusFromFear mirrors the sim, incl. hysteresis', () => {
   assert.equal(statusFromFear(0.34, 'worried'), 'calm')
   assert.equal(statusFromFear(0.1, 'gone'), 'gone')
 })
+
+test('gone after payout: the sim zeroes balance, so the caller passes the amount it last saw', () => {
+  const me = dep({ status: 'gone', balance: 0 })
+  assert.equal(explain(me, world([me]), { paid: 9000 }).decision, 'Withdrew $9,000')
+  assert.equal(explain(me, world([me])).decision, 'Paid out → left the bank')
+})

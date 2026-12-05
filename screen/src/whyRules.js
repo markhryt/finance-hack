@@ -56,9 +56,11 @@ export function friendsAfraid(dep, world) {
 }
 
 /**
- * explain(dep, world) -> { name, status, statusLabel, quote, reasons: [{label, value}], decision }
+ * explain(dep, world, opts) -> { name, status, statusLabel, quote, reasons: [{label, value}], decision }
+ * opts.paid: the amount paid out to a `gone` depositor. The sim zeroes `balance` on payout (step.ts line 478),
+ * so the caller remembers the last balance it saw.
  */
-export function explain(dep, world) {
+export function explain(dep, world, opts = {}) {
   const bank = world.bank ?? {}
   const tick = world.tick ?? 0
   const status = dep.status
@@ -81,7 +83,9 @@ export function explain(dep, world) {
   const calming = (status === 'calm' || status === 'worried') && (honest || lie)
   const order = calming
     ? [r.pressed, r.pass, r.notice, r.friends, r.post]
-    : [r.pressed, r.friends, r.post, r.pass, r.notice, r.line]
+    : afraid > 0
+      ? [r.pressed, r.friends, r.post, r.pass, r.notice, r.line]
+      : [r.pressed, r.post, r.friends, r.pass, r.notice, r.line]
   const reasons = order.filter(Boolean).slice(0, 3)
 
   let quote
@@ -100,7 +104,8 @@ export function explain(dep, world) {
   // Decision: same operators as statusFromFear in sim/src/step.ts.
   const f = fear2(dep.fear)
   let decision
-  if (status === 'gone') decision = `Withdrew ${money(dep.balance)}`
+  const paid = dep.balance > 0 ? dep.balance : opts.paid
+  if (status === 'gone') decision = paid > 0 ? `Withdrew ${money(paid)}` : 'Paid out → left the bank'
   else if (dep.committed) decision = 'Pressed withdraw → in line'
   else if (status === 'queued') decision = `Fear ${f} (joins at ≥ 0.70, stays until < 0.45) → in line for ${money(dep.balance)}`
   else if (status === 'worried') decision = `Fear ${f} ≥ 0.35 → worried, not in line`

@@ -44,6 +44,7 @@ export default function WhyCard() {
   const [heroId, setHeroId] = useState(null)
   const cardRef = useRef(null)
   const [place, setPlace] = useState({ top: 108, hidden: false })
+  const paidRef = useRef(new Map()) // last non-zero balance per depositor: the sim zeroes it on payout
 
   useEffect(() => {
     if (!world) return
@@ -70,6 +71,7 @@ export default function WhyCard() {
         setHeroId(fb.id)
       }
     }
+    for (const d of world.depositors ?? []) if (d.balance > 0) paidRef.current.set(d.id, d.balance)
     prev.statuses = new Map((world.depositors ?? []).map((d) => [d.id, d.status]))
   }, [world]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -89,11 +91,15 @@ export default function WhyCard() {
       const h = cardRef.current?.offsetHeight ?? 0
       next = { top, hidden: top + h > limit }
     }
+    // The rewind caption (top centre) can reach this column on narrower screens: drop below it.
+    const rw = document.querySelector('.ap-rewind')?.getBoundingClientRect()
+    const right = cardRef.current?.getBoundingClientRect().right ?? 492
+    if (rw && rw.left < right && rw.bottom + 12 > next.top) next = { ...next, top: Math.round(rw.bottom + 12) }
     if (next.top !== place.top || next.hidden !== place.hidden) setPlace(next)
   })
 
   if (!dep) return null
-  const x = explain(dep, world)
+  const x = explain(dep, world, { paid: paidRef.current.get(dep.id) })
   return (
     <div
       ref={cardRef}
