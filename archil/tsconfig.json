@@ -5,5 +5,5 @@
     "verbatimModuleSyntax": true, "erasableSyntaxOnly": true, "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["*.ts", "runtime/*.ts", "../shared/*.ts"]
+  "include": ["*.ts", "runtime/*.ts", "../shared/*.ts", "../agent/*.ts"]
 }
