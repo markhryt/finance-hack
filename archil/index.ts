@@ -9,6 +9,8 @@
 //   showDiff    → checkpoint diff pre-brake → post-brake
 //   killSandbox → stop+delete the worker sandbox, replacement on same disk, recount decisions
 //   rewind      → branch from pre-headline-<tag>, read the bank back from it
+// Every RUN beat is also written to the MongoDB Atlas ledger (./ledger.ts): the independent
+// auditor the kill test checks against. Fire-and-forget, off without MONGODB_URI.
 // ARCHIL=off (emergency only) runs the same beats locally, every event marked mode:"fallback".
 import type { World } from "../shared/types.ts";
 import type { ArchilEngine, DefenseWhen, Emit } from "./contract.ts";
@@ -20,10 +22,21 @@ import { showDiffLive, showDiffOffline } from "./diff.ts";
 import { rewindLive } from "./rewind.ts";
 import { Worker } from "./worker.ts";
 import { Brain, honestyGate } from "../agent/index.ts";
+import { openLedger } from "./ledger.ts";
 
 // One "tag" per attack, so checkpoint/branch names never repeat (Archil can't delete them).
 let attack = 0;
 const tag = (w: World) => `${(w.runId || "run").replace(/[^A-Za-z0-9_-]/g, "")}-${SESSION}${attack}`;
+
+// ── MongoDB ledger (independent auditor; Archil stays the source of truth) ──
+const ledger = openLedger();
+let offTag = ""; // the offline engine's attack tag (the live engine uses cur.tag)
+const ledgerRun = (w: World) => `${(w.runId || "run").replace(/[^A-Za-z0-9_-]/g, "")}-${SESSION}`;
+const ledgerAttack = () => (cfg.live ? cur.tag : offTag) || "none";
+/** Queue one ledger entry. Sync and never throws: safe anywhere on the demo path. */
+function audit(w: World, kind: string, data: Record<string, unknown> = {}) {
+  ledger.record(ledgerRun(w), ledgerAttack(), kind, data, w.tick);
+}
 
 function telemetry(w: World, patch: Partial<World["archil"]>) {
   w.archil = { ...w.archil, mode: cfg.live ? "live" : "fallback", diskId: cfg.live ? cfg.diskId : "offline", ...patch };
@@ -73,6 +86,7 @@ async function defense(w: World, when: DefenseWhen, decision?: { move?: string; 
   }
   const d = { move: decision?.move ?? "Recall + Brake", reason: decision?.reason ?? "won 4/4 futures", tick: w.tick, brakeOn: w.bank.brakeOn };
   decisions.push(d);
+  audit(w, "decision", d);
   // The worker sandbox records it in the background: a slow sandbox never holds up the beat.
   worker.pending = worker.record(d).catch((e) => log("worker record:", String(e).slice(0, 200)));
   await writeJson("bank/decisions.json", decisions);
@@ -138,14 +152,20 @@ const live: ArchilEngine = {
   }
   },
   async killSandbox(w, emit) {
+  // Independent check: count this attack's decisions in the Atlas ledger, in parallel with the
+  // kill (capped at 1.5 s from now, so it never holds the beat longer than that).
+  const ledgerCheck = ledger.check(ledgerRun(w), ledgerAttack(), "decision", decisions.length, 1500);
   try {
     const r = await worker.kill();
     w.archil.sandboxesKilled++;
     w.archil.decisionsLost += r.decisionsLost;
-    emit("archil_kill", { ...r, sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, mode: "live" });
+    const lc = await ledgerCheck;
+    emit("archil_kill", { ...r, sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, mode: "live", ...lc });
+    audit(w, "kill", { ...r, ...lc });
   } catch (e) {
     log("kill failed:", String(e).slice(0, 300));
-    emit("archil_kill", { sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, recoveryMs: 0, error: String(e).slice(0, 200), mode: "fallback" });
+    const lc = await ledgerCheck;
+    emit("archil_kill", { sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, recoveryMs: 0, error: String(e).slice(0, 200), mode: "fallback", ...lc });
   }
   },
 
@@ -179,13 +199,17 @@ let offPre: World | null = null, offPreBrake: World | null = null, offPostBrake:
 const offline: ArchilEngine = {
   async init(w) { telemetry(w, { branch: "main" }); log("ARCHIL=off: offline fallback engine"); },
   onTick() {},
-  async onShock(w) { offPre = structuredClone(w); },
+  async onShock(w) { offPre = structuredClone(w); attack++; offTag = tag(w); },
   async runFutures(w, emit) { w.phase = "futures"; await runFuturesOffline(w, emit); },
-  async onDefense(w, when) { if (when === "pre") offPreBrake = structuredClone(w); else offPostBrake = structuredClone(w); },
+  async onDefense(w, when, decision) {
+  if (when === "pre") { offPreBrake = structuredClone(w); return; }
+  offPostBrake = structuredClone(w);
+  audit(w, "decision", { move: decision?.move ?? "Recall + Brake", reason: decision?.reason ?? "won 4/4 futures", tick: w.tick, brakeOn: w.bank.brakeOn });
+  },
   async showDiff(_w, emit) { emit("archil_diff", { ...showDiffOffline(offPreBrake, offPostBrake) }); },
   async killSandbox(w, emit) {
   w.archil.sandboxesKilled++;
-  emit("archil_kill", { sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, recoveryMs: 0, mode: "fallback" });
+  emit("archil_kill", { sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, recoveryMs: 0, mode: "fallback", ledgerMode: "off" });
   },
   async rewind(w, emit) {
   w.phase = "rewinding";
@@ -202,6 +226,8 @@ const offline: ArchilEngine = {
 // (bank/forensics.json), so they are in every checkpoint and in the diff.
 const brain = new Brain();
 let broadcast: Emit | null = null;
+// Ledger outcome tracking: the server swaps in a new World object on rewind/reset.
+let tickWorld: World | null = null, wasFailed = false, replayPending = false;
 
 function saveForensics(extra: Record<string, unknown> = {}) {
   if (!cfg.live) return;
@@ -218,6 +244,14 @@ function withBrain(base: ArchilEngine): ArchilEngine {
     },
     onTick(w) {
       base.onTick?.(w);
+      if (w !== tickWorld) {
+        tickWorld = w;
+        wasFailed = w.bank.failed;
+        // First tick after a rewind: the server has set RUN on/off by now.
+        if (replayPending) { replayPending = false; audit(w, "replay", { safetyOn: w.safety }); }
+      }
+      if (w.bank.failed && !wasFailed) audit(w, "bank_failed", { safetyOn: w.safety, cash: w.bank.cash });
+      wasFailed = w.bank.failed;
       const beats = brain.observe(w);
       if (!beats.length) return;
       for (const b of beats) broadcast?.(b.kind, b.data);
@@ -225,17 +259,43 @@ function withBrain(base: ArchilEngine): ArchilEngine {
     },
     async onShock(w, headline) {
       brain.reset(); // new attack
+      replayPending = false;
       await base.onShock?.(w, headline);
+      audit(w, "shock", { text: headline?.text ?? "", poster: headline?.poster ?? "", safetyOn: w.safety });
+    },
+    runFutures(w, emit) {
+      return base.runFutures(w, (kind, data) => {
+        if (kind === "futures_complete" && data) {
+          const { winner, winnerId, survivedByMove, medianMs, p95Ms, ok, mode } = data;
+          audit(w, "futures", { winner, winnerId, survivedByMove, medianMs, p95Ms, ok, mode });
+        }
+        emit(kind, data);
+      });
+    },
+    async rewind(w, emit) {
+      const world = await base.rewind(w, (kind, data) => {
+        if (kind === "rewind" && data) {
+          const { branch, fromCheckpoint, ms, restoredTick, mode, error } = data;
+          audit(w, "rewind", { branch, fromCheckpoint, ms, restoredTick, mode, error });
+        }
+        emit(kind, data);
+      });
+      replayPending = true;
+      return world;
     },
     gate(w, message, emit) {
       const r = honestyGate(w, message, brain.lastTrust);
       const out = emit ?? broadcast;
-      if (r.blocked) out?.("blocked", { ...r, trustScore: brain.lastTrust?.score ?? null });
+      if (r.blocked) {
+        out?.("blocked", { ...r, trustScore: brain.lastTrust?.score ?? null });
+        audit(w, "blocked", { claim: r.claim, rule: r.rule, reason: r.reason, rewrite: r.rewrite, trustScore: brain.lastTrust?.score ?? null });
+      }
       saveForensics({ gate: r });
       return r;
     },
     onReset(w) {
       brain.reset();
+      replayPending = false;
       base.onReset?.(w);
     },
   };
@@ -247,6 +307,7 @@ export { brain };
 
 /** For the harness/shutdown: stop the worker sandbox so nothing keeps running. */
 export async function shutdown() {
+  await ledger.flush();
   await worker.stop();
 }
 export { now, ms };
