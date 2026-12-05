@@ -1,0 +1,125 @@
+[
+  {
+    "runId": "spikemxapg1b0",
+    "at": "2026-12-05T17:47:07.715Z",
+    "disk": "dsk-000000000026c67e",
+    "exec20": {
+      "totalWallMs": 1750,
+      "ok": 20,
+      "failed": [],
+      "wall": {
+        "n": 20,
+        "min": 173,
+        "median": 298,
+        "p95": 1744,
+        "max": 1744
+      },
+      "totalMs": {
+        "n": 20,
+        "min": 136,
+        "median": 264,
+        "p95": 1708,
+        "max": 1708
+      },
+      "queueMs": {
+        "n": 20,
+        "min": 34,
+        "median": 49,
+        "p95": 94,
+        "max": 94
+      },
+      "executeMs": {
+        "n": 20,
+        "min": 102,
+        "median": 176,
+        "p95": 1664,
+        "max": 1664
+      },
+      "sampleResultKeys": [
+        "exitCode",
+        "stderr",
+        "stdout",
+        "timing"
+      ]
+    },
+    "checkpoints": {
+      "execWallMs": 135,
+      "exitCode": 0,
+      "stdout": "cpA=20 cpB=15",
+      "stderr": ""
+    },
+    "diff": {
+      "wallMs": 616,
+      "tries": 3,
+      "httpStatus": 200,
+      "entries": [
+        {
+          "change": "modified",
+          "changed": [
+            "metadata",
+            "data"
+          ],
+          "kind": "file",
+          "new": {
+            "mode": 420,
+            "size": 28
+          },
+          "old": {
+            "mode": 420,
+            "size": 30
+          },
+          "path": "bank/world.json"
+        },
+        {
+          "change": "added",
+          "kind": "file",
+          "new": {
+            "mode": 420,
+            "size": 26
+          },
+          "path": "bank/decision.json"
+        }
+      ]
+    },
+    "branch": {
+      "branchMs": 11,
+      "created": true,
+      "branchInfo": {
+        "branch_name": "spikemxapg1b0-rewind",
+        "created_at": "2026-12-05T17:47:10.225768995Z",
+        "filesystem_id": "dsk-000000000026c966",
+        "from_checkpoint_filesystem_id": "dsk-000000000026c67e",
+        "from_checkpoint_name": "spikemxapg1b0-pre-brake",
+        "root_filesystem_id": "dsk-000000000026c67e"
+      },
+      "readFromBranch": {
+        "ms": 327,
+        "status": 200,
+        "body": "{\"cash\":1000,\"brakeOn\":false}\n"
+      },
+      "readAtCheckpoint": {
+        "ms": 16,
+        "status": 200,
+        "body": "{\"cash\":1000,\"brakeOn\":false}\n"
+      }
+    },
+    "sandbox": {
+      "bootA": {
+        "createdMs": 1410,
+        "firstExecMs": 289,
+        "stdout": "{\"cash\":640,\"brakeOn\":true}\n\n1796492832166"
+      },
+      "kill": {
+        "stopMs": 2538,
+        "deleteMs": 14
+      },
+      "bootB": {
+        "createdMs": 450,
+        "firstExecMs": 56,
+        "stdout": "{\"cash\":640,\"brakeOn\":true}\n\n1796492835324",
+        "recoveryMs": 506
+      }
+    },
+    "execCallsUsed": 21
+  }
+]

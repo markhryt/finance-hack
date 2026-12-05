@@ -1,0 +1,14 @@
+{
+  "name": "run-archil",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "spike": "node --env-file=../.env spike.ts"
+  },
+  "dependencies": {
+    "disk": "^1.19.0"
+  }
+}
