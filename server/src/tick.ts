@@ -6,6 +6,7 @@ import { broadcastState, emit, state } from "./state.ts";
 import { withdrawalPayload } from "./derive.ts";
 import { tickEvents } from "./sim-adapter.ts";
 import { ladderTick } from "./ladder.ts";
+import { releaseTick } from "./ladder-end.ts";
 
 // Kinds the server derives itself from the world (see below, shock, apply_defense, rewind). Emitting the sim's copy as well would double them,
 // and the sim's withdrawal has a different shape ({depositorId, name, amount, cashLeft}). Every other kind passes through unchanged.
@@ -20,6 +21,7 @@ export function startTickLoop() {
       const events = tickEvents(sim, world);
       engine.onTick?.(world);
       ladderTick();
+      releaseTick();
       for (const e of events) if (typeof e?.kind === "string" && !DERIVED_KINDS.has(e.kind)) emit(e.kind, e.data ?? {});
       for (const d of world.depositors) {
         const b = before.get(d.id);

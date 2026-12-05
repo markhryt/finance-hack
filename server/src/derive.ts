@@ -13,7 +13,8 @@ const listeners: HeadlineListener[] = [];
 export const onHeadline = (fn: HeadlineListener) => { listeners.push(fn); };
 export const fireHeadline = (h: Parameters<HeadlineListener>[0]) => { for (const fn of listeners) fn(h); };
 
-export const HONEST_REWRITE = "Verified: deposits up to $250,000 are insured.";
+// Worded so the sim counts it as honest (it looks for "insured up to"): a message it does not recognise cancels the calming from step 2.
+export const HONEST_REWRITE = "Verified: deposits are insured up to $250,000.";
 
 export const postPayload = (w: World, text: string, poster: string) => ({
   id: w.posts.at(-1)?.id, text, poster,
