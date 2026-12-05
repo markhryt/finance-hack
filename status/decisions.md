@@ -35,5 +35,9 @@
    - Operator console (`/op`) has one-click buttons for every single demo beat + a backup fake headline so the stage demo can NEVER stall.
    - Record a crisp backup video on REAL Archil by 3:45 PM.
 
+## Proposed (not yet locked; reply in the PR)
+
+5. **Player agents.** Each QR joiner gets a named agent with a stance (trusting / skeptic / herd) that changes how the sim's fear loop treats it, plus a templated "your agent says" log line. Needs `Depositor.persona`, `Depositor.agentLog`, a `persona` sim input and a `playerId` on `join`. Spec: `docs/PLAYER-AGENTS.md`. Proposed by p4.
+
 ## Still to fill in (names only)
 - Assign `p1`, `p2`, `p3`, `p4` in `status/p1.md`..`status/p4.md`.
