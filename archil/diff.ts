@@ -45,6 +45,7 @@ function fieldChanges(before: string, after: string): string[] {
   const lines: string[] = [];
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) {
     if (a[k] === b[k] || NOISE.test(k)) continue;
+    if (k === "value" && (a[k] === "[]" || b[k] === "[]" || a[k] === undefined || b[k] === undefined)) continue; // empty list ↔ first entry
     lines.push(`${k}: ${a[k] ?? "∅"} → ${b[k] ?? "∅"}`);
   }
   // Most telling changes first: bank fields, then decisions, then depositors.
