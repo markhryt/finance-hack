@@ -2,7 +2,7 @@
 import type { Event, OpMsg, ServerMsg, World } from "../../shared/types.ts";
 import { BACKUP_HEADLINE, FALSE_CLAIM, INIT_TIMEOUT_MS, MAX_HEADLINE_CHARS, MAX_HEADLINE_WORDS } from "./config.ts";
 import { engine, sim } from "./load.ts";
-import { clean, clampWords, clearBeatQueue, guarded, logErr, safe, soft } from "./util.ts";
+import { clean, clampWords, clearBeatQueue, enqueueBeat, logErr, safe, soft } from "./util.ts";
 import { clients, emit, freshWorld, send, state, type Client } from "./state.ts";
 import { blockedPayload, fireHeadline, postPayload, recallPayload, spikePayload, withdrawalPayload } from "./derive.ts";
 import { addTestCustomers, headlineAllowed, noteHeadline, onWorldReplaced } from "./players.ts";
@@ -29,7 +29,25 @@ export function onBeatAck(fn: (m: BeatAck) => void): () => void {
   return () => { ackListeners.delete(fn); };
 }
 
-function ackOps(m: BeatAck) {
+/** Hear every beat dropped because the same beat was already queued or running (auto-play must not wait for an ack that will not come). */
+const droppedListeners = new Set<(name: string) => void>();
+export function onBeatDropped(fn: (name: string) => void): () => void {
+  droppedListeners.add(fn);
+  return () => { droppedListeners.delete(fn); };
+}
+const beatDropped = (name: string) => {
+  for (const l of droppedListeners) { try { l(name); } catch (e) { logErr("beat dropped listener")(e); } }
+};
+
+// Queue a beat (see enqueueBeat); a beat dropped as a duplicate is announced to onBeatDropped listeners only, never to the operator.
+function guarded<M>(label: string, fn: (m: M) => Promise<void> | void) {
+  return (m: M) => {
+    if (!enqueueBeat(label, () => fn(m))) beatDropped(label);
+  };
+}
+
+/** Send a beat acknowledgement to operator clients only (and to onBeatAck listeners). */
+export function ackOps(m: BeatAck) {
   for (const fn of ackListeners) { try { fn(m); } catch (e) { logErr("beat ack listener")(e); } }
   for (const c of clients) if (c.role === "op") send(c, m);
 }
@@ -49,36 +67,41 @@ function tracked<M>(name: OpMsg["t"], fn: (m: M) => Promise<void> | void) {
 }
 
 // Beats that run outside the queue (kill must work while another beat runs): still dropped when the same one is already running.
-const unqueuedRunning = new Set<string>();
+// Reset forgets them (a beat that never settles must not block the new world); the token keeps an abandoned beat from releasing a newer one.
+const unqueuedRunning = new Map<string, symbol>();
 function once<M>(name: string, fn: (m: M) => Promise<void> | void) {
   return async (m: M) => {
-    if (unqueuedRunning.has(name)) return;
-    unqueuedRunning.add(name);
-    try { await fn(m); } finally { unqueuedRunning.delete(name); }
+    if (unqueuedRunning.has(name)) { beatDropped(name); return; }
+    const token = Symbol(name);
+    unqueuedRunning.set(name, token);
+    try { await fn(m); } finally { if (unqueuedRunning.get(name) === token) unqueuedRunning.delete(name); }
   };
 }
 
 export function resetWorld(newSeed?: number) {
   epoch++;
   clearBeatQueue();
+  unqueuedRunning.clear();
   state.seed = Number.isFinite(newSeed) ? Number(newSeed) : DEFAULT_SEED;
   state.world = freshWorld(state.seed, state.world.archil); // keep disk/branch/checkpoint telemetry; counters restart
   state.preHeadline = null; // re-arms the Headline
   state.lastHeadline = { text: BACKUP_HEADLINE, poster: "@newsflash_24" };
   onWorldReplaced("reset");
   engine.onReset?.(state.world);
-  soft("engine.init", engine.init?.(state.world, emit), INIT_TIMEOUT_MS).catch(logErr("engine.init"));
+  soft("engine.init", engine.init?.(state.world, liveEmit(epoch)), INIT_TIMEOUT_MS).catch(logErr("engine.init"));
 }
 
+const bankFailed = () => state.world.bank.failed || state.world.phase === "dead";
+
 export async function shock(text: string, poster: string) {
-  if (state.world.bank.failed || state.world.phase === "dead") throw new Refused("the bank has already failed");
+  if (bankFailed()) throw new Refused("the bank has already failed");
   if (state.preHeadline) throw new Refused("a Headline is already live: Reset to arm a new one");
   const ep = epoch;
   // First (and only) headline of an incident: snapshot for Rewind and let Archil checkpoint BEFORE the lie lands. The lock is taken before any await.
   state.preHeadline = structuredClone(state.world);
   state.lastHeadline = { text, poster };
   await soft("engine.onShock", engine.onShock?.(state.world, { text, poster }));
-  if (ep !== epoch) return; // reset or rewind while we waited
+  if (ep !== epoch) throw new Refused("world changed"); // reset or rewind while we waited
   sim.injectHeadline(state.world, text, poster);
   emit("post", postPayload(state.world, text, poster));
   emit("spike", spikePayload(state.world));
@@ -96,9 +119,11 @@ const opHandlers: { [K in OpMsg["t"]]: (m: Extract<OpMsg, { t: K }>) => Promise<
   trigger_blocked: guarded("trigger_blocked", tracked("trigger_blocked", async () => {
     const ep = epoch;
     const w = state.world;
-    const gated = await soft("engine.gate", engine.gate?.(w, FALSE_CLAIM, liveEmit(ep)));
-    if (ep !== epoch) return;
-    if (!gated) emit("blocked", blockedPayload()); // no gate (or it failed): the server's own event
+    const live = liveEmit(ep);
+    let gateBlocked = false; // a gate that emitted its own "blocked" and then threw or timed out has already told the screen
+    const gated = await soft("engine.gate", engine.gate?.(w, FALSE_CLAIM, (k, d) => { if (k === "blocked") gateBlocked = true; live(k, d); }));
+    if (ep !== epoch) throw new Refused("world changed");
+    if (!gated && !gateBlocked) emit("blocked", blockedPayload()); // no gate (or it failed): the server's own event
     w.bank.message = gated?.rewrite ?? FALSE_CLAIM_FIX;
   })),
   // Queued with the other Archil beats so clicks stay in order (p2's contract asks for this).
@@ -108,7 +133,7 @@ const opHandlers: { [K in OpMsg["t"]]: (m: Extract<OpMsg, { t: K }>) => Promise<
     const ep = epoch;
     const w = state.world;
     await soft("engine.onDefense(pre)", engine.onDefense?.(w, "pre"));
-    if (ep !== epoch) return; // reset or rewind while the checkpoint was being taken
+    if (ep !== epoch) throw new Refused("world changed"); // reset or rewind while the checkpoint was being taken
     sim.applyDefense(w);
     emit("recall", recallPayload(w));
     emit("brake", { on: w.bank.brakeOn });
@@ -130,7 +155,7 @@ const opHandlers: { [K in OpMsg["t"]]: (m: Extract<OpMsg, { t: K }>) => Promise<
     const old = state.world;
     let loaded: World | void = undefined; // a real engine may hand back the World it read from the Archil branch
     try { loaded = await engine.rewind(old, liveEmit(ep)); } catch (e) { logErr("engine.rewind")(e); }
-    if (ep !== epoch) return; // reset while the branch was being read
+    if (ep !== epoch) throw new Refused("world changed"); // reset while the branch was being read
     const restored = structuredClone(loaded ?? snapshot); // the in-memory snapshot is only the fallback, and stays for the next Rewind
     restored.archil = old.archil; // telemetry (kills, checkpoints) survives the rewind
     restored.tick = Math.max(restored.tick, old.tick); // the screen's ticker must never go backwards
@@ -159,6 +184,7 @@ export function phoneHeadline(c: Client, rawText: unknown) {
   if (state.preHeadline) { send(c, { t: "notice", text: "A story is already spreading. Watch the screen." }); return; }
   const typed = clampWords(clean(rawText, MAX_HEADLINE_CHARS), MAX_HEADLINE_WORDS);
   if (!typed) return;
+  if (bankFailed()) { send(c, { t: "notice", text: "The bank has already failed." }); return; } // refused here, so the cooldown is not spent
   noteHeadline(c, now);
   const checked = moderate(typed, "headline");
   const text = checked.ok ? checked.text : BACKUP_HEADLINE; // a rejected Headline is swapped for the backup and the run still starts
