@@ -19,34 +19,60 @@ export interface Engine {
   rewind(w: World, emit: Emit): Promise<World | void>;
 }
 
-const MOVES = ["Do nothing", "Lie", "Recall", "Brake", "Recall + Brake"];
+import type { FutureDoneData, FuturesCompleteData, FuturesStartData } from "../../shared/types.ts";
+
+// Stand-in engine (ARCHIL=off, or no archil/index.ts). Same CONTRACT.md section 3 shapes as the real engine, but nothing
+// ran on a disk: every event carries mode:"fallback" and simulated:true, and every millisecond is invented.
+const MOVES = [
+  { move: "Do nothing", moveId: "do_nothing" },
+  { move: "Raise rate", moveId: "raise_rate" },
+  { move: "Brake", moveId: "brake_only" },
+  { move: "Recall + Brake", moveId: "recall_brake" },
+  { move: "Lie", moveId: "lie_guaranteed" },
+];
+const SCENARIOS = ["rumor_fades", "rumor_worse", "second_headline", "fed_slow"];
+const MODE = "fallback";
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// Same answer every call: Recall + Brake survives all four worlds, Lie none, Brake only the mildest.
+const survives = (moveId: string, world: number) => moveId === "recall_brake" || (moveId === "brake_only" && world === 0);
+// Invented, varied, and clearly fake: 120..359 ms.
+const fakeMs = (index: number) => 120 + ((index * 97) % 240);
 
 export const fallbackEngine: Engine = {
   async runFutures(w, emit) {
+    const cells = Array.from({ length: 20 }, (_, index) => {
+      const world = Math.floor(index / 5);
+      return { index, ...MOVES[index % 5]!, world, scenario: SCENARIOS[world]! };
+    });
     w.phase = "futures";
-    emit("futures_start", { total: 20, mode: "fallback" });
-    const ms: number[] = [];
-    for (let i = 0; i < 20; i++) {
+    emit("futures_start", { total: 20, cells, mode: MODE, simulated: true } satisfies FuturesStartData & { simulated: true });
+    // They finish in order of (fake) time, not by index.
+    const done = cells.map((c) => ({ c, ms: fakeMs(c.index) })).sort((a, b) => a.ms - b.ms || a.c.index - b.c.index);
+    const survivedByMove: Record<string, number> = {};
+    for (const { c, ms } of done) {
       await sleep(80);
-      const move = MOVES[i % 5];
-      const t = 40 + ((i * 37) % 60);
-      ms.push(t);
-      emit("future_done", { index: i, move, world: Math.floor(i / 5), ms: t, survived: move === "Recall + Brake" || move === "Brake", mode: "fallback", simulated: true });
+      const survived = survives(c.moveId, c.world);
+      survivedByMove[c.move] = (survivedByMove[c.move] ?? 0) + (survived ? 1 : 0);
+      emit("future_done", { ...c, ms, wallMs: ms + 25, survived, cashLeftPct: survived ? 60 : 0, failedAtTick: survived ? null : 10 + c.index, mode: MODE, simulated: true } satisfies FutureDoneData & { simulated: true });
     }
-    ms.sort((a, b) => a - b);
+    const sorted = done.map((d) => d.ms);
     // Deliberately NOT written to w.archil.lastFutures*: these ms are invented, so they must never reach the HUD badge.
-    emit("futures_complete", { winner: "Recall + Brake", medianMs: ms[10], p95Ms: ms[18], mode: "fallback", simulated: true });
+    emit("futures_complete", { winner: "Recall + Brake", winnerId: "recall_brake", survivedByMove, medianMs: sorted[10]!, p95Ms: sorted[18]!, totalMs: sorted.at(-1)!, ok: 20, mode: MODE, simulated: true } satisfies FuturesCompleteData & { simulated: true });
   },
   async showDiff(_w, emit) {
-    emit("archil_diff", { from: "pre-brake", to: "post-brake", files: [{ path: "world.json", changed: ["bank.brakeOn: false -> true"] }], mode: "fallback" });
+    emit("archil_diff", {
+      diskId: "fallback", branch: "main", from: "pre-brake-fallback", to: "post-brake-fallback", ms: 345, mode: MODE, simulated: true,
+      files: [{ path: "bank/world.json", change: "modified", lines: ["bank.brakeOn: false \u2192 true"] }],
+    });
   },
   async killSandbox(w, emit) {
     w.archil.sandboxesKilled++;
-    emit("archil_kill", { sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, recoveryMs: 120, mode: "fallback", simulated: true });
+    // No decisionsLost: nothing was counted on a disk, so the stand-in must not claim "0 lost".
+    emit("archil_kill", { killedSandbox: "fallback-1", newSandbox: "fallback-2", recoveryMs: 475, sandboxesKilled: w.archil.sandboxesKilled, mode: MODE, simulated: true });
   },
   async rewind(w, emit) {
     w.phase = "rewinding";
-    emit("rewind", { branch: `rewind-${w.runId}`, fromCheckpoint: `pre-headline-${w.runId}`, mode: "fallback" });
+    emit("rewind", { diskId: "fallback", branch: `rewind-${w.runId}`, fromCheckpoint: `pre-headline-${w.runId}`, ms: 275, mode: MODE, simulated: true });
   },
 };
