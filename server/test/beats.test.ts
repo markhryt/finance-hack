@@ -278,6 +278,8 @@ test("the engine gets emit at start and after Reset, and trigger_blocked uses it
   assert.deepEqual(init.data, { hook: "init", seed: 3 });
   op.op({ t: "trigger_blocked" });
   await ack(op, "trigger_blocked", "done");
+  await screen.waitForEvent("blocked");
+  await sleep(100);
   assert.equal(screen.events("blocked").length, 1, "the gate's event only, not a second one from the server");
   assert.equal(screen.events("blocked")[0]!.data.rewrite, "FIXTURE REWRITE");
   await screen.waitForState((w) => w.bank.message === "FIXTURE REWRITE");
