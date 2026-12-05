@@ -4,6 +4,8 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import path from "node:path";
 import type { ServerMsg } from "../../shared/types.ts";
+import { readFileSync } from "node:fs";
+import { LADDER_PACING, PACING, pauseMs, type PauseName } from "../src/autoplay.ts";
 import { FIXTURES, startServer } from "./harness.ts";
 import { Operator, Screen, WsClient } from "./ws-client.ts";
 
@@ -147,4 +149,55 @@ test("a beat that never acknowledges is given up on after the ack timeout", asyn
   await ack(op, "kill_sandbox", "done", 6000);
   assert.equal(acks(op).some((a) => a.name === "run_futures" && a.status !== "running"), false);
   assert.match(server.log(), /run_futures: timeout, carrying on/);
+});
+
+// ---- pacing tables (#65): LADDER on shortens three pauses, LADDER=off keeps today's ----
+const PAUSE_ENV = ["AUTOPLAY_SPEED", ...PAUSES.map((p) => `AUTOPLAY_PAUSE_${p}_MS`)];
+function withEnv<T>(env: Record<string, string>, fn: () => T): T {
+  const saved = Object.fromEntries(PAUSE_ENV.map((k) => [k, process.env[k]]));
+  for (const k of PAUSE_ENV) delete process.env[k];
+  Object.assign(process.env, env);
+  try { return fn(); } finally { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
+}
+const camel = (p: string) => p.toLowerCase().replace(/_(.)/g, (_, c: string) => c.toUpperCase()) as PauseName;
+const recallLead = (ladder: boolean) => pauseMs("afterShock", ladder) + pauseMs("afterFutures", ladder) + pauseMs("afterBlocked", ladder);
+
+test("with the ladder on, the Shock, Futures and Blocked pauses are 12, 10 and 4 s and the rest are unchanged", () => withEnv({}, () => {
+  assert.equal(pauseMs("afterShock", true), 12_000);
+  assert.equal(pauseMs("afterFutures", true), 10_000);
+  assert.equal(pauseMs("afterBlocked", true), 4_000);
+  for (const p of PAUSES.map(camel)) if (!(p in LADDER_PACING)) assert.equal(pauseMs(p, true), PACING[p], p);
+}));
+
+test("LADDER=off uses today's long pauses", () => withEnv({}, () => {
+  for (const p of PAUSES.map(camel)) assert.equal(pauseMs(p, false), PACING[p], p);
+  assert.deepEqual([pauseMs("afterShock", false), pauseMs("afterFutures", false), pauseMs("afterBlocked", false)], [25_000, 30_000, 5_000]);
+}));
+
+test("the ladder pauses leave room for the Recall to land by about 35 s; today's pauses do not", () => withEnv({}, () => {
+  assert.ok(recallLead(true) <= 26_000, `${recallLead(true)} ms`);
+  assert.ok(recallLead(false) > 35_000, `${recallLead(false)} ms`);
+}));
+
+test("the per-pause override and AUTOPLAY_SPEED still win over either table", () => {
+  for (const ladder of [true, false]) withEnv({ AUTOPLAY_PAUSE_AFTER_SHOCK_MS: "7" }, () => assert.equal(pauseMs("afterShock", ladder), 7));
+  withEnv({ AUTOPLAY_SPEED: "2" }, () => assert.equal(pauseMs("afterShock", true), 6_000));
+  withEnv({ AUTOPLAY_SPEED: "5" }, () => assert.equal(pauseMs("afterShock", false), 5_000));
+});
+
+// ---- /op shows the current ladder step (#65) ----
+test("/op shows the newest ladder step from state and clears it when the ladder is gone (Reset, Rewind, reconnect)", () => {
+  const html = readFileSync(path.join(import.meta.dirname, "../../phone/op.html"), "utf8");
+  const src = /function ladderText\(l\) \{[\s\S]*?\n\}\n/.exec(html)?.[0];
+  assert.ok(src, "ladderText is in op.html");
+  const ladderText = new Function(`${src}; return ladderText;`)() as (l?: unknown) => string;
+  assert.equal(ladderText(undefined), "–");
+  assert.equal(ladderText({ level: 0, borrowed: 0, steps: [] }), "L0");
+  const steps = [
+    { level: 1, id: "pace", title: "Pace", detail: "d", msSinceHeadline: 3000 },
+    { level: 2, id: "notice", title: "Notice", detail: "d", msSinceHeadline: 4000 },
+  ];
+  assert.equal(ladderText({ level: 2, borrowed: 0, steps }), "L2 · Notice");
+  assert.equal(ladderText({ level: 2, borrowed: 0, steps: steps.slice(0, 1) }), "L1 · Pace");
+  assert.match(html, /\$\("ladder"\)\.textContent = ladderText\(w\.ladder\)/, "onState renders it on every state message, so a reconnect shows it too");
 });

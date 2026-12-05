@@ -32,6 +32,7 @@ button{padding:14px 10px}
   <div><label>Players</label><div class="big" id="players">0</div></div>
   <div><label>Clients (all roles)</label><div class="big" id="clients">–</div></div></div>
   <div style="margin-top:10px"><span class="badge" id="engine">ENGINE: –</span> <span id="conn"></span></div>
+  <div style="margin-top:8px"><label>Ladder step</label><div class="big" id="ladder">–</div></div>
   <div class="dim" id="archil" style="margin-top:8px"></div>
   <div class="dim" id="counters" style="margin-top:4px"></div>
 </div>
@@ -128,6 +129,14 @@ function onEvent(e) {
   render();
 }
 
+// ---- ladder: the newest step in world.ladder (absent before step 1, after Reset or Rewind, and with LADDER=off) ----
+function ladderText(l) {
+  const steps = Array.isArray(l?.steps) ? l.steps : [];
+  const s = steps[steps.length - 1];
+  if (s) return `L${s.level} · ${s.title}`;
+  return typeof l?.level === "number" ? `L${l.level}` : "–";
+}
+
 // ---- world ----
 const fmtMs = (ms) => (ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s");
 function onState(w) {
@@ -137,6 +146,7 @@ function onState(w) {
   if (w.phase === "saved") prog.futures = prog.futures || w.archil.lastFuturesMedianMs != null;
   if (w.archil.lastFuturesMedianMs != null) prog.futures = true;
   $("phase").textContent = w.phase.toUpperCase();
+  $("ladder").textContent = ladderText(w.ladder);
   $("cash").textContent = "$" + Math.round(w.bank.cash).toLocaleString();
   $("players").textContent = w.depositors.filter((d) => d.isJudge).length;
   const a = w.archil, live = a.mode === "live";
