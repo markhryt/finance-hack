@@ -29,6 +29,7 @@ RUN is a live AI bank run. AI-agent depositors (plus judges joining from their p
    - MongoDB (event log + change stream)
    - Cognee (forecaster memory)
    - You.com (cited rumor/facts)
+   - Oasis (if adopted: bank war room + human OK for big moves)
    - The README lists each one.
 10. **Only say checked facts on stage** (docs/SPEC.md, "Checked stage facts"). The hack rules say to build during the event: no project code existed before 11:00.
 

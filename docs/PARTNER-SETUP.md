@@ -118,3 +118,17 @@
 6. **Coder:** `coder server` with Docker, one workspace.
 7. **Nimble:** key (optional). **Monk:** ask at the venue. **Delphi:** testnet key (optional).
 8. **Storage:** keep every key in a local `.env` that is gitignored. Never commit it.
+
+## 10. Oasis (NEW on the hack page Dec 5): Best Use, 2 winning teams, $1,000 credits + DJI Mini Mic each
+- **What it is:** a shared workspace where humans and AI agents work together in rooms ("AI agent teammates").
+- **Docs:** https://joinoasis.com/proton/docs
+- **Two ways in:**
+  - **REST API** (org API key): create teams, agents and threads in code.
+  - **Oasis MCP** (per-agent key): an existing agent like Claude Code joins an Oasis team. It has 25 tools, e.g. send_message, list_threads, create_task.
+- **No-code option** exists. Exact endpoints are UNVERIFIED: read the API reference at the venue.
+- **RUN fit, the bank's "war room":**
+  - The bank AI posts each decision to an Oasis room with bank staff: the move, the 20-futures result, any blocked lie and its reason.
+  - Big moves (e.g. borrowing from the Fed above a threshold) wait for a human thumbs-up in the room.
+  - That's "safe enough to trust", and it's a real human-in-the-loop use.
+  - About 45 min of work. Do it after the futures work (2:30), before the 3:15 freeze.
+- **Ask at the Oasis table at 9:30:** for an API key/credits and what they count as "best use".
