@@ -1,11 +1,13 @@
-# Final sprint spec: graded response, QR agents, pacing (15:15 to 15:45)
+# Final sprint spec: graded response, QR agents, pacing (15:10 to 15:45)
 
-**Status:** proposal from p4 (Avery), written 15:15. Build window is 30 minutes. This moves the feature freeze from 15:15 to **15:45** (Avery's call; say so in the channel if you object). Full rehearsal on real Archil at 15:50.
+**Status:** proposal from p4 (Avery), written 15:10. Build window is about 35 minutes. This moves the feature freeze from 15:15 to **15:45** (Avery's call; say so in the channel if you object). Full rehearsal on real Archil at 15:50.
 
 ## Why
-1. **The demo is broken at scripted pacing.** Measured on `main`: the bank fails 19 s after the headline. Auto-play fires Recall + Brake at 61 s, on a dead bank.
-2. **RUN's defense reads as a shutdown.** One click, everything stops. We want what a real bank would do: see the run coming, slow it, bring in cash, tell the truth, then lift the limits.
+1. **Pacing is now safe, but by a freeze.** The bank used to die 19 s after the headline while auto-play defends at 61 s. p1's bullet-time (decision 10, on `main` at 15:03) fixes that by holding the whole stampede from 8 s until the defense lands.
+2. **RUN's defense reads as a shutdown.** The world freezes, then one click stops everything. We want what a real bank would do: see the run coming, slow it, bring in cash, tell the truth, then lift the limits.
 3. **The QR is not on the big screen**, and a judge's own agent looks like everyone else's.
+
+**How the ladder and bullet-time fit together:** the ladder's first step is a `brake` at about 2.5 s. That moves the phase to `defending` before the 8 s hold can start, so with the ladder on the street keeps moving and the hold never engages. Bullet-time stays in the sim as the safety net: start the server with `LADDER=off` and the demo behaves exactly as `main` does now. That makes the ladder safe to cut at any minute.
 
 ## The graded response ("the ladder")
 Automatic, plain code, no LLM, **no Archil calls added**. It runs in the server and uses inputs the sim already has. The door never closes: every step still pays people, in order.
@@ -22,15 +24,16 @@ Rules:
 - The ladder acts only when `world.safety` is true and only on the **brain's** events. The server's own `spike` (sent on shock and on rewind) must not trigger it. RUN-off replay must still kill the bank in about 20 s.
 - Steps fire once per incident, in order. Reset and Rewind clear it.
 
-### Measured on the pure sim (seed 1, backup headline, `/tmp` script, 15:12)
+### Measured on the pure sim (seed 1, backup headline, one run each, 15:07, with bullet-time merged)
 | Sequence | Result |
 |---|---|
-| Nothing | fails at 20.75 s |
+| RUN off, nothing | fails at 20.75 s (measured before the merge; the hold does not apply with RUN off) |
+| RUN on, nothing (`LADDER=off`) | held in `tracing` until the defense, never fails |
 | Step 1 only | fails at 39.5 s |
 | Steps 1 to 3, Recall at 40 s | saved, $249k left, $313k borrowed |
 | Steps 1 to 3, Recall at 61 s | saved, but the line is already empty at 45 s, so the Recall does nothing visible |
 
-So the Recall must land by about 35 s. Auto-play pauses change to: `afterShock` 12 s, `afterFutures` 10 s, `afterBlocked` 4 s (defense at about 28 s). **Do not change `TUNING` in the sim**: it also drives the futures grid and the Archil runtime.
+So with the ladder on, the Recall must land by about 35 s. Auto-play pauses with the ladder on: `afterShock` 12 s, `afterFutures` 10 s, `afterBlocked` 4 s (defense at about 28 s). With `LADDER=off` the pauses can stay long. **Do not change `TUNING` in the sim**: it also drives the futures grid and the Archil runtime.
 
 ## The contract for this sprint (no change to `shared/types.ts`)
 New event kind `ladder` (unknown kinds already pass through) and one extra field on the world, `world.ladder`, so a screen that reconnects still knows the level. Same precedent as p1's extra sim fields.
@@ -52,8 +55,8 @@ New event kind `ladder` (unknown kinds already pass through) and one extra field
 p3 builds against the JSON above from minute 0. p4 pushes the real ladder to `main` by 15:30.
 
 ### A. p4 Avery: `server/`, `phone/` (never cut)
-1. `server/src/ladder.ts`: the table above. Hooks the brain's events and the tick loop. Writes `world.ladder`, emits `ladder` and `brake`.
-2. Auto-play pauses as above. `/op` shows the current ladder level.
+1. `server/src/ladder.ts`: the table above. Hooks the brain's events and the tick loop. Writes `world.ladder`, emits `ladder` and `brake`. `LADDER=off` disables it and falls back to bullet-time.
+2. Auto-play pauses as above (two sets: ladder on, ladder off). `/op` shows the current ladder level.
 3. **Phone withdraw joins the line.** Today `phoneWithdraw` returns when the brake is on and the phone says "WITHDRAWALS PAUSED": a hard stop on the judge's own phone. Route it through `sim.withdraw`; the button reads "IN LINE: payouts paced" and then "PAID".
 4. `trigger_blocked` rewrite text becomes "Verified: deposits are insured up to $250,000." (the current wording does not match the sim's honest-message check, so it cancels step 2's calming).
 5. Stage box: `.env`, `OP_KEY`, `PUBLIC_URL`, `screen/dist` built.
@@ -75,9 +78,9 @@ Done when: the strip lights 1, 2, 3 within 5 s of a headline on the live server,
 4. 15:50: full rehearsal on real Archil on the stage box. Count calls.
 
 ### D. p1 Shreya: `sim/`
-1. Add a sim test that pins the measured table above (regression guard for the stage).
-2. Check the futures grid is unchanged: Recall + Brake 4/4, Lie 0/4.
-3. Check step 5 is safe: `brake` off after the line empties does not restart the run.
+1. Add a sim test that pins the measured table above (regression guard for the stage), including "an early `brake` means the bullet-time hold never starts".
+2. Check step 5 is safe: `brake` off after the line empties does not restart the run.
+3. Tell p3 what the screen should show for `defending` from 2.5 s (ladder on) against a long `tracing` (ladder off).
 4. If spare: stream E's sim input.
 
 ### E. Stretch, cut first: trigger deck (news cycle + disaster)
@@ -87,7 +90,7 @@ Stub only, no contract change. `/op` gets preset buttons that send the existing 
 Start only if A to D are green by 15:35. Still one headline per Reset.
 
 ## Cut order
-E first, then B4, then C3, then B3. Never cut: the ladder (A1), the pacing proof (A2), the phone fix (A3), the QR card (B1).
+E first, then B4, then C3, then B3. Never cut: the phone fix (A3) and the QR card (B1). The ladder (A1, A2, B2) ships only if a full auto-play run ends `saved` with it on by 15:40; otherwise the stage runs `LADDER=off` on bullet-time.
 
 ## What we can say on stage
 - "In our simulation" for every number. The thresholds and tranche size are ours, tuned today.
