@@ -25,6 +25,7 @@ test("the adapter has the server's four-function shape and keeps the world in pl
 
 test("a headline drains the vault, and tick returns the sim's events, including kinds outside the shared list", () => {
   const w = simAdapter.newWorld(42);
+  w.safety = false; // RUN off: with RUN on the sim holds the stampede in bullet-time instead of draining the vault
   const startCash = w.bank.cash;
   simAdapter.injectHeadline(w, HEADLINE, "@judge");
   const events = run(w, 70);
