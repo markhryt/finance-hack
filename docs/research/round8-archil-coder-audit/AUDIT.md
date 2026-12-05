@@ -1,6 +1,6 @@
 # Archil + Coder audit and reconciliation (p4, Dec 5, ~2:15 PM ET)
 
-13 read-only agents audited `main` as of 3bc4e89, then this file was re-checked against `main` at 126cb28 (after PRs #20-#22). Overlaps `docs/research/round7-findings/FINDINGS.md`; this file adds the docs-vs-measured table, the stage pre-mortem, and the Coder claims check. Nothing was run against a live Archil account. `screen/src` was not on any branch when audited, so HUD behaviour is unverified.
+13 read-only agents audited `main` as of 3bc4e89, then this file was re-checked against `main` after PRs #19-#22 (p2's engine and p1's sim are now merged). Overlaps `docs/research/round7-findings/FINDINGS.md`; this file adds the docs-vs-measured table, the stage pre-mortem, and the Coder claims check. Nothing was run against a live Archil account. `screen/src` was not on any branch when audited, so HUD behaviour is unverified.
 
 ## 1. Status of each finding on current `main`
 
@@ -12,11 +12,13 @@
 | `OP_KEY` empty means open `/op`; `__proto__` op message crashed the server; no `maxPayload`; duplicate depositors on reconnect | **Mitigated** (#20): warning when `OP_KEY` unset, `Object.hasOwn`, `maxPayload`, phone `token`, uncaughtException logger, same-origin check. `OP_KEY` is still optional: set it before the port goes Public |
 | `ARCHIL=off` not implemented | **Fixed** (#20): `ARCHIL_OFF` flag, boot log, `/health` shows engine mode |
 | Per-beat timeouts | **Partly fixed**: `soft()` timeouts on hooks and `init`; confirm `runFutures/showDiff/killSandbox/rewind` also time out once p2's engine is merged |
-| p2's real engine (`origin/p2-archil`) is unmerged; `main` still loads `fallbackEngine` | **Open.** `archil/` on `main` has only the spike |
-| `fallbackEngine` invents ms (`40 + (i*37)%60`), `recoveryMs: 120`, a literal diff, a hardcoded winner, and writes fake `lastFuturesMedianMs/P95` into `world.archil` | **Open.** Events now carry `mode: "fallback"`, but the telemetry fields do not. The screen must hide ms when `mode` is `fallback` |
+| p2's real engine unmerged; `main` loads `fallbackEngine` | **Fixed** (#19): `archil/index.ts` is loaded (`/health` reports `engine: live`). `fallbackEngine` is used only if that import fails, and `npm run preflight` FAILs in that case |
+| `fallbackEngine` invents ms, `recoveryMs: 120`, a literal diff, a hardcoded winner, and wrote fake `lastFuturesMedianMs/P95` into `world.archil` | **Fixed in the outstanding-fixes PR**: telemetry no longer written, every fallback event carries `simulated: true` as well as `mode: "fallback"`. The screen should still hide ms when either is set |
 | "Unlimited Archil", `sandbox.fork()`, CLI-only branch/checkpoint, "exact bytes", "instant" recovery, SIGKILL wording across ~12 docs | **Fixed by this PR** (see section 3) |
 | `README.md` had leftover TBD table rows after the real table | **Fixed by this PR** |
-| `docs/coder-setup.sh` / `CODER-HOWTO.md` bugs (section 4) | **Open**, not changed here (shared setup script, needs a test run) |
+| `docs/coder-setup.sh` / `CODER-HOWTO.md` bugs (section 5) | **Fixed in the outstanding-fixes PR** (script rewritten in POSIX sh, tested with `SKIP_CLAUDE=1`; HowTo has the run-the-server and Public-port steps) |
+| `OP_KEY` optional with a Public URL | **Fixed in the outstanding-fixes PR**: the server exits if `PUBLIC_URL` is a non-localhost URL and `OP_KEY` is empty (`ALLOW_OPEN_OP=1` overrides) |
+| `archil/spike.ts` weak spots (section 2), `archil/PLAN.md` and `status/p2.md` org ID, p2's `1,000 calls, 1 sandbox-hour` wording | **Open, p2's files**: left for p2 |
 | Archil org ID in `docs/P4-RECONCILIATION.md` | **Fixed by this PR**. Still in `archil/PLAN.md` and `status/p2.md` (p2's files) |
 | `runId` collisions across restarts | **Fixed** (#20): `${BOOT}-${seed}` |
 
@@ -39,7 +41,7 @@
 6. Non-live values are labelled FALLBACK; no on-screen ms may come from `fallbackEngine`.
 
 ## 4. Stage pre-mortem (top risks, cheapest mitigation)
-1. Engine not merged by the freeze: `main` would demo `fallbackEngine`. Merge `p2-archil` and run `npm run preflight` against it; `/health` must say live and show the disk id.
+1. Engine falls back silently if `archil/index.ts` fails to import (now merged). Run `npm run preflight` on the demo host; `/health` must say `engine: live` and `mode: live`.
 2. Plan limits: about 40 full runs on Free. Add a call counter on `/op`; reserve 100 calls for the stage; one recorded real run as backup, clearly labelled RECORDED.
 3. Persist-before-checkpoint race: await the state write immediately before each checkpoint and read the checkpoint back via `?versionId=` once.
 4. Kill beat: untested while `disk.exec` runs against a disk a sandbox has mounted. Mount with `conditional: true`, delete stale `*-worker-*` sandboxes on reset, start the replacement while the old one stops (untested), compute `decisionsLost` from the disk.
@@ -58,7 +60,7 @@ Evidence in the repo: the team built in per-person Coder workspaces on the event
 - Public URL: set the port Public in the Coder dashboard (workspace page, Open ports; Authenticated still needs a Coder login so judges' phones fail; if Public is greyed out the template caps sharing), HTTP, subdomain URL only (never `/proxy/` paths), test in incognito on cellular with a 5 minute soak and a screen-off reconnect.
 - Do not screenshot `env`: it prints `CODER_AGENT_TOKEN`.
 
-### `docs/coder-setup.sh` / `CODER-HOWTO.md` issues (open)
+### `docs/coder-setup.sh` / `CODER-HOWTO.md` issues (fixed in the outstanding-fixes PR; kept here as the record)
 Bash-only (`pipefail`) under `sh`; Node 22 check misfires because the workspace has nvm Node 26 and `/usr/local/bin` shadows an apt Node, so it reinstalls NodeSource Node on every run (repo needs only >=22.18); apt/sudo installs (node, gh, pnpm, tmux) vanish on restart (only `/home/coder` persists); `command -v gh` misses `~/.local/bin/gh` when PATH lacks it; pnpm is installed though the repo uses npm; HowTo says `v22.x`, `source ~/.bashrc`, port 3000 (server default is 8080); missing: GitHub SSH-key option and https to ssh remote switch, a detached start (`setsid nohup ... &`), the preview URL (`echo "$VSCODE_PROXY_URI" | sed 's/{{port}}/8080/'`), dashboard-only port sharing, `npm ci`, `chmod 600 .env`, and "no Docker daemon".
 
 ## 6. Archil judging fit (verified against public sources where noted)

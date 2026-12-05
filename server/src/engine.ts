@@ -32,19 +32,18 @@ export const fallbackEngine: Engine = {
       const move = MOVES[i % 5];
       const t = 40 + ((i * 37) % 60);
       ms.push(t);
-      emit("future_done", { index: i, move, world: Math.floor(i / 5), ms: t, survived: move === "Recall + Brake" || move === "Brake", mode: "fallback" });
+      emit("future_done", { index: i, move, world: Math.floor(i / 5), ms: t, survived: move === "Recall + Brake" || move === "Brake", mode: "fallback", simulated: true });
     }
     ms.sort((a, b) => a - b);
-    w.archil.lastFuturesMedianMs = ms[10];
-    w.archil.lastFuturesP95Ms = ms[18];
-    emit("futures_complete", { winner: "Recall + Brake", medianMs: ms[10], p95Ms: ms[18], mode: "fallback" });
+    // Deliberately NOT written to w.archil.lastFutures*: these ms are invented, so they must never reach the HUD badge.
+    emit("futures_complete", { winner: "Recall + Brake", medianMs: ms[10], p95Ms: ms[18], mode: "fallback", simulated: true });
   },
   async showDiff(_w, emit) {
     emit("archil_diff", { from: "pre-brake", to: "post-brake", files: [{ path: "world.json", changed: ["bank.brakeOn: false -> true"] }], mode: "fallback" });
   },
   async killSandbox(w, emit) {
     w.archil.sandboxesKilled++;
-    emit("archil_kill", { sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, recoveryMs: 120, mode: "fallback" });
+    emit("archil_kill", { sandboxesKilled: w.archil.sandboxesKilled, decisionsLost: w.archil.decisionsLost, recoveryMs: 120, mode: "fallback", simulated: true });
   },
   async rewind(w, emit) {
     w.phase = "rewinding";
