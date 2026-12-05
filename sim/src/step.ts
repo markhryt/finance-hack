@@ -451,18 +451,20 @@ export function step(prevState: WorldState, input: StepInput, seed = prevState.s
     if (processed >= payoutSlots) break;
 
     if (bank.cash >= dep.balance) {
-      bank.cash -= dep.balance;
-      next.withdrawalsTotal += dep.balance;
-      next.withdrawalsThisTick += dep.balance;
+      const amount = dep.balance;
+      bank.cash -= amount;
+      next.withdrawalsTotal += amount;
+      next.withdrawalsThisTick += amount;
       setStatus(dep, 'gone', next.tick);
       dep.committed = false;
       dep.fear = 0.25;
+      dep.balance = 0; // the money has left the bank
       processed++;
 
       events.push({
         tick: next.tick,
         kind: 'withdrawal',
-        data: { depositorId: dep.id, name: dep.name, amount: dep.balance, cashLeft: bank.cash },
+        data: { depositorId: dep.id, name: dep.name, amount, cashLeft: bank.cash },
       });
     } else {
       bank.failed = true;

@@ -4,6 +4,15 @@ No AI, no graphics, no npm packages. Needs **Node 22.18 or newer** (it runs `.ts
 `cd sim && npm test` runs the tests. `npm run sim` prints a demo run.
 
 ## Use it (server, P4)
+The server loads **`sim/index.ts`**, four functions that change the world in place:
+`newWorld(seed)`, `tick(world)`, `injectHeadline(world, text, poster)`, `applyDefense(world)`.
+`applyDefense` does nothing when `world.safety === false` (the RUN-off rewind replay). Extras: `join(world, who)`,
+`withdraw(world, id)`, and `drainEvents()`, which returns the sim's own events with exact withdrawal amounts
+(use these instead of working out amounts from balances). A paid depositor's `balance` drops to 0.
+Checked against the real server on `main`: it logs `sim: loaded sim/index.ts`, and a headline fills the line
+and fails the bank about 70 ticks later.
+
+Or call the pure `step` directly:
 ```ts
 import { newWorld, step } from '../sim/src/index.ts';
 let state = newWorld(seed, runId);                       // 40 depositors, $600k cash, no judges yet
@@ -32,8 +41,11 @@ node sim/src/run-future.ts --world world.json --index 7 --out result.json
 node sim/src/run-future.ts --world world.json --move recall_brake --scenario fed_slow --out result.json
 ```
 `--index N` (0 to 19): move = `BANK_MOVES[floor(N/4)]`, scenario = `WORLD_SCENARIOS[N % 4]`.
-The result has `index, move, scenario, survived, failedAtTick, finalCash, finalCashPct, withdrawalsTotal,
-fedBorrowed, panickedEndCount, settled, ms` (`ms` is the run's own time). The Archil sandbox image needs Node 22.18+.
+The result has `index, move, scenario, survived, failedAtTick, finalCash, cashLeft, ticks, curve, finalCashPct,
+withdrawalsTotal, fedBorrowed, panickedEndCount, settled, ms` (`ms` is the run's own time).
+`cashLeft` = `finalCash`; `ticks` = ticks simulated; `curve` = bank cash as % of start at every tick
+(length `ticks + 1`), for drawing each mini-bank. `step.ts`, `futures.ts` and friends use no Node APIs, so they
+can be bundled; only `run-future.ts` uses Node. The Archil sandbox image needs Node 22.18+.
 
 Fork from the **live** world (tick 15 to 40, when the panic is on screen). A world with no headline yet is
 a degenerate fork: a recall at tick 0 stops everyone reading.

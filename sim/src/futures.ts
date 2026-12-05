@@ -42,6 +42,9 @@ const RECALL_REACTION_TICKS = 2;
  * The one behaviour that belongs to a move itself: `recall_brake` means "brake now, recall now, and
  * keep recalling every new fake headline within 2 ticks". The other moves never recall anything.
  *
+ * `curve` is bank cash as a percent of starting cash at every tick, for drawing each mini-bank.
+ * This file and `step.ts` use no Node APIs, so they can be bundled into a sandbox script.
+ *
  * Every move is applied with instant actions (no time passes), so all moves start on the same tick.
  */
 export function runFast(
@@ -113,6 +116,9 @@ export function runFast(
       break;
   }
 
+  const startTick = state.tick;
+  const pct = (): number => Number(((state.bank.cash / state.bank.startCash) * 100).toFixed(1));
+  const curve: number[] = [pct()];
   let failedAtTick: number | null = state.bank.failed ? state.tick : null;
   let fedLoanUsed = false;
   let lastSeenRumorId = state.rumor?.id ?? null;
@@ -177,6 +183,7 @@ export function runFast(
     }
 
     state = step(state, { kind: 'tick' }, seed).state;
+    curve.push(pct());
   }
 
   if (state.bank.failed) {
@@ -196,6 +203,9 @@ export function runFast(
     survived: settled,
     failedAtTick,
     finalCash: state.bank.cash,
+    cashLeft: state.bank.cash,
+    ticks: state.tick - startTick,
+    curve,
     finalCashPct,
     withdrawalsTotal: state.withdrawalsTotal,
     fedBorrowed: state.bank.fedBorrowed,

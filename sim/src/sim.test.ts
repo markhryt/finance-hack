@@ -307,3 +307,101 @@ test('run-future CLI plays one future and writes result.json', () => {
   const bad = spawnSync(process.execPath, [cli, '--world', worldPath, '--index', '20']);
   assert.equal(bad.status, 2);
 });
+
+// ---- server adapter (sim/index.ts): the four in-place functions P4's server loads ----
+
+test('server adapter: loads the way the server loads it and mutates the world in place', async () => {
+  const adapter = await import('../index.ts');
+  for (const fn of ['newWorld', 'tick', 'injectHeadline', 'applyDefense']) {
+    assert.equal(typeof (adapter as Record<string, unknown>)[fn], 'function', fn);
+  }
+
+  const w = adapter.newWorld(42);
+  const same = w;
+  assert.equal(w.runId, 'run-42');
+  adapter.tick(w);
+  assert.equal(w, same, 'same object');
+  assert.equal(w.tick, 1);
+
+  adapter.injectHeadline(w, HEADLINE, '@judge');
+  assert.equal(w.phase, 'panic');
+  assert.equal(w.posts[0].poster, '@judge');
+  for (let i = 0; i < 25; i++) adapter.tick(w);
+  assert.ok(queued(w) >= 30);
+
+  adapter.applyDefense(w);
+  assert.equal(w.bank.brakeOn, true);
+  for (let i = 0; i < 150; i++) adapter.tick(w);
+  assert.equal(w.bank.failed, false);
+  assert.equal(w.phase, 'saved');
+});
+
+test('server adapter: with RUN off (rewind replay) the defense does nothing and the bank dies', async () => {
+  const adapter = await import('../index.ts');
+  const w = adapter.newWorld(42);
+  w.safety = false;
+  adapter.injectHeadline(w, HEADLINE, '@judge');
+  for (let i = 0; i < 25; i++) adapter.tick(w);
+  adapter.applyDefense(w);
+  assert.equal(w.bank.brakeOn, false);
+  for (let i = 0; i < 200 && !w.bank.failed; i++) adapter.tick(w);
+  assert.equal(w.bank.failed, true);
+  assert.equal(w.phase, 'dead');
+});
+
+test('server adapter: events carry exact withdrawal amounts, and a paid depositor shows balance 0', async () => {
+  const adapter = await import('../index.ts');
+  const w = adapter.newWorld(42);
+  adapter.drainEvents();
+  adapter.join(w, { id: 'ph-1', name: 'Phone 1', hasPass: true });
+  const balanceBefore = w.depositors.find((d) => d.id === 'ph-1')!.balance;
+  adapter.withdraw(w, 'ph-1');
+  for (let i = 0; i < 6; i++) adapter.tick(w);
+  const events = adapter.drainEvents();
+  const paid = events.find((e) => e.kind === 'withdrawal');
+  assert.equal(paid?.data.depositorId, 'ph-1');
+  assert.equal(paid?.data.amount, balanceBefore);
+  assert.equal(w.depositors.find((d) => d.id === 'ph-1')!.balance, 0);
+  assert.ok(events.some((e) => e.kind === 'join'));
+  assert.deepEqual(adapter.drainEvents(), [], 'drained');
+});
+
+test('server adapter: depositors the server pushes itself (no sim-only fields) still work', async () => {
+  const adapter = await import('../index.ts');
+  const w = adapter.newWorld(42);
+  w.depositors.push({
+    id: 'srv-1', name: 'Server made', balance: 10_000, fear: 0.05, status: 'calm',
+    hasPass: false, isJudge: true, friends: [], readPostIds: [],
+  } as WorldState['depositors'][number]);
+  adapter.injectHeadline(w, HEADLINE, '@judge');
+  for (let i = 0; i < 40; i++) adapter.tick(w);
+  assert.ok(w.depositors.find((d) => d.id === 'srv-1')!.readPostIds.length > 0);
+});
+
+// ---- runFast result shape P2 asked for ----
+
+test('runFast returns { survived, cashLeft, ticks, curve } for the Archil futures', () => {
+  const w = liveWorld();
+  const win = runFast(w, 'recall_brake', 'rumor_worse');
+  const lose = runFast(w, 'do_nothing', 'fed_slow'); // no Fed loan, so cash only falls
+
+  assert.equal(win.cashLeft, win.finalCash);
+  assert.equal(win.ticks, 220, 'a survivor runs the full horizon');
+  assert.equal(win.curve.length, win.ticks + 1);
+  assert.ok(win.curve.every((v) => v >= 0 && v <= 100));
+  assert.equal(win.curve[0], Number(((w.bank.cash / w.bank.startCash) * 100).toFixed(1)));
+  assert.ok(win.curve.at(-1)! > 40);
+
+  assert.equal(lose.survived, false);
+  assert.equal(lose.ticks, lose.failedAtTick! - w.tick, 'a dead future stops at the failure tick');
+  assert.equal(lose.curve.length, lose.ticks + 1);
+  assert.ok(lose.curve.at(-1)! < 5);
+  assert.ok(lose.curve.every((v, i) => i === 0 || v <= lose.curve[i - 1]), 'cash only falls with no defense');
+});
+
+test('the files bundled into the Archil sandbox use no Node APIs', () => {
+  for (const file of ['step.ts', 'futures.ts', 'prng.ts', 'world.ts', 'types.ts', 'index.ts']) {
+    const source = readFileSync(new URL(`./${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(source, /from 'node:|require\(|process\./, file);
+  }
+});

@@ -181,6 +181,12 @@ export interface FastRunResult {
   finalCash: number;
   finalCashPct: number;
   withdrawalsTotal: number;
+  /** Same as `finalCash`: cash left in the bank at the end of the run. */
+  cashLeft: number;
+  /** Ticks this future simulated (it stops early if the bank fails). */
+  ticks: number;
+  /** Bank cash as a percent of starting cash, one point per tick from tick 0 (length ticks + 1). Draws the mini-bank. */
+  curve: number[];
   /** Fed loan this run took (0 in the fed_slow world, where no loan is offered). */
   fedBorrowed: number;
   /** Agents still queued or at fear >= 0.7 when the run ended. */
