@@ -67,7 +67,7 @@ test("step 3 borrows at most $150k, never takes cash above starting cash, and ne
   const steps = ladderOf(states.at(-1)!)!.steps;
   assert.equal(steps.filter((s) => s.id === "liquidity").length, 1); // later tranches update the one step
   assert.equal(steps.find((s) => s.id === "liquidity")!.cashAdded, ladderOf(states.at(-1)!)!.borrowed);
-  assert.equal(screen.events("ladder").length, 3);
+  assert.equal(screen.events("ladder").filter((e) => (e.data.level as number) <= 3).length, 3); // step 5 (release) may follow once the line is empty
 });
 
 test("a PLAUSIBLE verdict stops the ladder at step 2; UNVERIFIED goes on to step 3", async (t) => {
