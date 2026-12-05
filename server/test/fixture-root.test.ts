@@ -62,7 +62,10 @@ test("the fixture root moves only sim and engine loading: phone pages still come
 });
 
 test("the harness refuses to start without a fixture root", async () => {
-  await assert.rejects(() => startServer({ fixtureRoot: "" }), /fixtureRoot/);
+  let started: Awaited<ReturnType<typeof startServer>> | undefined;
+  try {
+    await assert.rejects(async () => { started = await startServer({ fixtureRoot: "" }); }, /fixtureRoot/);
+  } finally { await started?.stop(); }
 });
 
 test("the real archil/index.ts is never loaded by the harness", async (t) => {
