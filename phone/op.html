@@ -1,8 +1,27 @@
 <!doctype html>
 <html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="referrer" content="no-referrer"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RUN · Operator</title><link rel="stylesheet" href="/phone/style.css">
-<style>body{max-width:760px}button{padding:18px 10px}.n{opacity:.6;font-weight:500;margin-right:6px}</style></head>
+<style>
+body{max-width:760px}
+button{padding:14px 10px}
+.n{opacity:.6;font-weight:500;margin-right:6px}
+.beat{display:flex;flex-direction:column;align-items:center;gap:2px;min-height:64px;justify-content:center}
+.beat .sub{font:600 11px/1.2 ui-monospace,Menlo,monospace;letter-spacing:.02em;opacity:.85;min-height:13px;text-align:center}
+.beat.blocked{opacity:.4;cursor:not-allowed;filter:grayscale(.6)}
+.beat.running{opacity:.65;cursor:wait}
+.beat.done{box-shadow:inset 0 0 0 2px var(--green)}
+.beat.failed{box-shadow:inset 0 0 0 2px #fff,0 0 0 2px var(--red)}
+.badge{display:inline-block;padding:3px 10px;border-radius:999px;font:700 12px inherit;letter-spacing:.1em;background:#16213a;border:1px solid var(--line)}
+.badge.live{background:var(--green);color:#04101c;border-color:var(--green)}
+.badge.sim{background:#3a1420;color:#ff8da1;border-color:var(--red)}
+.sim-text{color:#ff8da1}
+.pill{padding:2px 8px;border-radius:999px;font:700 11px inherit;letter-spacing:.08em;border:1px solid var(--line)}
+#log{max-height:55vh;min-height:180px;word-break:break-all}
+.opt{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);margin-top:10px}
+.opt input{width:auto}
+#conn{font-size:12px;color:var(--dim)}
+</style></head>
 <body>
 <h1><span id="dot" class="dot"></span>RUN · DEMO DIRECTOR</h1>
 <h2>Operator</h2>
@@ -10,64 +29,297 @@
 <div class="card">
   <div class="row"><div><label>Phase</label><div class="big" id="phase">–</div></div>
   <div><label>Bank cash</label><div class="big" id="cash">–</div></div>
-  <div><label>Players</label><div class="big" id="players">0</div></div></div>
+  <div><label>Players</label><div class="big" id="players">0</div></div>
+  <div><label>Clients (all roles)</label><div class="big" id="clients">–</div></div></div>
+  <div style="margin-top:10px"><span class="badge" id="engine">ENGINE: –</span> <span id="conn"></span></div>
   <div class="dim" id="archil" style="margin-top:8px"></div>
+  <div class="dim" id="counters" style="margin-top:4px"></div>
 </div>
 
 <div class="card">
   <label for="hl">Headline (blank = backup)</label>
   <textarea id="hl" placeholder="Leave empty to use the backup fake headline"></textarea>
   <div style="height:10px"></div>
-  <div class="grid">
-    <button data-m='{"t":"shock"}' class="red" id="shock">0 · FAKE HEADLINE</button>
-    <button data-m='{"t":"reset"}' class="ghost">RESET</button>
-  </div>
+  <div class="grid" id="beats"></div>
+  <label class="opt"><input type="checkbox" id="override"> Override prerequisites (greyed buttons stay clickable)</label>
 </div>
 
 <div class="card">
   <div class="grid">
-    <button data-m='{"t":"run_futures"}'><span class="n">1</span>RUN 20 FUTURES</button>
-    <button data-m='{"t":"trigger_blocked"}' class="amber"><span class="n">2</span>TRIGGER BLOCKED LIE</button>
-    <button data-m='{"t":"apply_defense"}' class="green"><span class="n">3</span>RECALL + BRAKE</button>
-    <button data-m='{"t":"show_diff"}'><span class="n">4</span>SHOW ARCHIL DIFF</button>
-    <button data-m='{"t":"kill_sandbox"}' class="red"><span class="n">5</span>KILL RUN SANDBOX</button>
-    <button data-m='{"t":"rewind","safetyOn":false}' class="red"><span class="n">6</span>ARCHIL REWIND (RUN OFF)</button>
+    <button id="auto" class="ghost">AUTO-PLAY: OFF</button>
+    <button id="customers" class="ghost beat"><span>Add test Customers</span><span class="sub" id="customers-sub"></span></button>
   </div>
+  <div class="dim" id="autonote" style="margin-top:8px">Auto-play runs the beats in order with pauses. Hotkeys: 1–7 fire the beats in order, A toggles auto-play, Esc stops it.</div>
 </div>
 
-<div class="card">
-  <div class="row"><button id="auto" class="ghost">AUTO-PLAY: OFF</button></div>
-  <div class="dim" style="margin-top:8px">Auto-play runs beats 0→6 with pauses. Press again to stop.</div>
-</div>
-
-<div class="card"><label>Events</label><div class="log" id="log"></div></div>
+<div class="card"><label>Events (<span id="logcount">0</span>)</label><div class="log" id="log"></div></div>
 
 <script type="module">
-import { connect } from "/phone/ws.js";
 const $ = (id) => document.getElementById(id);
-const key = new URLSearchParams(location.search).get("key");
-const link = connect("op", {
-  extra: key ? "&key=" + encodeURIComponent(key) : "",
-  onStatus(ok) { $("dot").classList.toggle("on", ok); },
-  onState(w) {
-    $("phase").textContent = w.phase.toUpperCase();
-    $("cash").textContent = "$" + Math.round(w.bank.cash).toLocaleString();
-    $("players").textContent = w.depositors.filter((d) => d.isJudge).length;
-    $("archil").style.color = w.archil.mode === "live" ? "" : "#ff5b5b";
-    $("archil").textContent = `Archil ${w.archil.mode === "live" ? "LIVE" : "FALLBACK (numbers are NOT measured)"} · disk ${w.archil.diskId} · ${w.archil.branch} · ${w.archil.lastCheckpoint} · killed ${w.archil.sandboxesKilled} · lost ${w.archil.decisionsLost}`;
-  },
-  onEvent(e) {
-    const l = $("log"); l.textContent = `[${e.tick}] ${e.kind} ${JSON.stringify(e.data).slice(0, 110)}\n` + l.textContent.slice(0, 4000);
-  },
-});
-const fire = (m) => { if (m.t === "shock") { const t = $("hl").value.trim(); if (t) m = { ...m, text: t }; } link.send(m); };
-document.querySelectorAll("button[data-m]").forEach((b) => (b.onclick = () => { const m = JSON.parse(b.dataset.m); if (m.t === "reset" && !confirm("Reset the world?")) return; fire(m); navigator.vibrate?.(30); }));
 
-// Auto-play: each step waits `after` ms before the next.
+// ---- operator key: read once, keep for the session, drop it from the address bar ----
+const KEY_STORE = "run_op_key";
+let key = null;
+try {
+  const u = new URL(location.href);
+  const fromUrl = u.searchParams.get("key");
+  if (fromUrl) {
+    sessionStorage.setItem(KEY_STORE, fromUrl);
+    u.searchParams.delete("key");
+    history.replaceState(null, "", u.pathname + u.search + u.hash);
+  }
+  key = sessionStorage.getItem(KEY_STORE);
+} catch { /* storage blocked: fall back to whatever is in the URL */ key = new URLSearchParams(location.search).get("key"); }
+
+// ---- beats, in stage order ----
+const BEATS = [
+  { t: "shock", label: "Backup Fake Headline", cls: "red", hot: "1" },
+  { t: "run_futures", label: "Run 20 Futures", cls: "", hot: "2" },
+  { t: "trigger_blocked", label: "Trigger Blocked Lie", cls: "amber", hot: "3" },
+  { t: "apply_defense", label: "Apply Recall + Brake", cls: "green", hot: "4" },
+  { t: "show_diff", label: "Show Archil Diff", cls: "", hot: "5" },
+  { t: "kill_sandbox", label: "Kill RUN Sandbox", cls: "red", hot: "6" },
+  { t: "rewind", label: "Archil Rewind (RUN off)", cls: "red", hot: "7", extra: { safetyOn: false } },
+  { t: "reset", label: "Reset", cls: "ghost", hot: null },
+];
 const SCRIPT = [[{ t: "shock" }, 6000], [{ t: "run_futures" }, 3500], [{ t: "trigger_blocked" }, 3000], [{ t: "apply_defense" }, 4000], [{ t: "show_diff" }, 4000], [{ t: "kill_sandbox" }, 4000], [{ t: "rewind", safetyOn: false }, 0]];
-let timer = null, step = 0;
-function stop() { clearTimeout(timer); timer = null; $("auto").textContent = "AUTO-PLAY: OFF"; }
-function run() { if (step >= SCRIPT.length) return stop(); const [m, after] = SCRIPT[step++]; fire(m); timer = setTimeout(run, after); }
-$("auto").onclick = () => { if (timer) return stop(); step = 0; link.send({ t: "reset" }); $("auto").textContent = "AUTO-PLAY: ON"; timer = setTimeout(run, 800); };
+
+// ---- state ----
+let world = null;
+const prog = { futures: false, defense: false }; // progress inferred from events and phase
+const st = {};   // per beat: { status: "sent"|"running"|"done"|"failed", ms, error, at }
+let ackSeen = false; // true once the server has ever sent a `beat` ack
+let autoOn = false, autoMode = "";  // autoMode: "server" | "client script"
+const SENT_MS = 2000, RUNNING_MAX_MS = 60000;
+
+// ---- connection (own socket: ws.js does not surface `beat` acks) ----
+let ws = null;
+function open() {
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  ws = new WebSocket(`${proto}://${location.host}/ws?role=op${key ? "&key=" + encodeURIComponent(key) : ""}`);
+  ws.onopen = () => { $("dot").classList.add("on"); $("conn").textContent = ""; };
+  ws.onclose = () => { $("dot").classList.remove("on"); $("conn").textContent = "disconnected, retrying (wrong key?)"; setTimeout(open, 800); };
+  ws.onmessage = (e) => {
+    let m; try { m = JSON.parse(e.data); } catch { return; }
+    if (m.t === "state") onState(m.world);
+    else if (m.t === "event") onEvent(m.event);
+    else if (m.t === "beat") onBeat(m);
+    else if (m.t === "notice") addLog(`[notice] ${m.text}`);
+  };
+}
+const send = (m) => { if (ws?.readyState !== 1) return false; ws.send(JSON.stringify(m)); return true; };
+
+// ---- event log: every event, full text, bounded ring buffer ----
+const LOG_MAX = 1000;
+const lines = [];
+let logQueued = false;
+function addLog(s) {
+  lines.push(s); if (lines.length > LOG_MAX) lines.shift();
+  if (!logQueued) { logQueued = true; requestAnimationFrame(() => { logQueued = false; $("log").textContent = lines.slice().reverse().join("\n"); $("logcount").textContent = lines.length + (lines.length >= LOG_MAX ? "+" : ""); }); }
+}
+
+function resetProgress() { prog.futures = false; prog.defense = false; }
+function onEvent(e) {
+  let data; try { data = JSON.stringify(e.data); } catch { data = String(e.data); }
+  addLog(`[${e.tick}] ${e.kind} ${data}`);
+  if (e.kind === "futures_complete") prog.futures = true;
+  else if (e.kind === "recall" || e.kind === "brake") prog.defense = true;
+  else if (e.kind === "rewind") resetProgress();
+  render();
+}
+
+// ---- world ----
+const fmtMs = (ms) => (ms < 1000 ? Math.round(ms) + " ms" : (ms / 1000).toFixed(1) + " s");
+function onState(w) {
+  world = w;
+  if (w.phase === "idle") { resetProgress(); for (const k of Object.keys(st)) if (k !== "reset") delete st[k]; }
+  if (w.phase === "saved" || w.phase === "defending") prog.defense = true;
+  if (w.phase === "saved") prog.futures = prog.futures || w.archil.lastFuturesMedianMs != null;
+  if (w.archil.lastFuturesMedianMs != null) prog.futures = true;
+  $("phase").textContent = w.phase.toUpperCase();
+  $("cash").textContent = "$" + Math.round(w.bank.cash).toLocaleString();
+  $("players").textContent = w.depositors.filter((d) => d.isJudge).length;
+  const a = w.archil, live = a.mode === "live";
+  const eng = $("engine");
+  eng.textContent = live ? "ENGINE: LIVE" : "ENGINE: FALLBACK";
+  eng.className = "badge " + (live ? "live" : "sim");
+  $("archil").textContent = `disk ${a.diskId} · branch ${a.branch} · checkpoint ${a.lastCheckpoint}`;
+  const c = $("counters");
+  const parts = [`sandboxes killed ${a.sandboxesKilled}`, `decisions lost ${a.decisionsLost}`];
+  if (a.lastFuturesMedianMs != null) parts.push(`futures median ${fmtMs(a.lastFuturesMedianMs)}`);
+  if (a.lastFuturesP95Ms != null) parts.push(`p95 ${fmtMs(a.lastFuturesP95Ms)}`);
+  c.textContent = (live ? "Archil counters: " : "SIMULATED, not measured: ") + parts.join(" · ");
+  c.className = "dim" + (live ? "" : " sim-text");
+  render();
+}
+
+// ---- prerequisites: null = ok, string = reason ----
+function why(t) {
+  if (!world) return "waiting for server";
+  const p = world.phase, headline = p !== "idle";
+  switch (t) {
+    case "shock": return p === "dead" ? "bank failed: Rewind or Reset" : null;
+    case "run_futures": case "trigger_blocked": return headline ? null : "needs a headline first";
+    case "apply_defense": return !headline ? "needs a headline first" : !world.safety ? "RUN is off (after rewind)" : null;
+    case "show_diff": return !headline ? "needs a headline first" : !prog.defense ? "apply Recall + Brake first" : null;
+    case "kill_sandbox": return !headline ? "needs a headline first" : st.run_futures?.status === "running" ? "futures still running" : !prog.futures ? "run the futures first" : null;
+    case "rewind": return headline ? null : "needs a headline first";
+    default: return null;
+  }
+}
+const isRunning = (t) => st[t]?.status === "running";
+function blockedReason(t) { return $("override").checked ? null : why(t); }
+
+// ---- acks ----
+function onBeat(m) {
+  ackSeen = true;
+  const name = m.name;
+  const detail = [m.ms != null ? fmtMs(m.ms) : "", m.error ?? ""].filter(Boolean).join(" ");
+  addLog(`› ${name} ${m.status}${detail ? " " + detail : ""}`);
+  if (name === "autoplay") {
+    if (m.status === "running") { autoOn = true; autoMode = "server"; }
+    else { autoOn = false; autoMode = ""; }
+  } else if (name === "reset" && m.status === "done") {
+    for (const k of Object.keys(st)) if (k !== "reset") delete st[k];
+    resetProgress();
+  }
+  if (m.status === "done" && name === "run_futures") prog.futures = true;
+  if (m.status === "done" && name === "apply_defense") prog.defense = true;
+  st[name] = { status: m.status, ms: m.ms, error: m.error, at: Date.now() };
+  render();
+}
+
+// ---- rendering ----
+const btnEls = {};
+const host = $("beats");
+for (const b of BEATS) {
+  const el = document.createElement("button");
+  el.className = "beat " + b.cls; el.dataset.t = b.t;
+  const top = document.createElement("span");
+  if (b.hot) { const n = document.createElement("span"); n.className = "n"; n.textContent = b.hot; top.append(n); }
+  top.append(b.label);
+  const sub = document.createElement("span"); sub.className = "sub";
+  el.append(top, sub);
+  el.onclick = () => fireBeat(b.t);
+  host.append(el); btnEls[b.t] = { el, sub };
+}
+
+function describe(s) {
+  if (!s) return "";
+  if (s.status === "sent") return "sent";
+  if (s.status === "running") return "running…";
+  if (s.status === "done") return "done" + (s.ms != null ? " · " + fmtMs(s.ms) : "");
+  return "FAILED" + (s.error ? ": " + s.error : "");
+}
+function paint(el, sub, t, reason) {
+  const s = st[t];
+  const running = s?.status === "running";
+  el.classList.toggle("running", running);
+  el.classList.toggle("done", s?.status === "done");
+  el.classList.toggle("failed", s?.status === "failed");
+  el.classList.toggle("blocked", !!reason && !running);
+  el.disabled = running;
+  el.setAttribute("aria-disabled", String(running || !!reason));
+  el.title = reason ? "Unavailable: " + reason : s?.error || "";
+  sub.textContent = running ? describe(s) : reason ? "⛔ " + reason : describe(s);
+}
+function render() {
+  for (const b of BEATS) {
+    const reason = b.t === "reset" ? null : blockedReason(b.t);
+    paint(btnEls[b.t].el, btnEls[b.t].sub, b.t, reason);
+  }
+  paint($("customers"), $("customers-sub"), "add_test_customers", null);
+  $("auto").textContent = "AUTO-PLAY: " + (autoOn ? "ON" + (autoMode ? " (" + autoMode + ")" : "") : "OFF");
+  $("auto").classList.toggle("green", autoOn); $("auto").classList.toggle("ghost", !autoOn);
+  $("autonote").textContent = autoMode === "client script"
+    ? "Server did not acknowledge auto-play: running the CLIENT-SIDE fallback script from this page (keep it open). Press again or Esc to stop."
+    : "Auto-play runs the beats in order with pauses. Hotkeys: 1–7 fire the beats in order, A toggles auto-play, Esc stops it.";
+}
+
+// ---- firing ----
+const sentTimers = {};
+function mark(t) {
+  st[t] = { status: "sent", at: Date.now() };
+  clearTimeout(sentTimers[t]);
+  // No ack in time: stay fire-and-forget, never leave the button stuck.
+  sentTimers[t] = setTimeout(() => { if (st[t]?.status === "sent") { delete st[t]; render(); } }, SENT_MS);
+}
+setInterval(() => { // watchdog: a lost "done" must not leave a button disabled
+  let ch = false;
+  for (const [t, s] of Object.entries(st)) if (s.status === "running" && Date.now() - s.at > RUNNING_MAX_MS) { delete st[t]; ch = true; }
+  if (ch) render();
+}, 2000);
+
+function message(t) {
+  const b = BEATS.find((x) => x.t === t);
+  let m = { t, ...(b?.extra ?? {}) };
+  if (t === "shock") { const text = $("hl").value.trim(); if (text) m.text = text; }
+  return m;
+}
+function fireBeat(t, { bypass = false } = {}) {
+  if (isRunning(t)) return false;
+  if (!bypass && blockedReason(t)) return false;
+  if (t === "reset") {
+    if (!confirm("Reset the world?")) return false;
+    if (autoOn) stopAuto();
+  }
+  if (!send(message(t))) { st[t] = { status: "failed", error: "not connected", at: Date.now() }; render(); return false; }
+  mark(t); render(); navigator.vibrate?.(30);
+  return true;
+}
+$("customers").onclick = () => { if (isRunning("add_test_customers")) return; if (send({ t: "add_test_customers", n: 5 })) { mark("add_test_customers"); render(); } };
+
+// ---- auto-play: server-driven; client script only until the server acks ----
+let timer = null, probe = null, step = 0;
+function clientStop() { clearTimeout(timer); timer = null; clearTimeout(probe); probe = null; }
+function clientRun() {
+  if (step >= SCRIPT.length) { clientStop(); autoOn = false; autoMode = ""; render(); return; }
+  const [m, after] = SCRIPT[step++];
+  if (m.t === "shock") { const text = $("hl").value.trim(); if (text) m.text = text; }
+  send(m); mark(m.t);
+  timer = setTimeout(clientRun, after); render();
+}
+function startAuto() {
+  autoOn = true; autoMode = ackSeen ? "server" : "waiting for server"; render();
+  send({ t: "autoplay", on: true });
+  if (ackSeen) return;
+  // Give the server a moment to acknowledge; otherwise drive the beats from this page.
+  probe = setTimeout(() => {
+    probe = null;
+    if (!autoOn || autoMode === "server") return;
+    autoMode = "client script"; step = 0;
+    send({ t: "reset" });
+    timer = setTimeout(clientRun, 800); render();
+  }, 1200);
+}
+function stopAuto() {
+  clientStop(); autoOn = false; autoMode = "";
+  send({ t: "autoplay", on: false });
+  render();
+}
+const toggleAuto = () => (autoOn ? stopAuto() : startAuto());
+$("auto").onclick = toggleAuto;
+
+// ---- hotkeys ----
+addEventListener("keydown", (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.repeat) return;
+  if (e.key === "Escape") { if (autoOn || timer || probe) stopAuto(); document.activeElement?.blur?.(); return; }
+  const tag = document.activeElement?.tagName;
+  if (tag === "TEXTAREA" || (tag === "INPUT" && document.activeElement.type !== "checkbox")) return;
+  if (e.key === "a" || e.key === "A") { e.preventDefault(); toggleAuto(); return; }
+  const b = BEATS.find((x) => x.hot === e.key);
+  if (b) { e.preventDefault(); fireBeat(b.t); }
+});
+$("override").onchange = render;
+
+// ---- connected clients, from /health ----
+async function pollHealth() {
+  try { const h = await (await fetch("/health", { cache: "no-store" })).json(); $("clients").textContent = h.clients; }
+  catch { $("clients").textContent = "–"; }
+}
+pollHealth(); setInterval(pollHealth, 5000);
+
+render();
+open();
 </script>
 </body></html>
