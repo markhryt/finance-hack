@@ -30,7 +30,6 @@ export const state = {
   preHeadline: null as World | null, // first headline of the current incident; cleared by reset
   lastHeadline: { text: BACKUP_HEADLINE, poster: "@newsflash_24" },
 };
-await soft("engine.init", engine.init?.(state.world), INIT_TIMEOUT_MS);
 
 export const clients = new Set<Client>();
 
@@ -54,3 +53,6 @@ export const emit = (kind: Event["kind"], data: Record<string, unknown> = {}) =>
   const s = JSON.stringify({ t: "event", event: { tick: state.world.tick, kind, data } } satisfies ServerMsg);
   for (const c of clients) if (c.role !== "phone") send(c, s);
 };
+
+// Last, because the engine gets `emit` (the RUN brain sends spike/trace/trust through it).
+await soft("engine.init", engine.init?.(state.world, emit), INIT_TIMEOUT_MS);
