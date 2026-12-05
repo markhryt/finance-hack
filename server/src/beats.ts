@@ -4,7 +4,7 @@ import { BACKUP_HEADLINE, FALSE_CLAIM, INIT_TIMEOUT_MS, MAX_HEADLINE_CHARS, MAX_
 import { engine, sim } from "./load.ts";
 import { clean, clampWords, clearBeatQueue, guarded, logErr, safe, soft } from "./util.ts";
 import { clients, emit, freshWorld, send, state, type Client } from "./state.ts";
-import { blockedPayload, fireHeadline, postPayload, recallPayload, spikePayload, withdrawalPayload } from "./derive.ts";
+import { blockedPayload, fireHeadline, postPayload, recallPayload, spikePayload } from "./derive.ts";
 import { addTestCustomers, headlineAllowed, noteHeadline, onWorldReplaced } from "./players.ts";
 import { handleAutoplay } from "./autoplay.ts";
 import { moderate } from "./moderation.ts";
@@ -165,12 +165,11 @@ export function phoneHeadline(c: Client, rawText: unknown) {
   shock(text, c.name ?? "anonymous").catch((e) => { if (!(e instanceof Refused)) logErr("phone headline")(e); });
 }
 
+// A phone pressed WITHDRAW. The Customer's Depositor joins the back of the line through the sim's own withdraw input and is paid
+// first come, first served, Brake or no Brake: the sim sets the pace and tick.ts emits the withdrawal when it pays. Nothing is paid here.
 export function phoneWithdraw(c: Client) {
   const { world } = state;
   const d = world.depositors.find((x) => x.id === c.depId);
-  if (!d || d.status === "gone" || world.bank.brakeOn || world.bank.failed || world.bank.cash <= 0) return;
-  const take = Math.min(d.balance, world.bank.cash);
-  if (take <= 0) return;
-  world.bank.cash -= take; d.balance -= take; d.status = "gone";
-  emit("withdrawal", withdrawalPayload(d, take));
+  if (!d || d.status === "gone" || world.bank.failed || d.balance <= 0 || world.bank.cash <= 0) return;
+  sim.withdraw?.(world, d.id);
 }
