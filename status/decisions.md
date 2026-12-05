@@ -11,4 +11,6 @@
 
 - ADD-ON: source trust score. Don't trust credibility cues (they're what fake news copies). Check 4 things: (1) did the named source really publish it (You.com on their site), (2) the poster's track record (Cognee remembers it across runs), (3) the spread pattern (one account plus many new copycat accounts = red flag), (4) whether the poster profits (shorted the bank). Show a trust-score card. About 30-45 min, Person 2 + Cognee.
 
+- STRETCH: "RUN gets stronger every attack" self-improving loop (attacker headlines vs a locked grader; only agent/rules.json is editable). Only if the core is done by 2:45. See docs/BUILD-PLAN.md, STRETCH.
+
 ## Decided

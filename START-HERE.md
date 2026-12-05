@@ -39,6 +39,8 @@ Everything in one page. Details: `docs/BUILD-PLAN.md` (who builds what), `docs/S
 7. **Never lies:** an honesty check blocks false messages like "all deposits guaranteed".
 8. **Catches the crook (stretch):** drafts a fraud report on whoever bet against the bank. A human approves it in the Oasis war room.
 
+9. **Gets stronger every attack (stretch):** an attacker AI throws fake headlines, and RUN tunes its own rules, keeping a change only if more banks survive (a locked grader, Karpathy's autoresearch pattern). On screen: "6/20 caught -> 18/20". Details: docs/BUILD-PLAN.md, STRETCH.
+
 **Honest framing on stage:** the bank and market are simulated. The fake-news check runs on the real web.
 
 ## 4. The demo (3 min)

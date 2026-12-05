@@ -121,6 +121,19 @@ The glue. And the submission is yours.
 
 ---
 
+## STRETCH (only if everything above works by 2:45): "RUN gets stronger every attack"
+The pattern is Karpathy's autoresearch loop: edit one file, a locked grader gives one score, keep the change only if the score goes up, undo it if not.
+- **Attacker AI:** writes 20 fake headlines per round, trying to beat RUN's trust score (e.g. it drops "BREAKING", fakes a source).
+- **Locked grader** (`agent/eval.ts`, read-only): runs the 20 attacks through `runFast` and scores how many banks survive. The loop may NOT edit it.
+- **The only editable file:** `agent/rules.json` (trust-score weights + brake thresholds).
+- **The loop:** one small change per round; keep it if the survivals go up by at least 1; revert it if not; stop after 10 rounds or 4 misses in a row.
+- **Hidden check:** 10 extra fake headlines the loop never sees, run at the end, so it can't just memorize.
+- **On screen:** "Round 1: 6/20 attacks caught -> Round 10: 18/20", plus the hidden-check result.
+- **Owner:** P2 + P1 (who has free time). Cut it first if late.
+- **Why it's worth it:** tokens& rewarded a self-improving agent before, and it matches our winning pattern (test before trusting).
+
+---
+
 ## The demo (3 min)
 1. "Tomorrow night, markets go 23/5. Fed Governor Barr warned AI agents could run a bank in minutes. Research shows one 30-word fake headline makes every AI agent sell at once." (20 s)
 2. A judge scans the QR code and writes a fake headline. Everyone watches the bank panic: people go red, the line forms, cash flies out. (30 s)
