@@ -29,4 +29,4 @@ It kept Recall + Brake as the only 4/4 move and RUN still saved the bank with 28
 ## After the hackathon
 `REPORT.md` section 6 is the blueprint for a realistic version: per-agent thresholds, 2-3 early runners, 40% direct exposure with a skewed delay, no self-rising fear, a visible-queue curve, a decide-to-walk delay, and a higher threshold for Pass holders. Section 5 lists the experiments to run. Every weight must be re-tuned against the futures grid and the defense.
 
-A second research run, on how one person's mind goes from hearing to acting, is still in progress and will be added here.
+The second research run, on how one person goes from hearing to acting, is in `docs/research/round11-depositor-psychology/` (start with `USE-TODAY.md`).
