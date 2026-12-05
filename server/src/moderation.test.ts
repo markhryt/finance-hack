@@ -20,7 +20,27 @@ test("Scunthorpe-style words pass", () => {
 });
 
 test("blocklisted words are rejected, with suffixes and case", () => {
-  for (const t of ["what the FUCK", "this is shit", "shitty market", "you bitch", "Asshole CEO", "stop being a dick", "assholes"]) rejected(t);
+  for (const t of ["what the FUCK", "this is shit", "shitty market", "you bitch", "Asshole CEO", "assholes", "retarded", "you fag", "rape"]) rejected(t);
+  for (const t of ["stop being a dick", "cock", "Kike"]) rejected(t, "headline");
+  rejected("kys");
+});
+
+test("real names and titles pass (Dick is a name, not a slur)", () => {
+  for (const t of ["Dick", "Dick Cheney", "Cassandra", "Nguyen", "Mia Lopez", "Dickens", "Moby Dick", "Cocker", "Kyss", "Kike Hernandez", "Dickinson", "Cockburn"]) {
+    assert.equal(moderate(t, "name").ok, true, `name: ${t}`);
+  }
+  for (const t of ["Dickens novel sells out", "Cocker spaniel wins", "Kyss and tell", "Grape prices fall"]) {
+    assert.equal(moderate(t, "headline").ok, true, `headline: ${t}`);
+  }
+  // Still blocked in names when abusive, not merely a name.
+  rejected("dickhead", "name");
+});
+
+test("compounds of blocked words are rejected", () => {
+  for (const t of ["shithead", "bullshit", "dumbass", "jackass", "cumshot", "Horseshit", "dipshit", "smartass", "cocksucker", "dickhead", "bull shit", "Bullshiiit", "jack.ass", "mother fucker"]) {
+    rejected(t, "headline");
+    rejected(t, "name");
+  }
 });
 
 test("obfuscation is rejected", () => {
@@ -51,6 +71,9 @@ test("empty / invisible-only input is rejected", () => {
   rejected("");
   rejected("   \u200b\u200b ");
   rejected(undefined as unknown as string);
+  for (const v of [{}, 5, null, ["a"], { toString: () => { throw new Error("x"); } }]) {
+    assert.deepEqual(moderate(v as unknown as string, "name"), { ok: false, reason: "not text" });
+  }
 });
 
 test("returned text has invisible characters removed", () => {
