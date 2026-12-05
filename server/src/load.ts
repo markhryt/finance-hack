@@ -111,24 +111,27 @@ export function wrapEngine(e: Engine, beatMs = BEAT_TIMEOUT_MS): Engine {
   return out as unknown as Engine;
 }
 
+/** Adapts the sim when it is the real one (it has applyInPlace and drainEvents) and `adapt` is true. Fixtures and stand-ins are never adapted. */
+export async function adaptIfReal(found: Sim, adapt: boolean): Promise<{ sim: Sim; kind: "real-adapter" | "real"; reason?: string }> {
+  const raw = found as unknown as Record<string, unknown>;
+  if (!adapt || typeof raw.applyInPlace !== "function" || typeof raw.drainEvents !== "function") return { sim: found, kind: "real" };
+  try {
+    // Dynamic: sim-adapter.ts statically imports sim/index.ts, which must not load when the sim is missing or broken.
+    const { simAdapter } = await withTimeout(import("./sim-adapter.ts"), LOAD_TIMEOUT_MS, "import of sim-adapter.ts");
+    return { sim: simAdapter, kind: "real-adapter" };
+  } catch (e) {
+    console.error("[server] sim: adapter failed to load, using the sim as it is (its events will not be emitted)", e);
+    return { sim: found, kind: "real", reason: `sim: adapter failed to load (${e instanceof Error ? e.message : String(e)})` };
+  }
+}
+
 async function resolveSim(): Promise<Sim> {
   const r = await loadModule<Sim>("sim/index.ts", "sim", (m) => (m.newWorld ? m : m.sim), SIM_FUNCTIONS);
   if (!r.value) { loadInfo.reasons.push(r.reason); return stubSim; }
-  loadInfo.sim = "real";
-  // Only the real sim has applyInPlace and drainEvents. A fixture or stand-in sim is never adapted.
-  const raw = r.value as unknown as Record<string, unknown>;
-  if (!FIXTURE_ROOT && typeof raw.applyInPlace === "function" && typeof raw.drainEvents === "function") {
-    try {
-      // Dynamic: sim-adapter.ts statically imports sim/index.ts, which must not load when the sim is missing or broken.
-      const { simAdapter } = await withTimeout(import("./sim-adapter.ts"), LOAD_TIMEOUT_MS, "import of sim-adapter.ts");
-      loadInfo.sim = "real-adapter";
-      return simAdapter;
-    } catch (e) {
-      console.error("[server] sim: adapter failed to load, using the sim as it is (its events will not be emitted)", e);
-      loadInfo.reasons.push(`sim: adapter failed to load (${e instanceof Error ? e.message : String(e)})`);
-    }
-  }
-  return r.value;
+  const a = await adaptIfReal(r.value, !FIXTURE_ROOT);
+  loadInfo.sim = a.kind;
+  if (a.reason) loadInfo.reasons.push(a.reason);
+  return a.sim;
 }
 
 async function resolveEngine(): Promise<Engine> {
