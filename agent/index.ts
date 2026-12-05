@@ -9,7 +9,12 @@
 //
 // `Brain` runs the first three automatically from the server tick, in order,
 // spaced ~1 s apart so the screen can play each beat.
+//
+// One optional network helper: hoax memory (hoax-memory.ts, MongoDB Atlas vector
+// search). The Brain starts its lookups fire-and-forget; trustScore only reads the
+// cached result, so it stays synchronous and the rules above stay < 1 ms.
 import type { Depositor, Post, World } from "../shared/types.ts";
+import { hoaxMemory, type HoaxMemory } from "./hoax-memory.ts";
 
 const TICK_MS = 250;
 const fmt$ = (n: number) => (n >= 1e9 ? `$${+(n / 1e9).toFixed(1)}B` : n >= 1e6 ? `$${+(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `$${Math.round(n / 1e3)}k` : `$${Math.round(n)}`);
@@ -83,7 +88,7 @@ const isPanicked = (d: Depositor) => d.status === "queued" || d.status === "gone
  * trustworthy one (unsourced, impossible numbers, panic wording); the newest
  * wins a tie. Friends of readers count as second-hand spread.
  */
-export function patientZero(w: World): TraceData | null {
+export function patientZero(w: World, memory: HoaxMemory = hoaxMemory): TraceData | null {
   const panicked = w.depositors.filter(isPanicked);
   if (!panicked.length || !w.posts.length) return null;
   const scored = w.posts.map((post, i) => ({
@@ -95,7 +100,7 @@ export function patientZero(w: World): TraceData | null {
   if (!top) return null;
   const best = scored
     .filter((s) => s.readers.length >= Math.max(1, top * 0.5))
-    .map((s) => ({ ...s, trust: trustScore(s.post, w).score }))
+    .map((s) => ({ ...s, trust: trustScore(s.post, w, memory).score }))
     .sort((a, b) => a.trust - b.trust || b.when - a.when || b.readers.length - a.readers.length)[0];
   const { post, readers } = best;
   const readerIds = new Set(readers.map((d) => d.id));
@@ -152,10 +157,13 @@ export function dollarAmounts(text: string): number[] {
   return out;
 }
 
-export function trustScore(post: Post, w: World): TrustData {
+export function trustScore(post: Post, w: World, memory: HoaxMemory = hoaxMemory): TrustData {
   const factors: TrustFactor[] = [];
   const text = post.text ?? "";
   const handle = (post.poster ?? "").toLowerCase();
+
+  const hoax = memory.factor(post.id); // cached Atlas vector-search match, or null (never waits)
+  if (hoax) factors.push(hoax);
 
   if (post.claimsSource && !URL.test(text))
     factors.push({ label: "Unverifiable source", delta: -30, detail: `Says "${post.claimsSource}" but gives no link to check` });
@@ -224,6 +232,8 @@ export type BrainEvent = { kind: "spike" | "trace" | "trust"; data: Record<strin
 const BEAT_GAP_TICKS = 4; // ~1 s between spike → trace → trust on screen
 
 export class Brain {
+  readonly memory: HoaxMemory;
+  constructor(memory: HoaxMemory = hoaxMemory) { this.memory = memory; }
   private cash: number[] = [];
   private queued: number[] = [];
   private spikeAt = -1;
@@ -239,11 +249,14 @@ export class Brain {
     this.spikeAt = -1;
     this.stage = "watch";
     this.lastSpike = this.lastTrace = this.lastTrust = null;
+    this.memory.clear();
   }
 
   /** Call once per tick. Returns the beats that fire on this tick (usually none). */
   observe(w: World): BrainEvent[] {
     if (w.bank.failed || !w.safety) return []; // RUN off (rewind replay) or bank dead: brain stays quiet
+    // Hoax memory: start a lookup for each new post (cheap Map check; the lookup itself is async).
+    for (const p of w.posts) if (!KNOWN_SOURCES.includes((p.poster ?? "").toLowerCase())) this.memory.note(p);
     this.cash.push(w.bank.cash);
     this.queued.push(w.depositors.filter((d) => d.status === "queued" || d.status === "gone").length);
     if (this.cash.length > 120) { this.cash.shift(); this.queued.shift(); }
@@ -259,7 +272,7 @@ export class Brain {
         out.push({ kind: "spike", data: { ...s } });
       }
     } else if (this.stage === "trace" && n - this.spikeAt >= BEAT_GAP_TICKS) {
-      const t = patientZero(w);
+      const t = patientZero(w, this.memory);
       if (t) {
         this.lastTrace = t;
         this.stage = "trust";
@@ -269,8 +282,12 @@ export class Brain {
     } else if (this.stage === "trust" && n - this.spikeAt >= BEAT_GAP_TICKS && this.lastTrace) {
       const post = w.posts.find((p) => p.id === this.lastTrace!.postId);
       if (post) {
-        this.lastTrust = trustScore(post, w);
+        this.lastTrust = trustScore(post, w, this.memory);
         this.stage = "done";
+        if (this.lastTrust.score < 30) {
+          const at = new Date().toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+          this.memory.learn(post.text, `this stage, ${at}`); // a reworded retry or a rewind replay now matches it
+        }
         out.push({ kind: "trust", data: { ...this.lastTrust } });
       }
     }
