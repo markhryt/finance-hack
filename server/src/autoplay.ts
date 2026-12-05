@@ -2,7 +2,7 @@
 // Start resets the world first, each step waits for its beat's acknowledgement (done or failed) and then pauses, and a stop (or a Reset by anyone else) ends it at once.
 // The wire format has no field that tells the operator auto-play is on, so its state is only logged (shared/types.ts is frozen).
 import type { OpMsg } from "../../shared/types.ts";
-import { BACKUP_HEADLINE } from "./config.ts";
+import { BACKUP_HEADLINE, LADDER_ON } from "./config.ts";
 import { handleOp, onBeatAck } from "./beats.ts";
 
 /**
@@ -33,9 +33,8 @@ export const LADDER_PACING = {
   afterBlocked: 4_000, // the BLOCKED stamp, then straight on to the Recall
 } as const satisfies Partial<Record<PauseName, number>>;
 
-/** LADDER=off turns the ladder off everywhere; auto-play then keeps today's long pauses (PACING). Read on every use, like the other overrides. */
-export const ladderOn = () => process.env.LADDER !== "off";
-const tableMs = (name: PauseName): number => (ladderOn() ? (LADDER_PACING as Partial<Record<PauseName, number>>)[name] : undefined) ?? PACING[name];
+/** LADDER=off (config.ts, the one switch for the whole ladder) keeps today's long pauses, PACING. */
+const tableMs = (name: PauseName, ladder: boolean): number => (ladder ? (LADDER_PACING as Partial<Record<PauseName, number>>)[name] : undefined) ?? PACING[name];
 
 /** How long to wait for one beat's acknowledgement before moving on (a beat dropped as a duplicate never acknowledges). */
 export const ACK_TIMEOUT_MS = 60_000;
@@ -51,11 +50,11 @@ const num = (v: string | undefined): number | undefined => {
 };
 const envName = (k: string) => `AUTOPLAY_PAUSE_${k.replace(/[A-Z]/g, (c) => `_${c}`).toUpperCase()}_MS`;
 
-export function pauseMs(name: PauseName): number {
+export function pauseMs(name: PauseName, ladder = LADDER_ON): number {
   const own = num(process.env[envName(name)]);
   if (own !== undefined && own >= 0) return own;
   const speed = num(process.env.AUTOPLAY_SPEED);
-  return Math.round(tableMs(name) / (speed !== undefined && speed > 0 ? speed : 1));
+  return Math.round(tableMs(name, ladder) / (speed !== undefined && speed > 0 ? speed : 1));
 }
 export function ackTimeoutMs(): number {
   const n = num(process.env.AUTOPLAY_ACK_TIMEOUT_MS);
