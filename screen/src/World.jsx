@@ -16,6 +16,7 @@ const M = import.meta.env.BASE_URL + 'models/'   // '/screen/models/' when the s
 const PEOPLE_COUNT = 96
 const FEAR = [new THREE.Color('#00d964'), new THREE.Color('#ff8a00'), new THREE.Color('#ff1a2e')]
 const JUDGE_GOLD = new THREE.Color('#e8b64c')
+const GATE_HALF = 0.5                     // brake on: the gate drops half way, so people still walk under it
 
 function rng(seed) {
   return () => {
@@ -131,6 +132,48 @@ function beamAlpha() {
   return new THREE.CanvasTexture(c)
 }
 
+// A name tag as a camera-facing sprite: dark pill, gold border and text. Drawn on a canvas, so no font download.
+function nameTexture(name) {
+  name = typeof name === 'string' ? name : ''
+  const text = name.length > 22 ? name.slice(0, 21) + '…' : name
+  const font = 'bold 54px system-ui, sans-serif', h = 96, pad = 36
+  const c = document.createElement('canvas'), g = c.getContext('2d')
+  g.font = font
+  c.width = Math.ceil(g.measureText(text).width) + pad * 2; c.height = h
+  g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'
+  g.beginPath()
+  if (g.roundRect) g.roundRect(4, 4, c.width - 8, h - 8, 28); else g.rect(4, 4, c.width - 8, h - 8)
+  g.fillStyle = 'rgba(8, 10, 24, 0.82)'; g.fill()
+  g.lineWidth = 6; g.strokeStyle = '#ffc933'; g.stroke()
+  g.fillStyle = '#ffe9a8'; g.fillText(text, c.width / 2, h / 2 + 3)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  return tex
+}
+
+const JudgeTag = React.memo(function JudgeTag({ name, f, y }) {
+  const tex = useMemo(() => nameTexture(name), [name])
+  useLayoutEffect(() => () => tex.dispose(), [tex])
+  const sprite = useRef()
+  const height = 1.5, width = (height * tex.image.width) / tex.image.height
+  useFrame(() => {
+    sprite.current.position.set(f.pos[0], f.pos[1] + y, f.pos[2])
+    sprite.current.visible = f.show > 0.5
+  })
+  return (
+    <sprite ref={sprite} scale={[width, height, 1]} renderOrder={10}>
+      <spriteMaterial map={tex} transparent depthTest={false} depthWrite={false} toneMapped={false} fog={false} />
+    </sprite>
+  )
+})
+
+// One gold name tag per Customer Depositor on the server (index i is figure i, as in Crowd).
+function JudgeTags({ folk, y }) {
+  const lv = useLive()
+  const deps = lv.connected && lv.world ? lv.world.depositors ?? [] : []
+  return deps.slice(0, folk.length).map((d, i) => (d.isJudge && d.status !== 'gone' ? <JudgeTag key={d.id} name={d.name} f={folk[i]} y={y} /> : null))
+}
+
 function Crowd({ world, panic, amount }) {
   const models = world.files.people.map((f) => useGLTF(M + f).scene)
   const meshes = useMemo(() => models.map((s) => parts(s)[0]), models)
@@ -233,11 +276,13 @@ function Crowd({ world, panic, amount }) {
       <instancedMesh ref={disc} args={[geo.disc, mats.disc, PEOPLE_COUNT]} frustumCulled={false} />
       <instancedMesh ref={beam} args={[geo.beam, mats.beam, PEOPLE_COUNT]} frustumCulled={false} />
       <instancedMesh ref={dia} args={[geo.dia, mats.solid, PEOPLE_COUNT]} frustumCulled={false} />
+      <JudgeTags folk={folk} y={pad.marker.y + 0.9} />
     </>
   )
 }
 
-// Lights go out when the bank fails; the cyan brake gate drops across the door while the brake is on.
+// Lights go out when the bank fails; the cyan brake gate drops half way across the door while the brake is on
+// (it hangs from its top edge, so Depositors still walk under it) and lifts away when the brake comes off.
 function Mood({ world }) {
   const bank = useGLTF(M + world.files.bank).scene, street = useGLTF(M + world.files.street).scene
   const mats = useMemo(() => {
@@ -247,11 +292,25 @@ function Mood({ world }) {
   }, [bank, street, world])
   const gate = useMemo(() => bank.getObjectByName('BrakeGate'), [bank])
   const k = useRef(1)
+  const shut = useRef(0)   // 0 = open, 1 = fully closed; the brake only goes to GATE_HALF
+  const gateBox = useMemo(() => {
+    if (!gate) return null
+    const box = new THREE.Box3().setFromObject(gate)
+    return { y: gate.position.y, h: box.max.y - box.min.y, sy: gate.scale.y }
+  }, [gate])
   useFrame((_, dt) => {
     const lv = getLive()
     k.current += ((lv.connected && lv.failed ? 0 : 1) - k.current) * Math.min(1, dt * 1.5)
     mats.forEach((base, m) => (m.emissiveIntensity = base * k.current))
-    if (gate) gate.visible = !!(lv.connected && (lv.world?.bank?.brakeOn ?? lv.brake?.on))
+    if (gate) {
+      const on = !!(lv.connected && (lv.world?.bank?.brakeOn ?? lv.brake?.on))
+      shut.current += ((on ? GATE_HALF : 0) - shut.current) * Math.min(1, dt * 4)
+      const c = shut.current
+      gate.visible = c > 0.02
+      gate.scale.y = gateBox.sy * Math.max(c, 0.001)
+      gate.position.y = gateBox.y + (gateBox.h / 2) * (1 - c)   // keep the top edge where the closed gate's top was
+      gate.updateMatrix()
+    }
   })
   return null
 }

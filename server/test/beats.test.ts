@@ -197,18 +197,19 @@ test("withdraw: only an own Depositor, once, and event amounts come from the bal
   assert.equal(ev[0]!.data.amount, 10000);
 });
 
-test("withdraw: refused while the brake is on", async (t) => {
+test("withdraw: with the brake on it is queued, not refused, and paid later", async (t) => {
   const { server, screen, op } = await setup(t);
   const bot = new Bot(server.wsBase, "Brake");
   t.after(() => bot.close());
-  await bot.join();
+  const id = await bot.join();
   op.op({ t: "shock", text: "HOLD: brake test" });
   await nth(screen, "post", 1);
   op.op({ t: "apply_defense" });
   await screen.waitForEvent("brake");
   bot.withdraw();
-  await sleep(200);
-  assert.equal(screen.events("withdrawal").length, 0);
+  const ev = await screen.waitForEvent("withdrawal");
+  assert.equal(ev.data.id, id);
+  assert.equal(ev.data.amount, 10000);
 });
 
 test("withdraw: refused once the bank has failed", async (t) => {
@@ -223,7 +224,7 @@ test("withdraw: refused once the bank has failed", async (t) => {
   assert.equal(screen.events("withdrawal").length, 0);
 });
 
-test("withdraw: capped by the cash in the bank, then refused when the bank has none", async (t) => {
+test("withdraw: paid in turn and capped by the cash in the bank, then refused when the bank has none", async (t) => {
   const { server, screen, op } = await setup(t);
   const [a, b] = await spawnBots(server.wsBase, 2);
   t.after(() => Promise.all([a!.close(), b!.close()]));
@@ -234,7 +235,7 @@ test("withdraw: capped by the cash in the bank, then refused when the bank has n
   assert.equal(ev.data.amount, 3000);
   const w = await screen.waitForState((x) => x.bank.cash === 0);
   assert.equal(w.depositors.find((d) => d.id === a!.depId)!.balance, 7000);
-  b!.withdraw(); // the bank is empty but not marked failed
+  b!.withdraw(); // the sim marked the empty bank failed, so a second Customer is refused
   await sleep(200);
   assert.equal(screen.events("withdrawal").length, 1);
   assert.equal(latest(screen).depositors.find((d) => d.id === b!.depId)!.status, "calm");

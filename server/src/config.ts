@@ -9,6 +9,7 @@ export const PORT = Number(process.env.PORT ?? 8080); // PORT=0 picks a free por
 export const OP_KEY = process.env.OP_KEY ?? "";
 export const PUBLIC_URL = (process.env.PUBLIC_URL ?? "").replace(/\/+$/, "");
 export const ARCHIL_OFF = process.env.ARCHIL === "off";
+export const LADDER_ON = process.env.LADDER !== "off"; // the graded response (ladder.ts); LADDER=off keeps the demo as it was: bullet-time hold, then one click
 const tickMs = Number(process.env.TICK_MS);
 export const TICK_MS = Number.isFinite(tickMs) && tickMs >= 1 ? tickMs : 250;
 export const HEARTBEAT_MS = 15_000;

@@ -4,6 +4,8 @@ import { engine, sim } from "./load.ts";
 import { logErr } from "./util.ts";
 import { broadcastState, emit, state } from "./state.ts";
 import { withdrawalPayload } from "./derive.ts";
+import { ladderTick } from "./ladder.ts";
+import { releaseTick } from "./ladder-end.ts";
 // Type only: sim-adapter.ts statically imports sim/index.ts, which load.ts imports dynamically (a missing or broken sim must not stop boot).
 import type { SimEvent } from "./sim-adapter.ts";
 
@@ -20,6 +22,8 @@ export function startTickLoop() {
       const out: unknown = sim.tick(world); // the adapter returns the sim's events; the stand-in returns nothing
       const events = Array.isArray(out) ? (out as SimEvent[]) : [];
       engine.onTick?.(world);
+      ladderTick();
+      releaseTick();
       for (const e of events) if (typeof e?.kind === "string" && !DERIVED_KINDS.has(e.kind)) emit(e.kind, e.data ?? {});
       for (const d of world.depositors) {
         const b = before.get(d.id);

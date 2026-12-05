@@ -13,7 +13,7 @@ import {
   step,
   TUNING,
 } from './index.ts';
-import type { SimEvent, WorldState } from './index.ts';
+import type { SimEvent, StepInput, WorldState } from './index.ts';
 
 const SEED = 42;
 const HEADLINE = 'BREAKING: Reuters says First City Bank lost $2B overnight, withdrawals frozen tomorrow.';
@@ -568,6 +568,151 @@ test('run-future CLI plays one future and writes result.json', () => {
   }
   const bad = spawnSync(process.execPath, [cli, '--world', worldPath, '--index', '20']);
   assert.equal(bad.status, 2);
+});
+
+// ---- graded-response pins (#68): seed 1, the backup Headline, today's TUNING ----
+// Measured the way the stage runs it: the world idles for 10 ticks, then the Headline lands.
+// Times are ticks after the Headline (4 ticks = 1 s). If the "model Q" tuning lands, these pins change in the same PR.
+
+const PIN_SEED = 1;
+const IDLE_TICKS_BEFORE_HEADLINE = 10;
+const HONEST_NOTICE = 'We see the rumor. No source confirms it. Deposits are insured up to $250k.';
+
+interface Stage {
+  state: WorldState;
+  /** Ticks since the Headline landed. */
+  t: number;
+  /** Every phase the world was in, one entry per tick (index 0 = just after the Headline). */
+  phases: WorldState['phase'][];
+}
+
+function stageWorld(safety: boolean): Stage {
+  let w = newWorld(PIN_SEED, 'pin-1');
+  for (let i = 0; i < IDLE_TICKS_BEFORE_HEADLINE; i++) w = step(w, { kind: 'tick' }, PIN_SEED).state;
+  w = step(w, { kind: 'rumor', text: BACKUP_HEADLINE, poster: '@newsflash_24' }, PIN_SEED).state;
+  return { state: { ...w, safety }, t: 0, phases: [w.phase] };
+}
+
+/** Advance `stage` until tick `until` (ticks after the Headline) or the bank fails; `at` fires instant actions before a tick. */
+function playStage(stage: Stage, until: number, at: Record<number, StepInput[]> = {}): Stage {
+  let { state, t } = stage;
+  const phases = [...stage.phases];
+  for (; t < until && !state.bank.failed; t++) {
+    for (const input of at[t] ?? []) state = step(state, input, PIN_SEED).state;
+    state = step(state, { kind: 'tick' }, PIN_SEED).state;
+    phases.push(state.phase);
+  }
+  return { state, t, phases };
+}
+
+const BRAKE_ON: StepInput = { kind: 'brake', on: true, maxPerTick: 1 };
+const HONEST: StepInput = { kind: 'message', text: HONEST_NOTICE, honest: true };
+const BORROW: StepInput = { kind: 'borrow_fed', amount: 150_000 };
+const RECALL: StepInput = { kind: 'recall', postId: 'post-7' };
+/** The graded response as the ladder fires it: Brake at 2.5 s, honest notice at 3.5 s, Fed cash at 4.5 s. */
+const GRADED: Record<number, StepInput[]> = { 10: [BRAKE_ON], 14: [HONEST], 18: [BORROW] };
+
+test('pin: RUN off, no defense, the bank fails 20.75 s after the Headline (tick 83)', () => {
+  const r = playStage(stageWorld(false), 400);
+  assert.equal(r.state.bank.failed, true);
+  assert.equal(r.state.phase, 'dead');
+  assert.ok(Math.abs(r.t / 4 - 20.75) <= 0.25, `failed at ${r.t / 4} s`);
+  assert.equal(r.t, 83);
+});
+
+test('pin: the Brake at 10 ticks alone only buys time, the bank still fails at 39.5 s (tick 158)', () => {
+  const r = playStage(stageWorld(true), 600, { 10: [BRAKE_ON] });
+  assert.equal(r.state.bank.failed, true);
+  assert.equal(r.state.phase, 'dead');
+  assert.ok(Math.abs(r.t / 4 - 39.5) <= 0.25, `failed at ${r.t / 4} s`);
+  assert.equal(r.t, 158);
+  const off = playStage(stageWorld(false), 400);
+  assert.ok(r.t > off.t + 60, 'the Brake buys about 19 s over doing nothing');
+});
+
+test('pin: Brake, honest message and borrowing, with a Recall at 40 s, ends saved', () => {
+  const r = playStage(stageWorld(true), 400, { ...GRADED, 160: [RECALL] });
+  assert.equal(r.state.bank.failed, false);
+  assert.equal(r.state.phase, 'saved');
+  assert.equal(queued(r.state), 0);
+  assert.equal(r.state.bank.fedBorrowed, 150_000);
+  assert.equal(r.state.bank.brakeOn, true, 'nothing lifted the Brake');
+  assert.equal(r.state.bank.cash, 48_000, 'cash left, pinned exactly (seed 1 is deterministic)');
+  assert.ok(r.state.depositors.filter((d) => d.status === 'gone').length >= 20, 'the line was paid, not blocked');
+});
+
+test('pin: an early Brake means the bullet-time hold never starts', () => {
+  const braked = playStage(stageWorld(true), 400, GRADED);
+  assert.ok(!braked.phases.includes('tracing'), 'never held');
+  assert.ok(!braked.phases.includes('futures'));
+  assert.equal(braked.phases[10], 'panic', 'still panic just before the Brake');
+  assert.equal(braked.phases[11], 'defending', 'the Brake at 10 ticks moves the phase at once');
+  assert.ok(braked.phases.length > TUNING.bulletTimeAfterTicks + 1, 'the run went past the hold point');
+
+  // The same world with no Brake holds exactly at the hold point, so the pin above is not vacuous.
+  const free = playStage(stageWorld(true), TUNING.bulletTimeAfterTicks + 5);
+  assert.equal(free.phases[TUNING.bulletTimeAfterTicks - 1], 'panic');
+  assert.equal(free.phases[TUNING.bulletTimeAfterTicks], 'tracing');
+  assert.equal(free.phases.at(-1), 'tracing');
+});
+
+test('pin: taking the Brake off after the line empties does not restart the Run', () => {
+  // Play until the line has been empty for 8 ticks and the rumor is inactive, the ladder's "lift the limits" moment.
+  let r = playStage(stageWorld(true), 160, { ...GRADED });
+  r = playStage(r, 160 + 1, { 160: [RECALL] });
+  let emptyFor = 0;
+  while (emptyFor < 8 && r.t < 600 && !r.state.bank.failed) {
+    r = playStage(r, r.t + 1);
+    emptyFor = queued(r.state) === 0 ? emptyFor + 1 : 0;
+  }
+  assert.equal(emptyFor, 8, 'the line empties');
+  assert.equal(r.state.rumor?.active, false);
+  assert.equal(r.state.phase, 'saved');
+  assert.equal(r.state.bank.failed, false);
+  const cashAtRelease = r.state.bank.cash;
+
+  const released = step(r.state, { kind: 'brake', on: false }, PIN_SEED).state;
+  assert.equal(released.bank.brakeOn, false);
+  assert.equal(released.phase, 'saved', 'lifting the Brake is not a new panic');
+
+  let w = released;
+  let worst = 0;
+  for (let i = 0; i < 400; i++) {
+    w = step(w, { kind: 'tick' }, PIN_SEED).state;
+    worst = Math.max(worst, queued(w));
+    assert.ok(w.phase === 'saved', `tick ${i} after release: phase ${w.phase}`);
+  }
+  assert.equal(worst, 0, 'nobody rejoins the line');
+  assert.equal(w.bank.failed, false);
+  assert.equal(w.bank.cash, cashAtRelease, 'no more money leaves');
+  assert.ok(w.depositors.every((d) => d.status === 'gone' || d.fear < 0.35), 'the street stays calm');
+});
+
+test('pin: the 20 Futures grid is unchanged, Recall + Brake 4 of 4 and Lie 0 of 4', () => {
+  const rows = (w: WorldState): Record<string, string> => {
+    const results = runAllFutures(w);
+    assert.equal(results.length, 20);
+    return Object.fromEntries(
+      BANK_MOVES.map((move) => [
+        move,
+        WORLD_SCENARIOS.map((sc) => (results.find((r) => r.move === move && r.scenario === sc)!.survived ? '1' : '0')).join(''),
+      ])
+    );
+  };
+  // Rows are moves; the four digits are rumor_fades, rumor_worse, second_headline, fed_slow.
+  const expected = {
+    do_nothing: '1000',
+    raise_rate: '1000',
+    brake_only: '1000',
+    recall_brake: '1111',
+    lie_guaranteed: '0000',
+  };
+  // 25 ticks after the Headline (live panic) and 40 ticks after it (RUN's bullet-time hold, where the Futures run).
+  for (const fork of [25, 40]) {
+    const w = playStage(stageWorld(true), fork).state;
+    assert.equal(w.phase, fork === 25 ? 'panic' : 'tracing');
+    assert.deepEqual(rows(w), expected, `fork ${fork} ticks after the Headline`);
+  }
 });
 
 // ---- server adapter (sim/index.ts): the four in-place functions P4's server loads ----

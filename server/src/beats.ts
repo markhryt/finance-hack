@@ -4,10 +4,12 @@ import { BACKUP_HEADLINE, FALSE_CLAIM, INIT_TIMEOUT_MS, MAX_HEADLINE_CHARS, MAX_
 import { engine, sim } from "./load.ts";
 import { clean, clampWords, clearBeatQueue, enqueueBeat, logErr, safe, soft } from "./util.ts";
 import { clients, emit, freshWorld, send, state, type Client } from "./state.ts";
-import { blockedPayload, fireHeadline, postPayload, recallPayload, spikePayload, withdrawalPayload } from "./derive.ts";
+import { HONEST_REWRITE, blockedPayload, fireHeadline, postPayload, recallPayload, spikePayload } from "./derive.ts";
 import { addTestCustomers, headlineAllowed, noteHeadline, onWorldReplaced } from "./players.ts";
 import { handleAutoplay } from "./autoplay.ts";
 import { moderate } from "./moderation.ts";
+import { startIncident } from "./ladder.ts";
+import { recordRecall } from "./ladder-end.ts";
 
 const DEFAULT_SEED = 1; // Reset with no seed always lands on the same world, so a rehearsal and the stage run match
 
@@ -108,8 +110,6 @@ export async function shock(text: string, poster: string) {
   fireHeadline({ text, poster, world: state.world });
 }
 
-const FALSE_CLAIM_FIX = "Verified: deposits up to $250,000 are insured.";
-
 const opHandlers: { [K in OpMsg["t"]]: (m: Extract<OpMsg, { t: K }>) => Promise<void> | void } = {
   shock: safe("shock", tracked("shock", (m: Extract<OpMsg, { t: "shock" }>) => shock(clean(m.text, MAX_HEADLINE_CHARS) || BACKUP_HEADLINE, "@newsflash_24"))),
   run_futures: guarded("run_futures", tracked("run_futures", () => {
@@ -124,7 +124,7 @@ const opHandlers: { [K in OpMsg["t"]]: (m: Extract<OpMsg, { t: K }>) => Promise<
     const gated = await soft("engine.gate", engine.gate?.(w, FALSE_CLAIM, (k, d) => { if (k === "blocked") gateBlocked = true; live(k, d); }));
     if (ep !== epoch) throw new Refused("world changed");
     if (!gated && !gateBlocked) emit("blocked", blockedPayload()); // no gate (or it failed): the server's own event
-    w.bank.message = gated?.rewrite ?? FALSE_CLAIM_FIX;
+    w.bank.message = gated?.rewrite ?? HONEST_REWRITE;
   })),
   // Queued with the other Archil beats so clicks stay in order (p2's contract asks for this).
   apply_defense: guarded("apply_defense", tracked("apply_defense", async () => {
@@ -137,6 +137,7 @@ const opHandlers: { [K in OpMsg["t"]]: (m: Extract<OpMsg, { t: K }>) => Promise<
     sim.applyDefense(w);
     emit("recall", recallPayload(w));
     emit("brake", { on: w.bank.brakeOn });
+    recordRecall(w); // ladder step 4, before the post-brake checkpoint so the disk holds it
     await soft("engine.onDefense(post)", engine.onDefense?.(w, "post", { move: "Recall + Brake" }));
   })),
   show_diff: guarded("show_diff", tracked("show_diff", () => {
@@ -163,6 +164,7 @@ const opHandlers: { [K in OpMsg["t"]]: (m: Extract<OpMsg, { t: K }>) => Promise<
     epoch++;
     state.world = restored;
     onWorldReplaced("rewind");
+    startIncident(restored); // clears any ladder the restored world carried and restarts the Headline clock
     sim.injectHeadline(restored, state.lastHeadline.text, state.lastHeadline.poster);
     emit("post", postPayload(restored, state.lastHeadline.text, state.lastHeadline.poster)); // replay: the ticker slams again
     emit("spike", spikePayload(restored));
@@ -191,12 +193,11 @@ export function phoneHeadline(c: Client, rawText: unknown) {
   shock(text, c.name ?? "anonymous").catch((e) => { if (!(e instanceof Refused)) logErr("phone headline")(e); });
 }
 
+// A phone pressed WITHDRAW. The Customer's Depositor joins the back of the line through the sim's own withdraw input and is paid
+// first come, first served, Brake or no Brake: the sim sets the pace and tick.ts emits the withdrawal when it pays. Nothing is paid here.
 export function phoneWithdraw(c: Client) {
   const { world } = state;
   const d = world.depositors.find((x) => x.id === c.depId);
-  if (!d || d.status === "gone" || world.bank.brakeOn || world.bank.failed || world.bank.cash <= 0) return;
-  const take = Math.min(d.balance, world.bank.cash);
-  if (take <= 0) return;
-  world.bank.cash -= take; d.balance -= take; d.status = "gone";
-  emit("withdrawal", withdrawalPayload(d, take));
+  if (!d || d.status === "gone" || world.bank.failed || d.balance <= 0 || world.bank.cash <= 0) return;
+  sim.withdraw?.(world, d.id);
 }
