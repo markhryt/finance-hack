@@ -94,3 +94,17 @@ test("stand-in: stubSim still works, and tickEvents gives [] for it", () => {
   simAdapter.injectHeadline(rw, HEADLINE, "@judge");
   assert.ok(tickEvents(simAdapter, rw).length > 0);
 });
+
+test("withdraw goes through the sim's own input: queued at once, paid in turn at the Brake's pace, never paid on the spot", () => {
+  const w = simAdapter.newWorld(42);
+  const [a, b] = w.depositors.filter((d) => !d.isJudge).slice(0, 2);
+  real.applyInPlace(w as never, { kind: "brake", on: true, maxPerTick: 1 });
+  simAdapter.withdraw!(w, b!.id);
+  assert.equal(w.depositors.find((d) => d.id === b!.id)!.status, "queued");
+  const events = run(w, 1); // a tick passes: `a` joins the line after `b`
+  simAdapter.withdraw!(w, a!.id);
+  assert.equal(w.depositors.find((d) => d.id === a!.id)!.status, "queued");
+  const paid = [...events, ...run(w, 40)].filter((e) => e.kind === "withdrawal").map((e) => e.data.depositorId);
+  assert.deepEqual(paid, [b!.id, a!.id], "first come, first served while the Brake is on");
+  assert.equal(w.depositors.find((d) => d.id === a!.id)!.status, "gone");
+});

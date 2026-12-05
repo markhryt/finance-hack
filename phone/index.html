@@ -100,7 +100,7 @@ const link = connect("phone", {
     const d = depositor();
     if (d) {
       lastD = d; joinGap = 2500;
-      if (d.status === "gone") clearWithdrawPending();
+      if (d.status === "gone" || d.status === "queued") clearWithdrawPending(); // paid, or the server put us in line
       else if (d.balance > peak) { peak = d.balance; savePeak(); }
     }
     // Missing after a reset or rewind: ask to be seated again, but not on every tick.
@@ -128,10 +128,10 @@ function clearWithdrawPending() { wdPending = false; clearTimeout(wdTimer); wdTi
 function withdrawState(d, bank, failed) {
   if (!connected) return ["RECONNECTING…", true];
   if (!d) return [lastD ? "RE-JOINING…" : "JOINING…", true];
-  if (d.status === "gone") return ["WITHDRAWN", true];
-  if (wdPending) return ["WITHDRAWING…", true];
+  if (d.status === "gone") return ["PAID", true];
   if (failed) return ["THE BANK HAS FAILED", true];
-  if (bank.brakeOn) return ["WITHDRAWALS PAUSED", true];
+  if (d.status === "queued") return [bank.brakeOn ? "IN LINE · PAYOUTS PACED" : "IN LINE", true]; // joined at the back, paid first come, first served
+  if (wdPending) return ["JOINING THE LINE…", true];
   if (d.balance <= 0) return ["NOTHING TO WITHDRAW", true];
   if (bank.cash <= 0) return ["THE BANK IS OUT OF CASH", true];
   return ["WITHDRAW " + money(Math.min(d.balance, bank.cash)), false];
@@ -149,11 +149,13 @@ function render() {
   const d = depositor();
   const shown = d ?? lastD;
   const failed = !!(bank?.failed || world?.phase === "dead");
-  const recalled = !!(d && d.hasPass && bank?.brakeOn && d.status !== "gone");
+  const inLine = !!(d && d.status === "queued" && d.committed); // our own WITHDRAW put us there (the sim keeps this flag until we are paid)
+  const recalled = !!(d && d.hasPass && bank?.brakeOn && d.status !== "gone" && d.status !== "queued");
   let mode = "calm";
   if (failed) mode = "failed";
   else if (recalled) mode = "recalled";
   else if (d?.status === "gone") mode = "gone";
+  else if (inLine) mode = "line";
   else if (d?.status === "queued" || (d?.status === "worried" && world.phase === "panic")) mode = "panic";
   else if (d?.status === "worried") mode = "worried";
 
@@ -161,19 +163,21 @@ function render() {
     setText($("bal"), money(shown.balance));
     $("fear").style.width = Math.round(shown.fear * 100) + "%";
   }
-  const label = { calm: "CALM", worried: "WORRIED", panic: "PANICKING", recalled: "RECALLED", gone: "WITHDRAWN", failed: "BANK FAILED" }[mode];
+  const label = { calm: "CALM", worried: "WORRIED", panic: "PANICKING", recalled: "RECALLED", line: "IN LINE", gone: "PAID", failed: "BANK FAILED" }[mode];
   const pill = $("status");
-  setText(pill, d ? label : "—"); pill.className = "pill " + (d ? { panic: "queued", failed: "gone" }[mode] ?? mode : "calm");
+  setText(pill, d ? label : "—"); pill.className = "pill " + (d ? { panic: "queued", failed: "gone", line: "worried" }[mode] ?? mode : "calm");
   $("acct").className = "card st-" + (d ? mode : "calm");
   setText($("msg"), !d ? (connected ? "Re-joining the bank…" : "Offline — your seat is saved. Reconnecting…")
-    : failed ? "The bank has failed." : bank.message);
+    : failed ? "The bank has failed."
+    : mode === "line" ? (bank.brakeOn ? "You're in line. Payouts are paced: you'll be paid in turn." : "You're in line. You'll be paid in turn.")
+    : mode === "gone" ? "Paid. Your money has left the bank." : bank.message);
 
   // Full-screen states, driven by world.phase, bank.failed, bank.brakeOn and our own Depositor.
   const st = $("state");
   const out = peak - (shown?.balance ?? 0);
   const screens = {
     panic: ["PANIC", "BANK RUN", "Everyone is rushing for the exit.", d ? "Your money: " + money(d.balance) : ""],
-    recalled: ["RECALLED", "RUN PULLED YOU BACK", "Your verified Pass was honoured. Withdrawals are paused and your money is safe.", d ? "Safe: " + money(d.balance) : ""],
+    recalled: ["RECALLED", "RUN PULLED YOU BACK", "Your verified Pass was honoured. Payouts are paced and your money is safe. Tap WITHDRAW to join the line.", d ? "Safe: " + money(d.balance) : ""],
     failed: ["BANK FAILED", "IT'S OVER", d?.status === "gone" ? "You got out before the doors closed." : "The vault is empty.", d?.status === "gone" ? (out > 0 ? "You kept " + money(out) : "") : d ? "Stuck inside: " + money(d.balance) : ""],
   };
   const sc = screens[mode];
@@ -249,11 +253,11 @@ $("headBtn").onclick = () => {
 // ---- withdraw: disabled the moment it is tapped ----
 $("wdBtn").onclick = () => {
   const b = $("wdBtn"); if (b.disabled || wdPending) return;
-  wdPending = true; b.disabled = true; setText(b, "WITHDRAWING…");
+  wdPending = true; b.disabled = true; setText(b, "JOINING THE LINE…");
   if (!link.send({ t: "withdraw" })) { clearWithdrawPending(); flash("Not sent: no connection. Tap again when it says LIVE."); render(); return; }
   navigator.vibrate?.(40);
-  // The server stays silent when it rejects a withdrawal, so give up waiting and say so.
-  wdTimer = setTimeout(() => { wdPending = false; flash("The withdrawal didn't go through. The bank may have paused withdrawals."); render(); }, 3500);
+  // The server stays silent when it rejects a withdrawal (a failed bank, nothing to withdraw), so give up waiting and say so.
+  wdTimer = setTimeout(() => { wdPending = false; flash("That didn't go through. Tap WITHDRAW to try again."); render(); }, 3500);
 };
 
 // ---- keep the screen on, and take the lock back whenever the page returns ----

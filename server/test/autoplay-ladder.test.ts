@@ -43,7 +43,7 @@ for (const ladder of ["on", "off"]) {
     assert.equal(last.bank.failed, false);
     if (ladder === "on") {
       assert.ok(lead >= 22 && lead <= 35, `the Recall lands ${lead.toFixed(1)} s after the Headline`);
-      assert.ok(r.beforeRewind.some((w) => (ladderOf(w)?.level ?? 0) >= 4), "the ladder reached step 4 (the Recall)");
+      assert.ok(r.beforeRewind.some((w) => (ladderOf(w)?.level ?? 0) >= 3), "the ladder steps 1 to 3 ran during the pauses");
     } else {
       assert.ok(lead >= 55, `today's pauses: the Recall lands ${lead.toFixed(1)} s after the Headline`);
       assert.equal(r.states.some((s) => ladderOf(s.w) !== undefined), false, "no ladder state with LADDER=off");

@@ -45,7 +45,7 @@ const k = (n: number) => `$${Math.round(n / 1000)}k`;
 
 // Sims without applyInput (the server's stand-in) cannot be steered: the ladder then does nothing, as if it were off.
 type Steerable = { applyInput?: (w: World, input: StepInput) => void };
-export const apply = (w: World, input: StepInput): boolean => {
+const apply = (w: World, input: StepInput): boolean => {
   const fn = (sim as Steerable).applyInput;
   if (!fn) return false;
   fn.call(sim, w, input);
@@ -53,14 +53,14 @@ export const apply = (w: World, input: StepInput): boolean => {
 };
 
 /** The live incident, or null when nothing may fire: ladder off, no Headline live, RUN off, or the bank already failed. */
-export function liveIncident(): { w: World; inc: Incident } | null {
+function liveIncident(): { w: World; inc: Incident } | null {
   const w = state.world;
   const inc = incidents.get(w);
   if (!LADDER_ON || !inc || !state.preHeadline || !w.safety || w.bank.failed || w.phase === "dead") return null;
   return { w, inc };
 }
 
-export function addStep(w: World, inc: Incident, step: Omit<LadderStep, "msSinceHeadline">, borrowed = ladderOf(w)?.borrowed ?? 0) {
+function addStep(w: World, inc: Incident, step: Omit<LadderStep, "msSinceHeadline">, borrowed = ladderOf(w)?.borrowed ?? 0) {
   const full: LadderStep = { ...step, msSinceHeadline: Date.now() - inc.headlineAt };
   setLadder(w, { level: full.level, borrowed, steps: [...(ladderOf(w)?.steps ?? []), full] });
   emit("ladder", { ...full });
