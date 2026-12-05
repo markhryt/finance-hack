@@ -7,4 +7,6 @@
 - Who is p1 / p2 / p3 / p4?
 - NEW sponsor Oasis (2 winners, $1k credits + mic each): add the bank "war room" (bank AI posts decisions; big moves need a human OK in the room)? About 45 min, after 2:30. Owner? See docs/PARTNER-SETUP.md section 10.
 
+- UPGRADE (docs/research/round4-crazy-upgrade/UPGRADE.md): the run is started by a judge-written fake headline; RUN traces Patient Zero, proves it's fake with You.com, recalls it via agent passes, applies a plain-code brake, and flags whoever shorted the bank. Adopt? (Recommended: A+B+C+E core; F stretch.)
+
 ## Decided
