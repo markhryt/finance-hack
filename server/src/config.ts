@@ -12,6 +12,8 @@ export const ARCHIL_OFF = process.env.ARCHIL === "off";
 export const LADDER_ON = process.env.LADDER !== "off"; // the graded response (ladder.ts); LADDER=off keeps the demo as it was: bullet-time hold, then one click
 const tickMs = Number(process.env.TICK_MS);
 export const TICK_MS = Number.isFinite(tickMs) && tickMs >= 1 ? tickMs : 250;
+const ambientMs = Number(process.env.AMBIENT_MS);
+export const AMBIENT_MS = Number.isFinite(ambientMs) && ambientMs >= 0 && process.env.AMBIENT_MS ? ambientMs : 8_000; // idle ticker filler (ambient.ts); AMBIENT_MS=0 turns it off
 export const HEARTBEAT_MS = 15_000;
 export const HOOK_TIMEOUT_MS = 2_500; // an Archil hook may never stall a demo beat
 export const INIT_TIMEOUT_MS = 20_000;

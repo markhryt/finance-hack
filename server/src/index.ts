@@ -7,6 +7,7 @@ import { startHeartbeat, attachWs } from "./ws.ts";
 import { server } from "./http.ts";
 import "./derive.ts";
 import "./autoplay.ts";
+import "./ambient.ts";
 
 startTickLoop();
 startHeartbeat();

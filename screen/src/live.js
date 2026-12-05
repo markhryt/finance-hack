@@ -107,7 +107,7 @@ function onEvent(e) {
   const patch = { log: [...snap.log.slice(-29), e] }
   switch (e.kind) {
     case 'post':
-      patch.headline = d
+      patch.headline = d // ambient posts ride the same ticker; the HUD draws them without a Trust Card
       break
     case 'spike':
       // The server sends a bare one first; RUN's detector follows with the real numbers (detected: true).

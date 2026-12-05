@@ -64,6 +64,14 @@ function Bar({ live }) {
 
 function Headline({ headline, trust }) {
   if (!headline) return null
+  if (headline.ambient === true) {
+    return (
+      <section className="hud-headline hud-ambient" key={str(headline.id)}>
+        <div className="hud-label">News<span className="hud-poster">{str(headline.poster)}</span></div>
+        <p className="hud-headline-text">{str(headline.text)}</p>
+      </section>
+    )
+  }
   const verdict = str(trust?.verdict).toUpperCase()
   const tone = VERDICT_TONE[verdict] || 'amber'
   const factors = Array.isArray(trust?.factors) ? trust.factors.slice(0, 3) : []
