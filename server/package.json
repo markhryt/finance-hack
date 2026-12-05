@@ -9,7 +9,9 @@
     "start": "node src/index.ts",
     "dev": "node --watch src/index.ts",
     "check": "tsc --noEmit",
-    "preflight": "node scripts/preflight.mjs"
+    "test": "node --test test/*.test.ts src/*.test.ts",
+    "preflight": "node scripts/preflight.mjs",
+    "full-loop": "node scripts/full-loop.ts"
   },
   "dependencies": {
     "qrcode-svg": "^1.1.0",
