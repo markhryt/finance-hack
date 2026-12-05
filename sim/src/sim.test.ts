@@ -204,6 +204,172 @@ test('bullet-time never changes the 5x4 futures: forking from a held world gives
   assert.equal(held.safety, true, 'runFast did not touch the world it was given');
 });
 
+// ---- Stage regression guard (docs/SPRINT-SPEC.md stream D) ----------------------------------------------------
+// `ladderRun` is a MODEL of the sprint spec's graded response, built from sim inputs only, so the sim's side of the
+// stage is pinned before server/src/ladder.ts exists. The real ladder drives the same inputs from the server, with
+// slightly different timings, so these tests pin ranges and orderings, not the exact seconds in the spec's table.
+// Re-pin them against the real ladder once it is on main.
+const BACKUP_HEADLINE =
+  'BREAKING: First City Bank freezes withdrawals after regulators find a hidden $2B hole. Sources say customers have hours to get their money out.';
+const NOTICE = 'We see the rumor. No source confirms it. Deposits are insured up to $250k.';
+
+interface LadderOpts {
+  steps: 0 | 1 | 2 | 3; // how many of ladder steps 1 (pace) 2 (notice) 3 (cash) run
+  recallAtSec?: number; // step 4: the operator's Recall + Brake
+  runOff?: boolean;
+  seed?: number;
+  horizonTicks?: number;
+}
+interface LadderOut {
+  state: WorldState;
+  failedAtSec: number | null;
+  savedAtSec: number | null;
+  lineEmptyAtSec: number | null;
+  borrowed: number;
+  maxCash: number;
+  phases: Set<string>;
+}
+
+function ladderRun(o: LadderOpts): LadderOut {
+  const seed = o.seed ?? 1;
+  let s = newWorld(seed, `ladder-${seed}`);
+  if (o.runOff) s = { ...s, safety: false };
+  const apply = (input: Parameters<typeof step>[1]): void => {
+    s = step(s, input, seed).state;
+  };
+  apply({ kind: 'rumor', id: 'post-7', text: BACKUP_HEADLINE, poster: '@newsflash_24' });
+  const t0 = s.tick;
+  const done = new Set<string>();
+  const out: LadderOut = { state: s, failedAtSec: null, savedAtSec: null, lineEmptyAtSec: null, borrowed: 0, maxCash: s.bank.cash, phases: new Set() };
+  let tranches = 0;
+  let lastTranche = -Infinity;
+  for (let i = 0; i < (o.horizonTicks ?? 600) && !s.bank.failed; i++) {
+    const sec = (s.tick - t0) / 4;
+    if (o.steps >= 1 && sec >= 2.5 && !done.has('pace')) {
+      done.add('pace');
+      apply({ kind: 'brake', on: true, maxPerTick: 1 });
+    }
+    if (o.steps >= 2 && sec >= 3.5 && !done.has('notice')) {
+      done.add('notice');
+      apply({ kind: 'message', text: NOTICE, honest: true });
+    }
+    if (o.steps >= 3) {
+      const first = sec >= 4.5 && !done.has('cash');
+      const again = done.has('cash') && s.bank.cash < 0.55 * s.bank.startCash && s.tick - lastTranche >= 60 && tranches < 3;
+      if (first || again) {
+        done.add('cash');
+        const amount = Math.min(150_000, Math.max(0, s.bank.startCash - s.bank.cash)); // cash never passes startCash
+        const before = s.bank.cash;
+        if (amount > 0) apply({ kind: 'borrow_fed', amount });
+        out.borrowed += s.bank.cash - before;
+        tranches++;
+        lastTranche = s.tick;
+      }
+    }
+    if (o.recallAtSec !== undefined && sec >= o.recallAtSec && !done.has('recall')) {
+      done.add('recall');
+      apply({ kind: 'brake', on: true, maxPerTick: 1 });
+      apply({ kind: 'recall', postId: 'post-7' });
+    }
+    apply({ kind: 'tick' });
+    out.phases.add(s.phase);
+    out.maxCash = Math.max(out.maxCash, s.bank.cash);
+    if (out.lineEmptyAtSec === null && sec > 5 && queued(s) === 0) out.lineEmptyAtSec = (s.tick - t0) / 4;
+    if (out.savedAtSec === null && s.phase === 'saved') out.savedAtSec = (s.tick - t0) / 4;
+  }
+  if (s.bank.failed) out.failedAtSec = (s.tick - t0) / 4;
+  out.state = s;
+  return out;
+}
+
+test('stage table: RUN off, nothing done: the bank fails in 15-25 s (the rewind replay)', () => {
+  for (const seed of [1, 42]) {
+    const r = ladderRun({ steps: 0, runOff: true, seed });
+    assert.ok(r.failedAtSec !== null && r.failedAtSec >= 15 && r.failedAtSec <= 25, `seed ${seed} failed at ${r.failedAtSec}`);
+  }
+});
+
+test('stage table: RUN on, nothing done: held in `tracing`, never fails', () => {
+  const r = ladderRun({ steps: 0, horizonTicks: 2000 });
+  assert.equal(r.failedAtSec, null);
+  assert.equal(r.state.phase, 'tracing');
+  assert.ok(r.state.bank.cash > 0.4 * r.state.bank.startCash);
+});
+
+test('stage table: an early brake means the bullet-time hold never starts', () => {
+  let s = headlineWorld();
+  s = tickN(s, 10).state; // about 2.5 s: the ladder's first step
+  s = step(s, { kind: 'brake', on: true, maxPerTick: 1 }).state;
+  assert.equal(s.phase, 'defending');
+  const seen = new Set<string>();
+  for (let i = 0; i < 300 && !s.bank.failed; i++) {
+    s = step(s, { kind: 'tick' }).state;
+    seen.add(s.phase);
+  }
+  assert.ok(!seen.has('tracing'), 'the hold must not engage once the defense has started');
+  assert.ok(s.tick > TUNING.bulletTimeAfterTicks, 'the run really did pass the 8 s mark');
+});
+
+test('stage table: with the ladder on, the engine setting phase `futures` does not freeze a bank that is already defending', () => {
+  let s = headlineWorld();
+  s = tickN(s, 10).state;
+  s = step(s, { kind: 'brake', on: true, maxPerTick: 1 }).state;
+  s = { ...s, phase: 'futures' }; // what engine.runFutures does to the live world
+  const before = s.bank.cash;
+  s = tickN(s, 60).state;
+  assert.ok(s.bank.cash < before, 'the street keeps moving: payouts continue while the futures run');
+  // and a recall still moves it on to `defending`, then `saved`
+  s = step(s, { kind: 'recall', postId: 'post-7' }).state;
+  assert.equal(s.phase, 'defending');
+});
+
+test('stage table: step 1 alone (paced line) only delays the failure, it does not save the bank', () => {
+  const none = ladderRun({ steps: 0, runOff: true });
+  const paced = ladderRun({ steps: 1 });
+  assert.ok(paced.failedAtSec !== null, 'a paced line with no cash and no message still fails');
+  assert.ok(paced.failedAtSec! > none.failedAtSec! + 8, `pacing buys time: ${none.failedAtSec} -> ${paced.failedAtSec}`);
+  assert.ok(paced.failedAtSec! < 60);
+  assert.ok(!paced.phases.has('tracing'), 'the hold never started');
+});
+
+test('stage table: steps 1-3 save the bank on their own, borrowing within the cap', () => {
+  for (const seed of [1, 2, 3, 42]) {
+    const r = ladderRun({ steps: 3, seed });
+    assert.equal(r.failedAtSec, null, `seed ${seed}`);
+    assert.equal(r.state.phase, 'saved', `seed ${seed}`);
+    assert.ok(r.maxCash <= r.state.bank.startCash, `seed ${seed}: borrowing never takes cash past the start level`);
+    assert.ok(r.borrowed > 0 && r.borrowed <= 3 * 150_000, `seed ${seed}: borrowed ${r.borrowed}`);
+    assert.equal(r.state.bank.fedBorrowed, r.borrowed);
+  }
+});
+
+test('stage table: a Recall at 40 s or 61 s still ends saved, but by 61 s the line is already empty', () => {
+  const at40 = ladderRun({ steps: 3, recallAtSec: 40 });
+  assert.equal(at40.state.phase, 'saved');
+  assert.equal(at40.failedAtSec, null);
+  const at61 = ladderRun({ steps: 3, recallAtSec: 61 });
+  assert.equal(at61.state.phase, 'saved');
+  assert.ok(at61.lineEmptyAtSec !== null && at61.lineEmptyAtSec < 61, `line empty at ${at61.lineEmptyAtSec}, before the 61 s Recall does anything`);
+  assert.ok(at61.state.depositors.filter((d) => d.status === 'queued').length === 0);
+});
+
+test('stage table: step 5, lifting the brake after the line empties does not restart the run', () => {
+  for (const seed of [1, 2, 42]) {
+    let s = ladderRun({ steps: 3, seed, recallAtSec: 30 }).state;
+    assert.equal(s.phase, 'saved');
+    assert.equal(queued(s), 0);
+    assert.equal(s.rumor?.active ?? false, false, 'the rumor is inactive, the condition for step 5');
+    const cash = s.bank.cash;
+    s = step(s, { kind: 'brake', on: false }).state;
+    assert.equal(s.bank.brakeOn, false);
+    s = tickN(s, 400).state; // 100 s after lifting the limits
+    assert.equal(s.bank.failed, false, `seed ${seed}`);
+    assert.equal(queued(s), 0, `seed ${seed}: nobody re-joins the line`);
+    assert.equal(s.bank.cash, cash, `seed ${seed}: no payouts after the line is gone`);
+    assert.ok(s.phase === 'saved' || s.phase === 'defending', `phase ${s.phase}`);
+  }
+});
+
 test('recall + brake at tick 20-30 still saves the bank', () => {
   for (const defendAt of [20, 25, 30]) {
     let w = liveWorld(defendAt);
