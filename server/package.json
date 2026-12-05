@@ -8,7 +8,8 @@
   "scripts": {
     "start": "node src/index.ts",
     "dev": "node --watch src/index.ts",
-    "check": "tsc --noEmit"
+    "check": "tsc --noEmit",
+    "preflight": "node scripts/preflight.mjs"
   },
   "dependencies": {
     "qrcode-svg": "^1.1.0",
