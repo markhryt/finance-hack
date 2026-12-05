@@ -134,13 +134,15 @@ function beamAlpha() {
 
 // A name tag as a camera-facing sprite: dark pill, gold border and text. Drawn on a canvas, so no font download.
 function nameTexture(name) {
+  name = typeof name === 'string' ? name : ''
   const text = name.length > 22 ? name.slice(0, 21) + '…' : name
   const font = 'bold 54px system-ui, sans-serif', h = 96, pad = 36
   const c = document.createElement('canvas'), g = c.getContext('2d')
   g.font = font
   c.width = Math.ceil(g.measureText(text).width) + pad * 2; c.height = h
   g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'
-  g.beginPath(); g.roundRect(4, 4, c.width - 8, h - 8, 28)
+  g.beginPath()
+  if (g.roundRect) g.roundRect(4, 4, c.width - 8, h - 8, 28); else g.rect(4, 4, c.width - 8, h - 8)
   g.fillStyle = 'rgba(8, 10, 24, 0.82)'; g.fill()
   g.lineWidth = 6; g.strokeStyle = '#ffc933'; g.stroke()
   g.fillStyle = '#ffe9a8'; g.fillText(text, c.width / 2, h / 2 + 3)
