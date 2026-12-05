@@ -497,7 +497,7 @@ test('pin: taking the Brake off after the line empties does not restart the Run'
   let r = playStage(stageWorld(true), 160, { ...GRADED });
   r = playStage(r, 160 + 1, { 160: [RECALL] });
   let emptyFor = 0;
-  while (emptyFor < 8 && r.t < 600) {
+  while (emptyFor < 8 && r.t < 600 && !r.state.bank.failed) {
     r = playStage(r, r.t + 1);
     emptyFor = queued(r.state) === 0 ? emptyFor + 1 : 0;
   }
