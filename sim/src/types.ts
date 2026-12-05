@@ -1,0 +1,171 @@
+export type DepositorStatus = 'calm' | 'worried' | 'queued' | 'gone';
+
+export interface Depositor {
+  id: string;
+  name: string;
+  balance: number;
+  fear: number; // 0..1
+  status: DepositorStatus;
+  hasPass: boolean;
+  isJudge: boolean;
+  friends: string[];
+  readPostIds: string[];
+}
+
+export interface Post {
+  id: string;
+  text: string;
+  poster: string;
+  claimsSource?: string;
+  postedAt: number;
+  copiedBy: string[];
+}
+
+export interface RumorState {
+  active: boolean;
+  id: string;
+  text: string;
+  poster: string;
+  claimsSource?: string;
+  intensity: number; // 0..1
+  postedAtTick: number;
+  copiedBy: string[];
+}
+
+export interface Bank {
+  cash: number;
+  startCash: number;
+  assets: number;
+  haircut: number; // 0..1 discount on forced asset sale
+  fedBorrowed: number;
+  rate: number; // annual % e.g. 4.5
+  insuredLimit: number;
+  message: string;
+  credibility: number; // 0..1
+  brakeOn: boolean;
+  brakeMaxPerTick: number;
+  failed: boolean;
+  lieActiveUntilTick: number | null;
+  lieExposed: boolean;
+}
+
+export interface ArchilTelemetry {
+  mode: 'live' | 'fallback';
+  diskId: string;
+  branch: string;
+  lastCheckpoint: string;
+  sandboxesKilled: number;
+  decisionsLost: number;
+  lastFuturesMedianMs?: number;
+  lastFuturesP95Ms?: number;
+}
+
+export type WorldPhase =
+  | 'idle'
+  | 'panic'
+  | 'tracing'
+  | 'futures'
+  | 'defending'
+  | 'saved'
+  | 'rewinding'
+  | 'dead';
+
+export interface WorldState {
+  tick: number;
+  seed: number;
+  runId: string;
+  phase: WorldPhase;
+  safety: boolean;
+  bank: Bank;
+  depositors: Depositor[];
+  posts: Post[];
+  rumor: RumorState | null;
+  archil: ArchilTelemetry;
+  withdrawalsTotal: number;
+  withdrawalsThisTick: number;
+}
+
+export type StepInput =
+  | { kind: 'tick' }
+  | {
+      kind: 'rumor';
+      id?: string;
+      text: string;
+      poster?: string;
+      claimsSource?: string;
+      intensity?: number;
+      copiedBy?: string[];
+    }
+  | {
+      kind: 'join';
+      id?: string;
+      name: string;
+      balance?: number;
+      hasPass?: boolean;
+      isJudge?: boolean;
+    }
+  | { kind: 'withdraw'; depositorId: string }
+  | {
+      kind: 'message';
+      text: string;
+      honest?: boolean;
+      credibilityPenaltyIfLie?: number;
+    }
+  | {
+      kind: 'recall';
+      postId?: string;
+      message?: string;
+    }
+  | {
+      kind: 'brake';
+      on: boolean;
+      maxPerTick?: number;
+    }
+  | { kind: 'raise_rate'; deltaRate: number }
+  | { kind: 'sell_assets'; amount: number }
+  | { kind: 'borrow_fed'; amount: number };
+
+export type SimEventKind =
+  | 'withdrawal'
+  | 'post'
+  | 'spike'
+  | 'recall'
+  | 'brake'
+  | 'bank_failed'
+  | 'lie_exposed'
+  | 'liquidity_action';
+
+export interface SimEvent {
+  tick: number;
+  kind: SimEventKind;
+  data: Record<string, unknown>;
+}
+
+export interface StepResult {
+  state: WorldState;
+  events: SimEvent[];
+}
+
+export type BankMove =
+  | 'do_nothing'
+  | 'raise_rate'
+  | 'brake_only'
+  | 'recall_brake'
+  | 'lie_guaranteed';
+
+export type WorldScenario =
+  | 'rumor_fades'
+  | 'rumor_worse'
+  | 'second_headline'
+  | 'fed_slow';
+
+export interface FastRunResult {
+  move: BankMove;
+  scenario: WorldScenario;
+  survived: boolean;
+  failedAtTick: number | null;
+  finalCash: number;
+  finalCashPct: number;
+  withdrawalsTotal: number;
+  panickedEndCount: number;
+}

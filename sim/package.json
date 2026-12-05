@@ -1,0 +1,10 @@
+{
+  "name": "run-sim",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "sim": "node src/runner.ts",
+    "test": "node --test src/sim.test.ts"
+  }
+}
