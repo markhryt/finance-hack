@@ -79,10 +79,11 @@ export interface Event {
 export type ServerMsg =
   | { t: "state"; world: World }
   | { t: "event"; event: Event }
-  | { t: "you"; id: string };
+  | { t: "you"; id: string }
+  | { t: "notice"; text: string }; // short message for one phone (rate limited, bank full, ...)
 
 export type PhoneMsg =
-  | { t: "join"; name: string; hasPass: boolean }
+  | { t: "join"; name: string; hasPass: boolean; token?: string } // token: stable per phone, so reconnects reuse the same depositor
   | { t: "withdraw" }
   | { t: "headline"; text: string };
 

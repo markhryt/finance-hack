@@ -4,10 +4,19 @@ import type { Event, World } from "../../shared/types.ts";
 export type Emit = (kind: Event["kind"], data?: Record<string, unknown>) => void;
 
 export interface Engine {
+  // Optional hooks, all called as `engine.x?.()` (contract: archil/CONTRACT.md).
+  init?(w: World): Promise<void>; // once at start and after reset; must not throw
+  onTick?(w: World): void; // every server tick; must return immediately
+  // Before the first headline of an incident lands: take the pre-headline checkpoint.
+  onShock?(w: World, headline?: { text: string; poster: string }): Promise<void> | void;
+  // Around sim.applyDefense ("pre" = before the brake, "post" = after): the pre-brake/post-brake checkpoints.
+  onDefense?(w: World, when: "pre" | "post", decision?: { move: string; reason?: string }): Promise<void> | void;
+  onReset?(w: World): void; // after the world is replaced by a reset
   runFutures(w: World, emit: Emit): Promise<void>;
   showDiff(w: World, emit: Emit): Promise<void>;
   killSandbox(w: World, emit: Emit): Promise<void>;
-  rewind(w: World, emit: Emit): Promise<void>;
+  // May return the World read back from the Archil rewind branch; return nothing to use the in-memory snapshot.
+  rewind(w: World, emit: Emit): Promise<World | void>;
 }
 
 const MOVES = ["Do nothing", "Lie", "Recall", "Brake", "Recall + Brake"];
@@ -16,14 +25,14 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const fallbackEngine: Engine = {
   async runFutures(w, emit) {
     w.phase = "futures";
-    emit("futures_start", { total: 20 });
+    emit("futures_start", { total: 20, mode: "fallback" });
     const ms: number[] = [];
     for (let i = 0; i < 20; i++) {
       await sleep(80);
       const move = MOVES[i % 5];
       const t = 40 + ((i * 37) % 60);
       ms.push(t);
-      emit("future_done", { index: i, move, world: Math.floor(i / 5), ms: t, survived: move === "Recall + Brake" || move === "Brake" });
+      emit("future_done", { index: i, move, world: Math.floor(i / 5), ms: t, survived: move === "Recall + Brake" || move === "Brake", mode: "fallback" });
     }
     ms.sort((a, b) => a - b);
     w.archil.lastFuturesMedianMs = ms[10];

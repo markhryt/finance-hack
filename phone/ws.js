@@ -1,5 +1,5 @@
 // Tiny reconnecting WebSocket client shared by /join and /op.
-export function connect(role, { onState, onEvent, onYou, onStatus, extra = "" }) {
+export function connect(role, { onState, onEvent, onYou, onNotice, onStatus, extra = "" }) {
   let ws, closed = false;
   const open = () => {
     const proto = location.protocol === "https:" ? "wss" : "ws";
@@ -11,6 +11,7 @@ export function connect(role, { onState, onEvent, onYou, onStatus, extra = "" })
       if (m.t === "state") onState?.(m.world);
       else if (m.t === "event") onEvent?.(m.event);
       else if (m.t === "you") onYou?.(m.id);
+      else if (m.t === "notice") onNotice?.(m.text);
     };
   };
   open();

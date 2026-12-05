@@ -53,14 +53,15 @@ const link = connect("op", {
     $("phase").textContent = w.phase.toUpperCase();
     $("cash").textContent = "$" + Math.round(w.bank.cash).toLocaleString();
     $("players").textContent = w.depositors.filter((d) => d.isJudge).length;
-    $("archil").textContent = `Archil ${w.archil.mode} · disk ${w.archil.diskId} · ${w.archil.branch} · ${w.archil.lastCheckpoint} · killed ${w.archil.sandboxesKilled} · lost ${w.archil.decisionsLost}`;
+    $("archil").style.color = w.archil.mode === "live" ? "" : "#ff5b5b";
+    $("archil").textContent = `Archil ${w.archil.mode === "live" ? "LIVE" : "FALLBACK (numbers are NOT measured)"} · disk ${w.archil.diskId} · ${w.archil.branch} · ${w.archil.lastCheckpoint} · killed ${w.archil.sandboxesKilled} · lost ${w.archil.decisionsLost}`;
   },
   onEvent(e) {
     const l = $("log"); l.textContent = `[${e.tick}] ${e.kind} ${JSON.stringify(e.data).slice(0, 110)}\n` + l.textContent.slice(0, 4000);
   },
 });
 const fire = (m) => { if (m.t === "shock") { const t = $("hl").value.trim(); if (t) m = { ...m, text: t }; } link.send(m); };
-document.querySelectorAll("button[data-m]").forEach((b) => (b.onclick = () => { fire(JSON.parse(b.dataset.m)); navigator.vibrate?.(30); }));
+document.querySelectorAll("button[data-m]").forEach((b) => (b.onclick = () => { const m = JSON.parse(b.dataset.m); if (m.t === "reset" && !confirm("Reset the world?")) return; fire(m); navigator.vibrate?.(30); }));
 
 // Auto-play: each step waits `after` ms before the next.
 const SCRIPT = [[{ t: "shock" }, 6000], [{ t: "run_futures" }, 3500], [{ t: "trigger_blocked" }, 3000], [{ t: "apply_defense" }, 4000], [{ t: "show_diff" }, 4000], [{ t: "kill_sandbox" }, 4000], [{ t: "rewind", safetyOn: false }, 0]];

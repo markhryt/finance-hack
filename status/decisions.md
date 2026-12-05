@@ -41,3 +41,9 @@
 
 ## Still to fill in (names only)
 - Assign `p1`, `p2`, `p3`, `p4` in `status/p1.md`..`status/p4.md`.
+
+## p4 additive contract changes (Dec 5, ~1:30 PM)
+- `PhoneMsg.join` gets optional `token` (stable per phone) so a reconnect reuses its depositor instead of adding a ghost.
+- `ServerMsg` gets `{ t: "notice", text }` (one phone: rate limited, bank full). Existing clients ignore unknown message types.
+- `Engine` (server/src/engine.ts) gets the optional hooks from `archil/CONTRACT.md`: `init(world)`, `onTick(world)`, `onShock(world, headline)`, `onDefense(world, "pre"|"post", decision?)`, `onReset(world)`; `rewind()` may return the `World` it loaded. Every awaited hook has a 2.5 s timeout (init 20 s) so Archil can never stall a beat. `apply_defense` is queued with the other Archil beats; `kill_sandbox` is not.
+- `world.runId` is now `<bootId>-<seed>` so Archil checkpoint/branch names never repeat after a server restart.
