@@ -3,13 +3,10 @@
 Every Claude on this team reads this first and follows it. **Read START-HERE.md first** (everything on one page).
 
 ## What we're building
-RUN is a live AI bank run. AI-agent depositors (plus judges joining from their phones) panic and pull money out of a bank. The bank's AI must respond fast:
-- it tests candidate moves in 20 forked futures and applies only one that survives
-- an honesty gate (plain code) blocks any message the real numbers don't back up
-- agents with a verified "pass" get the bank's message instantly, while password-only agents hear it late through the rumor network
+RUN: the bank's AI bodyguard against fake-news stampedes. A judge writes a fake 30-word headline; every AI depositor reads it at once and pulls money. RUN spots the spike, traces Patient Zero, scores the source's trust (You.com + Cognee), recalls the lie from agents with a verified pass, brakes in plain code, picks moves by testing 20 futures (Archil), never lies (honesty gate), and flags who profited (Oasis). Full story + evidence: README.md. Build steps: docs/BUILD-PLAN.md.
 
 **Where things are written down:**
-- Idea + architecture: **README.md** (Mark's; the source of truth)
+- Idea, evidence, architecture: **README.md** (updated Dec 5 with the upgrade; Mark's first version in docs/README-v1-original.md)
 - **THE BUILD PLAN (follow this): docs/BUILD-PLAN.md** (upgraded: fake-headline attack, Patient Zero, trust score, recall, brake, futures, honesty gate, fraud report)
 - Older detailed plan: docs/SPEC.md
 - Who does what: docs/TEAM-SPLIT.md
@@ -42,7 +39,7 @@ RUN is a live AI bank run. AI-agent depositors (plus judges joining from their p
 | 3 | Big screen: 3D street, futures grid, camera (react-three-fiber). 2D fallback if not ready by 3:00 |
 | 4 | Server/WebSocket, MongoDB events + change stream, phone page, You.com, hosting, the 30-run number, README tools list, video, submit |
 
-## Message contract (summary; write the real types at 11:00)
+## Message contract (summary; the up-to-date version is in docs/BUILD-PLAN.md, which wins on conflicts)
 - **server -> clients:**
   - `{t:"state", tick, bank:{cash,rate,message,credibility}, depositors:[{id,fear,status,hasPass,name}]}`, 4 times a second
   - `{t:"event", kind, data}`, where kind is `withdrawal | rumor | blocked | decision | forks | bank_failed`
