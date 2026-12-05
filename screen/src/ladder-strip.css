@@ -1,0 +1,185 @@
+.ls-root {
+  --ink: #f2f4f8;
+  --mute: #8b93a7;
+  --line: rgba(255, 255, 255, 0.09);
+  --surface: rgba(8, 10, 18, 0.9);
+  --gold: #e8b64c;
+  --green: #2fd27a;
+  --amber: #f5a524;
+
+  position: fixed;
+  top: 108px;
+  left: 524px;
+  right: 372px;
+  z-index: 15;
+  pointer-events: none;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.ls-card {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 14px 18px;
+}
+
+.ls-card.has-cost {
+  grid-template-columns: repeat(5, minmax(0, 1fr)) auto;
+}
+
+.ls-step {
+  min-width: 0;
+}
+
+.ls-head {
+  display: flex;
+  align-items: center;
+  height: 24px;
+}
+
+.ls-num {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--mute);
+}
+
+.ls-line {
+  flex: 1;
+  height: 1px;
+  margin: 0 8px;
+  background: var(--line);
+}
+
+.ls-title {
+  margin-top: 8px;
+  padding-right: 12px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.ls-body {
+  margin-top: 4px;
+  padding-right: 12px;
+}
+
+.ls-detail {
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--mute);
+}
+
+.ls-time {
+  margin-top: 3px;
+  font-size: 12.5px;
+  line-height: 1.3;
+  color: var(--mute);
+}
+
+/* states */
+.ls-step.is-pending {
+  color: var(--mute);
+  opacity: 0.55;
+}
+
+.ls-step.is-done {
+  animation: ls-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ls-step.is-done .ls-num {
+  background: var(--green);
+  border-color: var(--green);
+  color: #06120b;
+}
+
+.ls-step.is-done .ls-line {
+  background: rgba(47, 210, 122, 0.45);
+}
+
+.ls-step.is-current .ls-line {
+  background: var(--line);
+}
+
+.ls-step.is-current .ls-title {
+  color: var(--gold);
+}
+
+.ls-step.is-current .ls-time {
+  color: var(--ink);
+}
+
+/* cost cell */
+.ls-cost {
+  padding-left: 16px;
+  border-left: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+  animation: ls-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.ls-cost-label {
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+
+.ls-cost-value {
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--amber);
+}
+
+.ls-cost-note {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--mute);
+}
+
+@keyframes ls-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 1499px) {
+  .ls-detail {
+    display: none;
+  }
+  .ls-title {
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ls-step.is-done,
+  .ls-cost {
+    animation: none;
+  }
+}

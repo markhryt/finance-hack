@@ -15,6 +15,7 @@ const Q = new URLSearchParams(location.search)
 const M = import.meta.env.BASE_URL + 'models/'   // '/screen/models/' when the server serves the built screen
 const PEOPLE_COUNT = 96
 const FEAR = [new THREE.Color('#00d964'), new THREE.Color('#ff8a00'), new THREE.Color('#ff1a2e')]
+const JUDGE_GOLD = new THREE.Color('#e8b64c')
 
 function rng(seed) {
   return () => {
@@ -206,7 +207,9 @@ function Crowd({ world, panic, amount }) {
     folk.forEach((f, i) => {
       if (f.fear < 0.5) col.copy(FEAR[0]).lerp(FEAR[1], f.fear * 2)
       else col.copy(FEAR[1]).lerp(FEAR[2], (f.fear - 0.5) * 2)
-      const pulse = 1 + Math.sin(t * (2 + f.fear * 8) + i) * 0.06 * (0.4 + f.fear)
+      const judge = !!(deps && deps[i]?.isJudge) // a real person who joined from a phone: gold, larger ring
+      if (judge) col.copy(JUDGE_GOLD)
+      const pulse = (1 + Math.sin(t * (2 + f.fear * 8) + i) * 0.06 * (0.4 + f.fear)) * (judge ? 1.6 : 1)
       o.rotation.set(0, 0, 0); o.position.set(f.pos[0], f.pos[1] + 0.03, f.pos[2])
       const vis = f.show < 0.02 ? 0 : f.show
       o.scale.set(pulse * vis, vis, pulse * vis); o.updateMatrix()

@@ -28,7 +28,7 @@ function flat(v: unknown, prefix = "", out: Record<string, string> = {}) {
     for (const [k, x] of Object.entries(v)) flat(x, prefix ? `${prefix}.${k}` : k, out);
   } else if (Array.isArray(v) && v.length && typeof v[0] === "object" && v[0]) {
     (v as any[]).forEach((x, i) => flat(x, `${prefix}[${x?.id ?? i}]`, out)); // by id when there is one
-  } else out[prefix || "value"] = JSON.stringify(v);
+  } else out[prefix || "value"] = JSON.stringify(typeof v === "number" && !Number.isInteger(v) ? Math.round(v * 100) / 100 : v); // 0.0779999 → 0.08
   return out;
 }
 

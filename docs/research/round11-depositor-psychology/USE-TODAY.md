@@ -1,4 +1,4 @@
-# Depositor psychology: what we can use today (from Akhil, 3:20 PM)
+# Depositor psychology: what we can use today (from Akhil, 3:08 PM)
 
 `REPORT.md` in this folder is deep research (23 researchers) on how ONE person goes from hearing alarming news to acting. **Only two of its claims were fact-checked. Treat the rest as leads with sources. Do not quote its numbers on stage.**
 

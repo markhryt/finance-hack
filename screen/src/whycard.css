@@ -1,0 +1,48 @@
+/* Why-card (p2). Same surface and type as hud.css; colour only for state (matches the 3D status rings). */
+.why {
+  --ink: #f2f4f8;
+  --mute: #8b93a7;
+  --state: #2fd27a;
+  position: fixed;
+  left: 32px;
+  top: 108px;
+  z-index: 15;
+  width: 460px;
+  box-sizing: border-box;
+  padding: 18px 22px;
+  pointer-events: none;
+  color: var(--ink);
+  background: rgba(8, 10, 18, 0.9);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-left: 3px solid var(--state);
+  border-radius: 6px;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', ui-sans-serif, system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  animation: why-in 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.why-calm { --state: #2fd27a; }
+.why-worried { --state: #f5a524; }
+.why-queued, .why-gone { --state: #f0455a; }
+.why p { margin: 0; }
+
+.why-head { display: flex; align-items: center; gap: 10px; }
+.why-name { font-size: 26px; font-weight: 700; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.why-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--state); flex: none; }
+.why-status { font-size: 24px; font-weight: 700; letter-spacing: 0.04em; color: var(--state); white-space: nowrap; }
+.why-tag { margin-left: auto; align-self: flex-start; font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--mute); white-space: nowrap; }
+
+.why-quote { margin-top: 10px; font-size: 20px; font-style: italic; line-height: 1.3; }
+.why-reasons { margin-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.09); }
+.why-reason { display: flex; justify-content: space-between; gap: 16px; padding: 6px 0; font-size: 18px; color: var(--mute); }
+.why-reason b { color: var(--ink); font-weight: 600; }
+.why-decision { margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.09); font-size: 18px; font-weight: 600; line-height: 1.35; color: var(--state); }
+
+.why-compact { padding: 12px 18px; }
+.why-compact .why-name { font-size: 22px; }
+.why-compact .why-status { font-size: 20px; }
+.why-compact .why-quote { margin-top: 6px; font-size: 17px; }
+.why-compact .why-decision { margin-top: 8px; padding-top: 8px; font-size: 15px; }
+
+@keyframes why-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .why { animation: none; } }
