@@ -27,6 +27,8 @@ export const simAdapter: EventSim = {
   injectHeadline: (w, text, poster) => real.injectHeadline(sw(w), text, poster),
   applyDefense: (w) => real.applyDefense(sw(w)),
   applyInput(w, input) { real.applyInPlace(sw(w), input); },
+  // The sim's own withdraw input: the Depositor joins the back of the line and is paid in turn at whatever pace the Brake allows.
+  withdraw: (w, depositorId) => real.withdraw(sw(w), depositorId),
 };
 
 /** Events from any Sim's tick: the adapter's list, or [] for the stand-in whose tick returns nothing. */
