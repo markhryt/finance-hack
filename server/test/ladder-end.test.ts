@@ -1,7 +1,7 @@
 // Graded response steps 4 and 5 (#64), driven over WebSockets against the real sim and the stand-in RUN brain.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { applyInPlace, newWorld, injectHeadline } from "../../sim/index.ts";
+import { newWorld, step } from "../../sim/src/index.ts"; // the pure step function: no server, no Archil
 import type { World } from "../../shared/types.ts";
 import { startRunBrainServer, type RunningServer, type StartOptions } from "./harness.ts";
 import { Operator, Screen } from "./ws-client.ts";
@@ -125,11 +125,10 @@ test("after a blocked claim the Bank's message is the new honest wording", async
 
 test("the sim treats that wording as honest: the same crowd calms faster than under the old wording", () => {
   const avgFear = (message: string) => {
-    const w = newWorld(7);
-    injectHeadline(w, "HOLD: honesty check", "@newsflash_24");
-    applyInPlace(w, { kind: "brake", on: true });
+    let w = newWorld(7, "run-7");
+    for (const input of [{ kind: "rumor", text: "HOLD: honesty check", poster: "@newsflash_24" }, { kind: "brake", on: true }] as const) w = step(w, input).state;
     w.bank.message = message; // what the server does with a gate's rewrite
-    for (let i = 0; i < 25; i++) applyInPlace(w, { kind: "tick" });
+    for (let i = 0; i < 25; i++) w = step(w, { kind: "tick" }).state;
     const live = w.depositors.filter((d) => d.status !== "gone");
     return live.reduce((a, d) => a + d.fear, 0) / Math.max(1, live.length);
   };
