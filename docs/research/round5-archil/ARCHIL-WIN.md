@@ -51,3 +51,31 @@ Today Archil only does "git history + futures" for us. Make it the backbone:
 ## 5. Do these right now
 - Ask the Archil booth (or Hunter) for **sandbox credits** (the free tier = 1 sandbox hour), and whether Instant File Sync works from the TS SDK today.
 - Show Hunter the idea in one sentence: "**the bank lives on an Archil disk: the run spreads through instant sync, futures are branches, the replay is a branch, and you can't kill the bodyguard.**"
+
+---
+## 6. More findings (X + docs via browser, 11:30 AM)
+### Hard limits that change the plan (from docs.archil.com)
+- **Free plan: 5 concurrent sandboxes, 30-minute sessions.** Developer: 20 concurrent. **So 20 futures as 20 sandboxes needs credits.** Ask the booth for a Developer/Team upgrade first thing.
+- Sandbox fork: `const f = await sandbox.fork({ name: "future-7" })`. A fork = checkpoint (about 13 ms) + branch (about 33 ms); pausing + booting the fork add time. **A sandbox with mounted disks must be STOPPED before forking.**
+- Serverless `disk.exec("cmd")`: each call is its own microVM with the disk mounted, 5-minute limit, default 2 vCPU / 4 GiB. Free plan = 1,000 tool calls.
+- **Time machine without mounting:** the S3-compatible API reads a file *as it was at a checkpoint* by passing the checkpoint name as `versionId` to `GetObject`. That makes the time-scrubber easy: checkpoint each tick, then read `bank.json` at `versionId=tick-120`.
+- `archil diff <disk> <chkA> <chkB>` = git-style diff between checkpoints (RUN on vs off forensics). Needs `ARCHIL_API_KEY`.
+- Git (preview, Dec 2): `repo.commit()` writes files to a branch with one API call (no clone); `repo.fork()` takes about 1 s at any size; one signed push webhook per account (`verifyWebhook` from `disk/webhooks`).
+- Desktops (Nov): `createSandbox({desktop:true})` with a shareable view link. Not needed.
+- SDK: `npm i disk` (Node 22.19+). `archil.createSandbox({name, baseImage, vcpuCount, memSizeMiB})`, `sandbox.exec()`, `archil.getDisk(id)`, `disk.getObject(key)`.
+
+### Builders the Archil team amplified this week (same pattern as the winners)
+- **@LucaFicano's restaurant "fights"** (Dec 2-4; Hunter quote-posted "agent swarms built on top of file systems to rank restaurants?"):
+  - one Archil disk per fight; a dozen agents in separate sandboxes mount it at the same time
+  - they claim tasks with checkout/checkin; every round saves as a checkpoint
+  - **"What if...?" is an Archil branch**; the judge scores only from what's on the disk
+  - https://x.com/LucaFicano/status/2128952683960881561
+- **What fans praise:** "sandbox-agnostic volume" (state survives any compute: @john_ssuh, @execandre "compute becomes disposable"), speed (@deepit_patil), and a full distributed filesystem behind node:fs (@s4chinraja, 202 likes).
+- **The one criticism seen:** a benchmark claiming Archil is 13-700x slower than local disk for one workload (@hudson_gri). **Don't put Archil on the hot path of every 250 ms tick.** Write checkpoints asynchronously and keep the live sim in memory.
+
+### So the design that fits the limits
+1. **Live sim in memory on the server. Every tick (or every 4 ticks), write `world.json` to the Archil disk + checkpoint `tick-N`.**
+2. **20 futures = 20 disk branches** from the latest checkpoint, each scored by **`disk.exec` serverless runs** (no sandbox limit), OR 5 forked sandboxes on Free / 20 with credits. Keep in-process `runFast` as the fallback, and say honestly which one ran.
+3. **Replay = a branch from `tick-before-headline`**, run with safety off. **`archil diff`** of RUN-on vs RUN-off = the forensics panel.
+4. **Kill RUN's sandbox** (RUN runs inside one sandbox and the state is on the disk): a judge presses kill, a new sandbox picks up from the last checkpoint, "decisions lost: 0".
+5. **Every decision = `repo.commit()`** to an Archil git repo; the push webhook goes to Oasis.
