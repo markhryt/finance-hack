@@ -36,6 +36,14 @@ export const TUNING = {
   ratePullPerPoint: 0.024,
   /** Fear removed from every pass holder by a recall. */
   recallPassFearDrop: 0.52,
+  /**
+   * Bullet-time: this many ticks after a headline lands (8 s at 4 ticks per second, the stampede peak, bank
+   * at about 50-65% cash), a world with RUN on (`safety`) enters phase `tracing` and holds. Fear, the teller and the
+   * rumor stop until a recall or brake moves the phase to `defending`. The stage script needs about 85 s for
+   * Patient Zero, the Trust Card and the 20 futures; an undefended bank dies 19 s after the headline.
+   * With RUN off (the rewind replay) there is no hold, so the bank still dies in about 19 s.
+   */
+  bulletTimeAfterTicks: 32,
 } as const;
 
 const clamp01 = (v: number): number => (v < 0 ? 0 : v > 1 ? 1 : v);
@@ -325,6 +333,14 @@ export function step(prevState: WorldState, input: StepInput, seed = prevState.s
 
   // Instant actions stop here: no time passes, no fear update, no teller.
   if (!isTick) {
+    return { state: next, events };
+  }
+
+  // Bullet-time (RUN on only): hold the stampede at its peak while RUN traces and plans. The clock still ticks.
+  if (next.safety && next.phase === 'panic' && next.rumor && next.tick - next.rumor.postedAtTick >= TUNING.bulletTimeAfterTicks) {
+    next.phase = 'tracing';
+  }
+  if (next.safety && (next.phase === 'tracing' || next.phase === 'futures')) {
     return { state: next, events };
   }
 

@@ -33,8 +33,18 @@ Inputs: `tick`, `join`, `withdraw`, `rumor`, `rumor_fade`, `message`, `recall`, 
 Posts are kept oldest first, so the newest headline is `posts.at(-1)` (same as the server's stand-in sim).
 
 Events: `withdrawal`, `post`, `spike`, `recall`, `brake`, `bank_failed`, plus `join`, `withdraw_request`,
-`lie_exposed`, `liquidity_action`. **Ignore event kinds you don't know.** The sim only sets the phases
-`panic`, `defending`, `saved`, `dead`. The server / RUN sets `idle`, `tracing`, `futures`, `rewinding`.
+`lie_exposed`, `liquidity_action`. **Ignore event kinds you don't know.** The sim sets the phases
+`panic`, `tracing` (bullet-time, below), `defending`, `saved`, `dead`. The server / RUN sets `idle`, `futures`, `rewinding`.
+
+## Bullet-time (RUN on only)
+An undefended bank dies about 19 s after the headline, but the stage script needs about 85 s before RUN acts.
+So with `world.safety === true`, `TUNING.bulletTimeAfterTicks` (32 ticks = 8 s, bank at about 50-65% cash) after the
+headline the sim moves `panic` to `tracing` and **holds**: fear, the line, the teller and the rumor stop and no payouts
+happen, but `tick` keeps counting. Phase `futures` (set by the engine) holds the same way. `recall` or `brake`
+moves the phase to `defending` and time runs again, however long the hold lasted. With `safety === false` (the
+rewind replay) there is no hold, so the bank still dies in about 19 s. `runFast` always plays in real time (it
+ignores the hold), so the 20 futures give the same grid whether the live world is held or not.
+For tests and headless runs that want the old "no defense, bank dies" behaviour, set `safety: false`.
 
 ## The 20 futures (P2)
 One future = one command. It reads a saved `WorldState` and writes one result:
