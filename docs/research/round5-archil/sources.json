@@ -1,0 +1,1106 @@
+[
+ {
+  "subquestion": "Find every hackathon prize Archil has sponsored or judged, with its winners: Nov 10 2026 SF (Teleport, Model Derby, Day Route Planner) plus any others on Devpost, Luma, X, LinkedIn or GitHub, and the in-progress Holiday Hackathon. For each winner, what exactly did it do with Archil (disks, sandboxes, forks, checkpoints, diff), how much did it show on screen, and what did its README say? What do the winners have in common that the runners-up lacked?",
+  "summary": "Only one Archil-sponsored prize event with verifiable winners was found: the Nov 10 2026 SF \"Agents Need Solid Ground: An Archil Hackathon\" (inaugural, at Casco's office, judges Hunter Leath and Rene Brandel of Casco). The winners list comes from a secondhand LinkedIn page (not an Archil post): Best Overall and Most Creative = Model Derby; Technical Execution = Day Route Planner; Best Use of Archil = Teleport (Arnav D. and Thilak Shekhar Shriyan); Best Use of Keenable = SF Promises; honorable mentions SusAgent, Dry Run, Bites the Data, StegoArena, R2-Debug. I could not find the Model Derby repo or any runner-up repos (the search tool is weak for this). Teleport's README shows the pattern clearly: the shared Archil disk is the only state, sandboxes are killed mid-run, nothing is lost, with branches for applying fixes, fsync'd checkpoints, and a \"what we learned about Archil\" section of tested gotchas. Day Route Planner forks one base sandbox into 35-50 microVMs, each a copy-on-write branch, and shows a live fork timeline in a Technical tab. The Holiday Hackathon (Dec 3-14, winners Dec 22) is virtual, requires Archil use explained in README and video, has a 9-prize pool (Mac mini, 3 headphones, 5 x $2k credits), and publishes no winners yet. Common pattern among winners: Archil is the load-bearing state or fork substrate, the claim is demonstrated destructively or at scale (kill, fork 50), the README states honestly what was tested, and the UI makes the Archil primitive visible. I found no evidence of what the unlisted runners-up lacked, only that the two named runners-up are not documented anywhere I could reach.",
+  "claims": [
+   {
+    "claim": "Nov 10 2026 SF Archil hackathon results: Best Overall/Most Creative Model Derby, Technical Execution Day Route Planner, Best Use of Archil Teleport, Best Use of Keenable SF Promises; honorable mentions SusAgent, Dry Run, Bites the Data, StegoArena, R2-Debug; judges Hunter Leath and Rene Brandel (Casco).",
+    "evidence": "Reported on a LinkedIn page repost via search; Archil's own announcement not found. Event title 'Agents Need Solid Ground: An Archil Hackathon', Nov 10 6-10pm PST, at Casco's office.",
+    "sources": [
+     "https://www.linkedin.com/in/anthonyjgibbs/"
+    ],
+    "sourceType": "press",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Teleport (Best Use of Archil) used one shared Archil disk as the swarm's only state (no queue/db/coordinator), each agent in its own sandbox, leases renewed every 5 s (dead agent detected in ~20 s), fsync'd checkpoint after every step, accepted fixes applied on an Archil branch, S3 API for dashboard reads. Forks and diff not mentioned.",
+    "evidence": "README: 50-agent run on 503 S&P 500 companies with all machines replaced, zero work lost, 178 duplicate claims blocked; also 502 Nigerian institutions and 60 universities.",
+    "sources": [
+     "https://github.com/arnxv0/teleport"
+    ],
+    "sourceType": "own-data",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Teleport's README includes a 'what we learned about Archil' section with tested behaviours: two sandboxes won the same rename (so O_EXCL marker), link() wrote another writer's contents, directory listings cached up to 5 min, data survived SIGKILL after fsync.",
+    "evidence": "Four listed findings; shows honest empirical testing of Archil semantics rather than marketing.",
+    "sources": [
+     "https://github.com/arnxv0/teleport"
+    ],
+    "sourceType": "own-data",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Teleport's on-screen presentation: 3.5 min demo video, local dashboard with tabs Overview, Swarm 3D (click a machine to kill it), Teleports, Data, Connect; README otherwise text-only with no screenshots.",
+    "evidence": "README description; kill-a-machine interaction is the demo moment.",
+    "sources": [
+     "https://github.com/arnxv0/teleport"
+    ],
+    "sourceType": "own-data",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Day Route Planner (Technical Execution) writes shared state to one base sandbox, stops it as a checkpoint, forks it per simulation as copy-on-write branches (35-50 microVMs per request, forked from one base in about a second), keeps winners as plan-1..plan-4 and deletes the rest; a Technical tab shows a live timeline of checkpoints, branches, fork times and storage written vs full copies. Diff not described.",
+    "evidence": "README with PLANNER_ROUTES=sandboxes mode; python, local copy-on-write fallback in planner/disk.py; tests/run_tests.py --archil runs real branches in one microVM.",
+    "sources": [
+     "https://github.com/kolumba-ai/archil-day-route-planner"
+    ],
+    "sourceType": "own-data",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Archil Holiday Hackathon: Dec 3-14 2026, virtual, winners Dec 22; 9 prizes (1 Mac mini, 3 headphones, 5 x $2,000 Archil credits); judged on useful, creative, well made; must use an Archil disk, sandbox or tool calls through Archil and explain how in README and video; needs repo, YouTube demo, X post tagging @archildata #ArchilHolidayHack. No winners yet.",
+    "evidence": "archil.com/holiday-hackathon page; homepage banner confirms 'Build an agent, win prizes' Dec 3-14.",
+    "sources": [
+     "https://archil.com/holiday-hackathon",
+     "https://archil.com"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Gotcha that affects any fork-heavy demo: forking a running sandbox originally paused the source server-side and could exceed the 5 s request budget (first pause about 19 s), giving a 504 and leaving the source paused; SDK fork() now pauses first, forks by returned checkpoint, then resumes the source best-effort.",
+    "evidence": "archil-sdk PR #74 description; TS needs @archildata/api-types 0.0.36.",
+    "sources": [
+     "https://github.com/archil-data/archil-sdk/pull/74"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Other public Archil-fork projects exist (e.g. Quarantine: judge a destructive SQLite cleanup on an Archil sandbox fork; FixFork: race hypotheses as forks). Thilak Shekhar Shriyan, a Teleport co-author, owns the Quarantine repo, suggesting the winning team works at the fork-and-judge-safely pattern.",
+    "evidence": "Search result descriptions only; repo pages returned 404 on fetch so READMEs unread.",
+    "sources": [
+     "https://github.com/ThilakShekharShriyan/archil",
+     "https://github.com/tuyentran4992/fixfork"
+    ],
+    "sourceType": "blog",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Teleport's README does not mention forks or diff, while Hunter and Archil's launch emphasis is on checkpoint/branch/fork; Best Use still went to a disk-as-only-state design, whereas fork-heavy Day Route Planner won Technical Execution instead. Which primitive is favoured is therefore not settled.",
+   "Day Route Planner's README names Claude models with versions (Haiku 5.5, Opus 5.5) and a Python 3.9 local demo, so Archil sandbox mode is optional (PLANNER_ROUTES=sandboxes) with a local copy-on-write fallback; a winner thus shipped with a non-Archil default path."
+  ],
+  "notFound": [
+   "Model Derby repo, README or description (search found nothing; only the LinkedIn repost names it and its author).",
+   "Repos or READMEs for runners-up and honorable mentions (SusAgent, Dry Run, Bites the Data, StegoArena, R2-Debug) and for Best Use of Keenable winner SF Promises.",
+   "Archil's own announcement of the Nov 10 winners (X, blog or LinkedIn); archil.com/blog and docs/llms.txt had nothing on hackathons.",
+   "Any Devpost or Luma page for an Archil hackathon; the only Luma hit was an unrelated SF Database Meetup where Hunter spoke.",
+   "Archil-sponsored prizes at any other third-party hackathon (e.g. tokens& or others); none found.",
+   "Any Holiday Hackathon submissions or winners (winners due Dec 22, after today).",
+   "Any evidence of what runners-up lacked versus winners."
+  ]
+ },
+ {
+  "subquestion": "What do Hunter Leath (@jhleath) and @archildata keep praising, pushing and complaining about in X posts, blog posts, launch posts (serverless git repos Dec 2, Instant File Synchronization Dec 4), talks, podcasts and HN threads? Which use cases and phrases do they repeat (for example 'agents need a filesystem', fork, checkpoint, millisecond branching), what do they call misuse, and what product do they most want to see demoed right now?",
+  "summary": "Hunter Leath and Archil push one coherent story. The file system is the core agent state primitive. Agents should share an environment (a disk), not pointers or copies. A single bash tool over a disk beats many MCP tools. Serverless execution, persistent forkable sandboxes, copy-on-write checkpoints and branches, and git hosting where each repo is a disk all follow from that. Their most explicit want is transactional agent turns: checkpoint before and after a turn, roll back on failure, run branches in parallel, then merge the winner with conflict detection. The docs already ship a \"Parallel agents\" guide (fork a prepared base once per approach, run an agent in each fork, score, keep the winner, delete the rest). That is the pattern RUN's \"20 forked futures\" should visibly mirror. They disparage data silos, copying data in and out of sandboxes, tool and vendor sprawl, zip-and-upload-to-S3, and treating a disk as a bad database. I could not retrieve the Dec 2 serverless git or Dec 4 Instant File Synchronization launch posts, the X posts (HTTP 402) or any HN thread. The Dec 2 and Dec 4 emphasis is inferred from the docs index, not from the posts.",
+  "claims": [
+   {
+    "claim": "Archil's central thesis is that the file system is the key agent state primitive, and the file system should become the agent: it runs code, exposes tools, and hosts the harness and conversation history.",
+    "evidence": "Blog 'The file system is the agent': 'the file system is the most important state management primitive of the AI era'; 'the file system actually becomes the agent itself'. Criticizes 'a new data island in your stack' and buying 'point solutions from 10 different providers'.",
+    "sources": [
+     "https://archil.com/post/the-file-system-is-the-agent",
+     "https://archil.com/blog"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Archil wants checkpoints and branches treated as agent transactions: snapshot before and after a turn, roll back on failure, branch to try approaches in parallel, then merge with conflict detection. Merge is still described as future work.",
+    "evidence": "May 1 2026 post: 'The unit of atomicity for agents is a task, a goal, or a turn.' Checkpoints and branches are copy-on-write. The wish list is merging, serverless executions as transactions committed or rejected on conflict, and 'bash into the SQL of file systems'.",
+    "sources": [
+     "https://archil.com/post/building-file-system-transactions-for-agents"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Fork is the featured primitive in persistent sandboxes. The official 'Parallel agents' guide is fork a prepared base per approach, run in parallel, score, keep the winner. Forking a stopped sandbox with a mounted disk is the supported path.",
+    "evidence": "Aug 28 2026 post: 'A fork checkpoints the sandbox's root disk and branches from that checkpoint', checkpoint or branch about 90 ms regardless of size, sandboxes with mounted disks must be stopped before forking, Firecracker microVM isolation. The guide's steps are prepare base, fork per approach, score, keep winner, delete the rest.",
+    "sources": [
+     "https://archil.com/post/introducing-persistent-sandboxes",
+     "https://docs.archil.com/guides/agents/parallel-agents.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "The docs index and X feed show git hosting (each repo is an Archil disk; forks in about a second as copy-on-write; commit-without-git API; push webhooks; short-lived tokens so the agent never sees the credential) and bidirectional data-source sync as the newest surfaces.",
+    "evidence": "docs llms.txt lists the git hosting, forks, webhooks, 'Give an agent sandbox a repo', and Data Sources bidirectional sync pages. A search snippet of the X account says 'unlimited serverless git repositories' with pushes claimed faster than GitHub. I could not fetch the Dec 2 and Dec 4 launch posts or confirm their dates.",
+    "sources": [
+     "https://docs.archil.com/llms.txt",
+     "https://x.com/archildata?lang=en"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Leath argues agents should share the environment (a disk) rather than pass pointers or copies. A disk ID becomes a bash tool, which gives 'agent hand-off' with full context.",
+    "evidence": "Apr 18 2026 post: 'You're sharing pointers, not data.' and 'share the environment, not the data.' He criticizes zipping file systems to S3 and downloading and reconfiguring sandboxes.",
+    "sources": [
+     "https://archil.com/post/agents-share-environments-not-data"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Leath prefers one general bash and file tool over many MCP tools, and argues the file system complements databases (SQLite files inside a disk) and does not replace them.",
+    "evidence": "Jan 2026 essay and LSVP piece: 'each MCP tool that they introduced into an AI agent would subtly degrade the performance of that agent'; 'I do not believe that file systems are going to replace databases'.",
+    "sources": [
+     "https://archil.com/post/why-file-systems-are-here-to-stay",
+     "https://lsvp.com/stories/file-systems-for-agents"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Leath's stated pain points (the likely 'superficial use' triggers) are fragmented stacks, point solutions and data islands, and sandboxes that are separate infrastructure. He says serverless is 'the MCP of hosting' and expects a return to one virtual server with everything co-located. A project that bolts Archil on as a log dump or cache, or spreads state across many vendors, cuts against this.",
+    "evidence": "Jun 16 2026 post 'Agents were built for the $5 VPS': 'Serverless is the MCP of the hosting world', 'agents will perform better when everything is in one place'. 'Data island' and 'point solutions' quotes from the file-system-is-the-agent post. The 'superficial use' inference is mine and not a stated Archil position.",
+    "sources": [
+     "https://archil.com/post/agents-were-built-for-the-5-vps",
+     "https://archil.com/post/the-file-system-is-the-agent"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "The recurring vocabulary is: file system as context layer, persistent shared compute-enabled filesystem, serverless execution ('bash is the SQL for file systems'), forkable and persistent sandboxes, copy-on-write checkpoint and branch, and 'sync with systems of record'. Archil also stresses speed and scale (a million sandboxes per second in constant time; up to 5,000 clients per disk; branch about 33 ms).",
+    "evidence": "Blog index titles Apr 14 to Aug 28 2026. The 33 ms and 5,000-client figures come from a search snippet of Archil's comparison page and conflict with the 90 ms in the sandbox post.",
+    "sources": [
+     "https://archil.com/blog",
+     "https://archil.com/compare/best-storage-for-ai-agents"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Archil has integrated with the Vercel AI SDK, Mastra, LangChain and eve (Jul 6 2026 post), and Mastra published a joint post on persistent agent storage. Agent-framework integration is a stated GTM motion.",
+    "evidence": "Blog index entry 'Context that agents understand' and the Mastra integration page. I did not open either of those pages.",
+    "sources": [
+     "https://archil.com/blog",
+     "https://mastra.ai/blog/mastra-archil-persistent-storage"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Checkpoint and branch timing: the persistent sandboxes post says about 90 ms regardless of disk size. The brief and a search snippet of the comparison page say about 13 ms and 33 ms. These are different layers (sandbox root disk versus disk branch) or the numbers have been updated since. Do not quote a specific number in the demo without checking the live docs.",
+   "Archil argues for one persistent server with everything co-located (the $5 VPS post), yet sells serverless execution and million-per-second sandbox launches. The framing flips by audience: the VPS story is for agent hosting, serverless is for one-off commands against a disk.",
+   "Search snippets suggested the git hosting launch date was unclear, and I could not confirm Dec 2 or Dec 4 from primary posts."
+  ],
+  "notFound": [
+   "Dec 2 2026 serverless git repos launch post text (no URL found; the git hosting docs exist)",
+   "Dec 4 2026 Instant File Synchronization announcement (guessed archil.com URL returned 404; search found only the 2025 'instantly connect to S3' sync post and unrelated vendors)",
+   "Content of x.com/jhleath and x.com/archildata posts (HTTP 402, only snippets)",
+   "Any Hacker News thread about Archil",
+   "Any statement from Hunter about what he most wants demoed this week or about this hackathon",
+   "Podcast transcripts (Screaming in the Cloud, Infra Pod): found listings but did not read them",
+   "Any evidence on what Archil judges call misuse beyond the criticisms of fragmented stacks and data silos"
+  ]
+ },
+ {
+  "subquestion": "What are Archil's exact TypeScript/Node APIs and limits today? Cover disk creation and mounting; files API; sandboxes (create, fork, exec, concurrency limits, cold start); checkpoints, branches, diff and merge (and how close the ~13 ms checkpoint and ~33 ms branch claims hold); Instant File Synchronization; the serverless git SDK; webhooks; serverless exec; auth; free-tier and hackathon-credit limits; and known gotchas (Windows/Mac mounting, rate limits, region, consistency). Give working code snippets for: fork one disk into 20 branches, run a Node script in each, collect results, diff two branches.",
+  "summary": "Archil's TypeScript SDK is the npm package `disk` (Node 22.19+; `import * as archil from \"disk\"`; auth via ARCHIL_API_KEY plus ARCHIL_REGION, e.g. aws-us-east-1). The fork primitive for a hackathon is sandbox fork: `template.fork({name})` branches the sandbox root disk (docs: ~13 ms checkpoint, ~33 ms branch median, size-independent) and resumes CPU/memory state if the source is running or paused. Forks can be forked, and the official parallel-agents and RL guides show the exact fan-out/exec/collect/delete pattern. The binding constraint is concurrency: Free allows 5 concurrent sandboxes (30-min sessions, 10 GB disks, 1 vCPU-hour/month), Developer ($10 min) 20, Team 250. Twenty live forks therefore needs Developer or hackathon credits, or serverless exec (default hundreds of parallel commands, 5-min cap). Diffing is checkpoint-vs-checkpoint on the same branch only (CLI `archil diff`, REST GET /api/disks/{id}/checkpoints/{from}/diff/{to}); I found no TS SDK diff method and no merge anywhere. Not verified live: the ~13/33 ms figures (they are Archil's own, and a latency benchmark script exists in the docs). 'Instant File Synchronization' was not found in docs.archil.com or the changelog.",
+  "claims": [
+   {
+    "claim": "Sandbox fork is the practical branch primitive in the TS SDK: sandbox.fork({name}) branches the root disk; running/paused sources resume from CPU+memory+disk, stopped sources cold-boot; forks nest; passing a saved checkpoint lets one checkpoint be forked many times without pausing the source.",
+    "evidence": "POST /api/sandboxes/{sid}/fork body {name, checkpoint}; guides use `template.fork({ name })`. 202 Accepted, status pending (or running with wait=true). Errors: 409 sandbox_fork_mounted (mounted disks require stop first), sandbox_name_conflict, 503 no_capacity (retry).",
+    "sources": [
+     "https://docs.archil.com/api-reference/sandboxes/fork-sandbox.md",
+     "https://docs.archil.com/guides/training/rl-environments.md",
+     "https://docs.archil.com/guides/agents/parallel-agents.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Concurrent sandbox caps are 5 (Free), 20 (Developer, $10/mo minimum), 250 (Team); Free sessions last 30 min and Free is hard-capped with no overage. 20 simultaneous forks therefore needs Developer-or-higher or credits, so confirm hackathon-credit plan with Archil staff.",
+    "evidence": "Billing page table: Concurrent sandboxes 5 / 20 / 250; Free: 1 vCPU-hour + 2 GiB-hours/month, 30-min sessions, 10 GB max disk, 5 file systems.",
+    "sources": [
+     "https://docs.archil.com/administration/billing.md",
+     "https://docs.archil.com/reference/limits.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Checkpoint ~13 ms and branch ~33 ms medians are Archil's own published figures, roughly independent of disk size; forking a sandbox uses the same ops. Not independently verified; a latency script exists to rerun on our own account. Full sandbox fork wall-time/boot time is not published.",
+    "evidence": "Branches & Checkpoints page: 'Checkpoint: about 13 ms at the median. Branch: about 33 ms.' Sandbox page: no boot time given; latency script measures disk ops only.",
+    "sources": [
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md",
+     "https://docs.archil.com/compute/sandboxes/introduction.md",
+     "https://docs.archil.com/reference/benchmarks/latency.md"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Diff is checkpoint-to-checkpoint on the same branch only (CLI `archil diff` from client v0.10.7, or REST GET /api/disks/{id}/checkpoints/{from}/diff/{to}?branch=&max-keys<=1000 with pagination). Entries are metadata only (change/kind/path/old/new/changed). File contents come via S3 GetObject with versionId=checkpoint name, bucket `{disk}.{branch}`. Merge back into a parent is not documented. Branch/checkpoint deletion unsupported (contact support). Diff skips dirs, owners/timestamps/xattrs, files over 512 MiB. Diffing two different branches directly is not supported; diff each branch's checkpoint against its own base checkpoint, or read files via S3 and compare.",
+    "evidence": "'No deletion', 'Unique names', 'A sandbox with mounted disks must be stopped before forking'; docs mention nothing on merge. 503 checkpoint_not_flushed possible if you diff too early.",
+    "sources": [
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md",
+     "https://docs.archil.com/api-reference/disks/checkpoint-diff.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Serverless exec: disk.exec(cmd,{stream}) runs in a fresh Firecracker microVM with the disk mounted. Limits: 5 min per command, 100 KiB command, 4 MiB stdout/stderr, default 2 vCPU/4 GiB (up to 32 vCPU/64 GiB, larger counts as several tool calls), hundreds of parallel commands by default. Cold start: trivial command 82 ms median end to end (37 ms queueMs, default image), first call on a new disk 331 ms; non-default image boots on demand and is slower.",
+    "evidence": "Serverless execution page limits table and cold-start section (measured from laptop to us-west-2).",
+    "sources": [
+     "https://docs.archil.com/compute/serverless-execution.md",
+     "https://docs.archil.com/reference/limits.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Sandbox shape and API: archil.createSandbox({name, baseImage (default node:24-bookworm), vcpuCount 1-32, memSizeMiB 256-64Gi, env, labels, ports, mounts, TTL}); sandbox.exec(cmd,{cwd,env,timeoutSeconds}) waits, sandbox.run returns a handle; files.uploadFile; stop/pause/resume/delete; delete is blocked while child forks exist (delete forks first). Idle timeout default 30 min, session max 24 h. Regions for sandboxes: aws-us-east-1, aws-us-west-2, aws-eu-west-1. SDK throttle: ARCHIL_MAX_THROTTLE_WAIT (default 10 s) retries sandbox starts when a region is at capacity; SDK retries rate-limit/5xx with backoff. No documented API rate limit numbers.",
+    "evidence": "Sandbox intro, parallel-agents guide ('sandbox has dependent forks'), SDK overview env vars, limits page ('does not list API rate limits').",
+    "sources": [
+     "https://docs.archil.com/compute/sandboxes/introduction.md",
+     "https://docs.archil.com/sdks/overview.md",
+     "https://docs.archil.com/guides/agents/parallel-agents.md",
+     "https://docs.archil.com/reference/limits.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Mounting: Linux client is FUSE (root, /dev/fuse, TCP 8100 + 32050 outbound, x86-64/arm64; Docker needs --privileged or --device /dev/fuse + SYS_ADMIN). macOS needs macOS 26+ and a menu-bar app (FSKit), always shared mode, >100 ms latency, 'not for benchmarking'. No Windows mount client found (docs list only Linux, macOS, containers, CSI), so on a Windows laptop use sandboxes, serverless exec, the S3 API or the files API (disk.putObject/getObject/appendObject) instead of mounting. Inside sandboxes, mounts are done for you via `mounts`.",
+    "evidence": "Mount on Linux and macOS pages; llms.txt lists no Windows page; disks/files-and-objects page lists object API without mount.",
+    "sources": [
+     "https://docs.archil.com/mounting/linux.md",
+     "https://docs.archil.com/mounting/macos.md",
+     "https://docs.archil.com/llms.txt"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Consistency: the disk is strongly consistent across Archil clients (mounts, sandboxes, serverless exec, S3 API); client caches can lag (attrs 30 s, dir listings 5 min default, writes flushed ~1 s or on fsync/archil sync/unmount). Backing-bucket sync is eventual (docs elsewhere: usually <5 min). Concurrent appends to an existing object are safe but two first-creating appends conflict; pre-create with putObject. Branch credentials cover the whole disk, so branches are not a security boundary.",
+    "evidence": "Consistency page; RL guide note; branches page 'Not a security boundary'.",
+    "sources": [
+     "https://docs.archil.com/details/consistency.md",
+     "https://docs.archil.com/guides/training/rl-environments.md",
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Git hosting SDK (preview, Dec 2026): archil.git.repos.create({name,defaultBranch}), tokens.mint/credentials (scoped, expiring), repo.commit({branch,message,author,files,expectedHead}) without a clone, repo.fork({name,ref?}) copy-on-write in about a second, repo.compare(a,b,{patch:true}) returns merge base, ahead/behind, changed files and unified diff; one signed push/commit webhook per account via archil.git.webhook.set({url}) and verifyWebhook from disk/webhooks. No merge method documented.",
+    "evidence": "Git SDK reference and Dec 2026 changelog entries.",
+    "sources": [
+     "https://docs.archil.com/git/sdk.md",
+     "https://docs.archil.com/reference/changelog.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Pricing beyond plans: $0.055/vCPU-hour, $0.020/GiB-hour sandbox memory (1 vCPU+2 GiB = $0.095/h), serverless $0.05 per 1,000 calls, active storage $0.20/GiB-month, egress $0.07/GB; paused and stopped sandboxes are free. 20 forks at 2 vCPU/4 GiB for an hour is roughly $3.80, trivial against $20k credits, so cost is not a constraint, concurrency cap is.",
+    "evidence": "Billing page rates; Get Sandbox Usage page says paused/stopped time is free.",
+    "sources": [
+     "https://docs.archil.com/administration/billing.md",
+     "https://docs.archil.com/llms.txt"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Task brief says checkpoint/branch/diff are exposed as simple SDK calls; the docs show branches and diff only via CLI (`archil branches`, `archil diff`) and REST, with no documented TS SDK method for disk branches or diff. Sandbox fork() is the only SDK-level branch primitive found.",
+   "Task brief lists Instant File Synchronization (Dec 4) as a launch; it is absent from docs.archil.com llms.txt and the changelog (latest entries are Git hosting, Dec 2026). The only sync docs are Data Sources (bidirectional S3 sync, eventual, usually under 5 min).",
+   "docs describe a dedicated `fork` for stopped sandboxes with 'sandbox_fork_mounted' conflict, while the git SDK 'fork' is a different, repo-level primitive; do not confuse the two."
+  ],
+  "notFound": [
+   "Instant File Synchronization documentation or announcement (searched docs index, changelog, web)",
+   "Sandbox cold-start / fork wall-clock time (docs state only disk-level checkpoint 13 ms, branch 33 ms, serverless 82 ms)",
+   "Numeric API rate limits (limits page states none; only throughput limits)",
+   "A TypeScript SDK method for disk branch create or checkpoint diff, and any branch merge API",
+   "Windows mount client or Windows-specific gotchas",
+   "Hackathon-credit-specific limits (how $20k credits map to plan concurrency)",
+   "Archil Discord/community gotchas (not searched successfully)",
+   "Working code verified by execution: snippets below are assembled from docs, not run"
+  ]
+ },
+ {
+  "subquestion": "How have teams (Archil users or similar fork-and-snapshot tools such as E2B, Modal, Daytona, Morph Cloud 'Infinibranch', Firecracker snapshots, Neon branching) used forked environments for what-if simulation, Monte Carlo-style futures, agent swarms, financial stress tests or bank-run and market simulations? What did they show on screen, and how did they make the forks visible and believable to an audience?",
+  "summary": "Published precedent for fork-based what-if simulation is mostly systems research and developer tooling, not finance. Papers (Shepherd, BPO, Planarian/DeltaBox, the Kaffes position paper, Columbia BranchBench) frame forks as tree search or counterfactual rollouts. The LLM bank-run papers (Rajan & Ruano 2026; Kazinnik) have LLM depositors but no forking, and their visuals are curves and tables. WorldFork (a GitHub project) is the closest analogue to RUN's 20 futures: parent sim run to a fork point, N children with injected events, tree view. I found no demo that forks sandboxes for a bank run or financial stress test, and no screenshots of Morph, E2B or Daytona fork demos. What the sources offer is a visual and credibility grammar: a fork tree from a single parent snapshot, a per-branch outcome metric, a diff between branches, and an honest statement of limits. Several arXiv ids and the Morph claims come from search snippets or vendor pages, so verify them before citing on stage.",
+  "claims": [
+   {
+    "claim": "An LLM-depositor agent-based bank-run model exists in the literature, with network contagion and uninsured versus insured differences. It does not use sandbox forks.",
+    "evidence": "arXiv 2602.15066 (Ruano & Rajan, Feb 2026): depositors are constrained-LLM agents on a heavy-tailed network calibrated to March 2023 Twitter; higher within-bank connectivity makes cascades likelier and faster; sharp phase transition near 0.10 spillover; SVB/First Republic failure order reproduced. A search snippet gave uninsured withdrawal around 81% versus insured around 35%; I did not verify that in the abstract. The abstract does not name the LLM or the agent count.",
+    "sources": [
+     "https://arxiv.org/abs/2602.15066"
+    ],
+    "sourceType": "paper",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Generic snapshot tools are too slow for agent branching. Systems papers argue that fast, fork-aware state is the missing primitive for tree-search-style exploration, which supports presenting Archil's ms-scale branching as the enabler.",
+    "evidence": "Kaffes et al. (arXiv 2510.05556, a talk abstract) benchmarked six snapshot/restore mechanisms and say CRIU and container commits are 'not fast enough even in isolated testbeds' and fail in shared environments. It lists three open problems: fork semantics, external side effects, native forking. No numbers on the abstract page. Search snippets also describe DeltaBox (2605.22781) and Planarian (2609.35366), which I did not open.",
+    "sources": [
+     "https://arxiv.org/abs/2510.05556"
+    ],
+    "sourceType": "paper",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Forking a coupled agent-and-environment state for counterfactual replay is an accepted pattern in papers: fork at a decision point, change the action, roll out each sibling, compare outcomes.",
+    "evidence": "Shepherd (arXiv 2605.10913, Stanford/Manning): Git-like reversible traces, revert 'about 5x faster than docker commit and fork'. A counterfactual meta-agent replays from the changed point and beats MetaHarness on Terminal-Bench 2.0 by 12.8% with 58% lower wall-clock; CooperBench pass rate 28.8% to 54.7%. BPO (arXiv 2607.14171): snapshots the sandbox at high-entropy points, forks K alternatives, rolls each to termination, and beats GRPO/RLOO by 3.6-6.1 points using 38% fewer updates. K is not given on the page.",
+    "sources": [
+     "https://arxiv.org/abs/2605.10913",
+     "https://arxiv.org/abs/2607.14171"
+    ],
+    "sourceType": "paper",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Branch workloads fall into shallow fanout, deep speculative chains and MCTS-style trees. RUN's '20 forked futures' is a shallow fanout from one snapshot.",
+    "evidence": "Columbia DAPLab post (May 2026) names these three patterns. Its BranchBench results: Neon branch creation up to 25x slower and switching up to 1,500x slower on MCTS, a 20-active-branch limit, and 33 of 1,000 steps finished. Dolt had cheap branches but slow reads and joins. The 'thousands of branches' point is a projection, not a measurement.",
+    "sources": [
+     "https://daplab.cs.columbia.edu/general/2026/05/26/branchable-databases-arent-ready-for-agentic-workloads.html"
+    ],
+    "sourceType": "blog",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "The nearest existing visual precedent for 'N alternate futures from one fork point' is WorldFork, an open-source project. It runs a parent simulation to a fork point, then spawns N child simulations with injected events and persona moods, and shows a tree view with per-branch interaction graphs.",
+    "evidence": "Search-result descriptions of WorldFork (github.com/james-gui/WorldFork, worldfork.readthedocs.io): 'Monte Carlo tree search of the real world', live demo with a tree view. I did not open the repo or the docs. Related tree UIs: ForkMind (conversation DAG, node inspector, side-by-side branch diff, a one-command demo on pre-seeded data) and Pi Session Tree Browser.",
+    "sources": [
+     "https://github.com/james-gui/WorldFork",
+     "https://worldfork.readthedocs.io",
+     "https://github.com/Medhovarsh/forkmind"
+    ],
+    "sourceType": "blog",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Morph's Infinibranch is marketed as snapshot, branch and restore of whole VMs in under 250 ms, with an embeddable browser remote desktop for watching agents. I found no primary demo of parallel-agent or what-if use. A third-party directory attributes thousands of concurrent Lean environments to Math, Inc., which I could not confirm.",
+    "evidence": "Morph docs and blog excerpt: '<250 ms startup', OCI compatible, built-in remote desktop. An independent comparison site says the sub-250 ms claims cover specific operations and need testing. The Math, Inc. claim comes only from devtune.ai.",
+    "sources": [
+     "https://cloud.morph.so/docs/blog/authors/morph-team",
+     "https://cloud.morph.so/docs/documentation/instances/branch"
+    ],
+    "sourceType": "official",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Neon positions branching for 'what-if' and scenario analysis on production-like data and for agent checkpoints that rewind code and data together. Diverged branches are not auto-merged, and there is no public demo of mass what-if forking.",
+    "evidence": "Neon branching pages (snippets): 'Run simulations and answer What if questions'; checkpoints let users rewind code and data. The same results say Neon does not auto-merge diverged branches. A third-party post says about 80% of Neon databases are created by agents. I did not fetch the Neon pages.",
+    "sources": [
+     "https://neon.com/flow/branching-for-agents",
+     "https://neon.tech/branching"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Communication policy is itself a studied lever in LLM bank-run work, which supports RUN's 'recall the lie with a verified pass' and 'honesty-gated messages' steps as research-grounded.",
+    "evidence": "Kazinnik, 'Bank Run, Interrupted' (SSRN 2023; Management Science): LLM survey simulation; direct, personalized bank communications with strong reassurance and explicit survival clauses substantially reduce withdrawal intent. I got this from search snippets only, because the INFORMS and Stanford pages returned 403.",
+    "sources": [
+     "https://papers.ssrn.com/abstract=4656722",
+     "https://pubsonline.informs.org/doi/abs/10.1287/mnsc.2024.06807"
+    ],
+    "sourceType": "paper",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Broader LLM market-simulation papers show emergent bubbles, crashes and herding from agent actions. They support the 40-depositor cascade being credible, but none uses forking.",
+    "evidence": "TwinMarket (arXiv 2502.01506): individual actions lead to bubbles and recessions. Lopez-Lira (arXiv 2504.10789): LLM trader agents produce bubbles and underreaction. Agent Bazaar (arXiv 2605.17698): undercutting race leads to a wave of bankruptcies. StockSim (arXiv 2507.09255): open-source order-level simulator. All from search snippets.",
+    "sources": [
+     "https://arxiv.org/abs/2502.01506",
+     "https://arxiv.org/abs/2504.10789",
+     "https://arxiv.org/html/2605.17698",
+     "https://arxiv.org/abs/2507.09255"
+    ],
+    "sourceType": "paper",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Where sources comment on speed, E2B, Daytona and Modal describe parallel isolated sandboxes. Daytona is described as the most fork-native; a third-party review lists fork, pause/resume and snapshot. E2B is cited for restoring running processes, and Modal for scale. None of the hits showed a financial or Monte Carlo fork demo.",
+    "evidence": "Vercel and Modal guides plus a LogRocket comparison (all vendor or competitor content); one hit was a Devpost project named ForkLab, which returned 403. No Monte Carlo 'parallel futures' hackathon project was found.",
+    "sources": [
+     "https://blog.logrocket.com/comparing-ai-agent-sandbox-platforms-e2b-modal-daytona-and-more/",
+     "https://modal.com/docs/examples/harbor_evals",
+     "https://devpost.com/software/forklab"
+    ],
+    "sourceType": "blog",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Speed claims conflict. Morph's under-250 ms and Shepherd's 5x are vendor or author claims, and Kaffes et al. say generic tools are too slow. The Columbia benchmark found Neon branch creation up to 25x slower and capped at 20 active branches. Treat all latency numbers as workload-specific.",
+   "Neon markets what-if scenario branching, yet the Columbia benchmark says no measured system combines cheap many-branch creation with fast branch-local performance. The thousands-of-branches need is projected, not demonstrated.",
+   "Neon declines to merge diverged branches as unsafe, while research frames forks as disposable rollouts that are compared and discarded. RUN's forks fit the second model: they are read-only futures and nothing is merged back."
+  ],
+  "notFound": [
+   "Any demo, post-mortem or hackathon entry that forks sandboxes or disks to run bank-run or financial stress-test futures",
+   "Screenshots or recorded demos of Morph Infinibranch, E2B or Daytona fork-based what-if simulations; the Morph blog excerpt described no demo",
+   "Primary-source confirmation of the Math, Inc. thousands-of-Lean-environments claim",
+   "Full-text details of DeltaBox, Planarian and 'Returning to Development States' (only search snippets seen)",
+   "Agent counts, model names and figures from arXiv 2602.15066 beyond the abstract",
+   "Contents of WorldFork's repo and docs, ForkLab on Devpost and the Management Science page (403 or not opened)",
+   "Any peer-reviewed paper on Monte Carlo over forked LLM-agent environments for financial forecasting"
+  ]
+ },
+ {
+  "subquestion": "What have judges at tokens& hackathons (and earlier events at Monk, NYC) rewarded? Who won, what did their demos look like, how long were the demos, how were the judging rubric and sponsor tracks run, and what does the Agentic Finance Hack page say about today's rules, judging format, schedule (11:00-4:30) and other sponsors (You.com, Cognee, Oasis, MongoDB)?",
+  "summary": "The Agentic Finance Hack page (luma.com/financehack, by tokens&, Dec 5 2026, Flatiron District NYC) fixes the schedule: doors 9:30, kickoff 11:00, lunch 1:30, submission 4:30, finalist demos and judging 5:00, awards 7:00. Teams are 2-4 people. The page publishes no prizes, rules, rubric or demo length. Hunter Leath (Archil) is a listed judge and speaker, alongside judges from Monk, Coder, Cognee, You.com, MongoDB, Google and AWS. That is one judging panel for everything, so one demo has to serve both the main judges and Archil. This is inferred from the single listed panel and the single 5:00 finalist round, not from an explicit statement. Oasis is not listed as a sponsor, and Monk is a sponsor/judge (AR automation), not confirmed as the venue. I found no winners, demo recordings or demo-length rules for any past tokens& event. Sibling tokens& NYC hacks (Self Improving Agents, Agentic Engineering) use the same day shape, with finalist presentations and invite-only judges, but publish no rubric either.",
+  "claims": [
+   {
+    "claim": "Agentic Finance Hack schedule is 9:30 doors, 11:00 hacking, 1:30 lunch, 4:30 submission, 5:00 finalist demos and judging, 7:00 awards; teams of 2-4; fully in person, Flatiron District NYC.",
+    "evidence": "Luma page luma.com/financehack fetched; tokens& calendar lists venue as Flatiron District, New York.",
+    "sources": [
+     "https://luma.com/financehack",
+     "https://luma.com/tokensand"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "supported: luma.com/financehack lists 9:30 AM doors and opening remarks, 11:00 AM kickoff and hack, 1:30 PM lunch, 4:30 PM project submission, 5:00 PM finalist demos and judging, and 7:00 PM awards and closing. It says teams of 2-4 and fully in-person in New York, NY. The exact address is shown only after registration. The page also says attendees must apply and be approved, and capacity is strictly limited. luma.com/tokensand lists the event with the location 'Flatiron District' and no city name. 'NYC' therefore comes from the financehack page and 'Flatiron District' from the calendar page, which is a small combination of the two. Both are consistent with the claim."
+   },
+   {
+    "claim": "Judging is a single combined panel including Hunter Leath (Archil), Veljko Kovac (Cognee), Patrick Donohoe (You.com), two MongoDB judges, three Monk judges, two Coder judges, two Google and one AWS judge. No separate sponsor-track format is documented, so one finalist demo likely serves everyone.",
+    "evidence": "Judges list on Luma page; no prizes, rules, rubric or demo length are published there.",
+    "sources": [
+     "https://luma.com/financehack"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "supported: The judges list matches the claim: Hunter Leath, Founder, Archil; Veljko Kovac, Head of FDE, Cognee; Patrick Donohoe, AI Engineer, You.com; 2 MongoDB (Carolina Obregon, Iryna Z.); 3 Monk (Jeffrey Chi, Francesco Coacci, Oat Wongsajjathiti); 2 Coder (Douglas Luman, Noah Jenkins); 2 Google (Dhanushikka Ravichandiran, Michelangelo Conserva); 1 AWS (Pradeep Dhananjaya). The page does not document prizes, a rubric, demo length or sponsor tracks. It lists partners (Google DeepMind, Coder, Monk, Nimble, MongoDB, Cognee, Archil, You.com) and does not mention Oasis. 'Single combined panel' and 'one demo likely serves everyone' are inferences from the absence of track details. The claim hedges the second with 'likely', so this is acceptable. It should not be read as the page stating the format."
+   },
+   {
+    "claim": "Sponsors listed: Google DeepMind, Coder, Monk (AI accounts receivable automation), Nimble, MongoDB, Cognee, Archil, You.com. Oasis is not listed. Focus areas: markets/trading, agentic payments, compliance/financial crime, finance ops.",
+    "evidence": "Sponsor and focus-area sections of the Luma page.",
+    "sources": [
+     "https://luma.com/financehack"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Monk appears as a sponsor and judge organization (Jeffrey Chi, Francesco Coacci, Oat Wongsajjathiti), not confirmed as the venue. The address is hidden until approval, and the calendar lists Flatiron District.",
+    "evidence": "Luma judges list; tokens& calendar shows Flatiron District with no venue name.",
+    "sources": [
+     "https://luma.com/financehack",
+     "https://luma.com/tokensand"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Past tokens& NYC hacks followed the same day shape (submission 4:30, finalist presentations, evening awards) with invite-only judging and no published prize, rubric or demo-length details.",
+    "evidence": "Self Improving Agents Hack: 4:30 submission, 5:00 finalists and judging, 7:00 awards. Agentic Engineering Hack: 4:30 due, 7:00 awards, 'judging participation is invitation only'.",
+    "sources": [
+     "https://luma.com/nychack",
+     "https://luma.com/nycagenthack"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Your premise puts the hack 'at Monk', but the tokens& calendar lists only Flatiron District, and Monk appears as a sponsor and judge rather than a named venue.",
+   "Your premise lists Oasis as a sponsor. It is absent from the Luma page. A search result about the hack on oazis.app is an event-listing site, not Oasis the sponsor.",
+   "The allai.events mirror lists no judges or sponsors, while the Luma page lists both, so the Luma page is the authoritative one."
+  ],
+  "notFound": [
+   "Winners of any past tokens& hackathon (none published in searches).",
+   "Demo length for finalist demos (not stated anywhere).",
+   "Judging rubric or criteria and per-sponsor prize details, including any Archil track prize at this hack.",
+   "Exact venue address (hidden until approval).",
+   "Earlier events at Monk in NYC (nothing found).",
+   "Oasis as an event sponsor."
+  ]
+ },
+ {
+  "subquestion": "Using the API facts and the winning patterns, which 4-6 Archil-native designs for RUN can be built in 5.5 hours, ranked by wow against risk? Example candidates: each depositor agent's memory on a shared Archil disk; RUN's 20 forked futures as 20 real disk branches or sandboxes with a live fork timeline and archil diff of the winning branch; checkpoint the bank before the headline so judges can 'rewind the run' and replay with the brake; Patient Zero trace as a git history of the rumour on Archil serverless git; the war-room audit log kept on Archil. For each design, give the minimum viable integration, a fallback if the API fails on stage, an hour-by-hour split for 4 people, the exact 20-second demo moment, and a README 'How we use Archil' section with measured numbers.",
+  "summary": "Six Archil-native designs for RUN are buildable in 5.5 hours; I'm recommending a stack of three that share one skeleton: (A) 20 futures as 20 real disk branches or sandbox forks, with a live fork timeline and an `archil diff` of the winner; (B) a checkpoint taken before the headline, so judges can rewind the run and replay it with the brake; (C) the Patient Zero rumour as a commit history on Archil serverless git. These beat the Teleport, Day Route Planner and Model Derby precedents because they use branching as the core of RUN's logic (test 20 futures, then act). The ranking and the hour split are my own design judgement; nothing here is taken from an Archil source except the API facts below. The doc facts I fetched: checkpoint is about 13 ms and branch about 33 ms, `archil diff` and the diff REST endpoint exist, sandbox fork is POST /api/sandboxes/{sid}/fork, git SDK methods are `repos.create`, `commit`, `log`, `refs`, `fork`, `compare`, and the free tier allows 30-minute sandbox sessions and 5 disks. Biggest risks: branch and checkpoint calls are documented as CLI only (use the REST API or the `disk` SDK instead), the free tier may cap concurrent forks (get Hunter to lift limits on stage), and a branch is not a security boundary, so each fork should be real compute, not just a name. Every design below needs a Mongo/in-memory fallback so the demo never depends on one Archil call.",
+  "claims": [
+   {
+    "claim": "Checkpoints (~13 ms median) and branches (~33 ms median) are cheap and independent of disk size, so 20 branches is trivially fast. But the docs describe branch creation, checkpoint list and diff as CLI commands, and say TypeScript, branch-listing, merge and restore are not documented on that page.",
+    "evidence": "Branches & Checkpoints page: 'archil branches create dsk-... exp-1 --from-checkpoint pre-migration'; 'Not documented: a TypeScript SDK, a branch-listing command, merge, and restore'. No deletion of branches/checkpoints yet.",
+    "sources": [
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "archil diff has a REST endpoint (GET /api/disks/{id}/checkpoints/{from}/diff/{to}?branch=) returning entries with change/kind/path/old/new, both checkpoints must be on the same branch, and it can 503 with checkpoint_not_flushed (retry). So a 'diff of the winning future' must diff checkpoints within each branch (e.g. before-brake vs after-brake), not branch against branch.",
+    "evidence": "Endpoint doc: same-branch requirement, 503 'checkpoint_not_flushed', metadata-only entries; content readable via S3 GetObject with versionId=checkpoint name in bucket {disk}.{branch}.",
+    "sources": [
+     "https://docs.archil.com/api-reference/disks/checkpoint-diff.md",
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Sandbox fork is a real API (POST /api/sandboxes/{sid}/fork, optional checkpoint, wait=true) and forks can be forked. Day Route Planner forked 35-50 microVMs from one base in about a second, so 20 forks is within precedent. No official fork latency or concurrency limit is documented; free-tier sandbox sessions are 30 minutes and 5 disks per region.",
+    "evidence": "Fork API page lists 409/503 no_capacity errors and no latency figure; Day Route Planner README claims 35-50 microVMs forked 'in about a second'; limits page: free tier 30-min sessions, 5 disks/region.",
+    "sources": [
+     "https://docs.archil.com/api-reference/sandboxes/fork-sandbox.md",
+     "https://github.com/kolumba-ai/archil-day-route-planner",
+     "https://docs.archil.com/reference/limits.md"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Parallel-agents guide gives the TypeScript fork pattern (`import * as archil from 'disk'`; find base via listSandboxes; Promise.all(base.fork({name}))), says keep project files on the root filesystem because it is copied into every fork, a stopped base works as a free template, and delete forks before the base.",
+    "evidence": "Guide code: `const forks = await Promise.all(approaches.map(({name}) => base.fork({name})))`; error 'sandbox has dependent forks'; fork API: only the internal root disk is branched, external mounts are not isolated.",
+    "sources": [
+     "https://docs.archil.com/guides/agents/parallel-agents.md",
+     "https://docs.archil.com/api-reference/sandboxes/fork-sandbox.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Archil serverless git has a TS SDK (archil.git.repos.create, repo.commit, repo.log, repo.refs, repo.fork, repo.compare with patch), so the Patient Zero rumour history can be real commits (one commit per hop: who told whom, file = agent memory). Commit file format and branch creation are not clear from the SDK page; verify in the commit guide first.",
+    "evidence": "Git SDK reference table of methods; the fetch noted 'files format and author shape not defined here' and no direct create-branch method.",
+    "sources": [
+     "https://docs.archil.com/git/sdk.md",
+     "https://docs.archil.com/git/commits.md"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "The Best Use winner (Teleport) won by treating the shared Archil disk as the only state and publishing a table of tested Archil behaviours (rename not single-winner, link() unsafe, directory listings cached up to 5 min, fsync'd data survives SIGKILL) with measured results (50 agents killed, 0 work lost, 178 duplicate claims blocked). RUN's README needs the same: measured numbers and a surprises table.",
+    "evidence": "Teleport README 'what we learned' table and results table; 3.5-minute video demo with kill-and-replace beat.",
+    "sources": [
+     "https://github.com/arnxv0/teleport"
+    ],
+    "sourceType": "own-data",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Day Route Planner's winning UI element was a live Technical tab: a fork timeline showing checkpoints, base sandbox, each route sandbox as fork then run, fork times, storage written vs full copies, and which sandboxes were kept (winners plan-1..4, rest deleted). RUN's 3D screen can show the same as a branching tree of 20 futures.",
+    "evidence": "README: 'live timeline of disk checkpoints, search branches, base sandbox, every route sandbox'; winners kept, losers deleted.",
+    "sources": [
+     "https://github.com/kolumba-ai/archil-day-route-planner"
+    ],
+    "sourceType": "own-data",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Branches are not a security boundary: credentials cover the whole disk, so an 'honesty gate' or audit claim cannot rely on branch isolation. Individual branches/checkpoints cannot be deleted, so name them uniquely per run (checkpoint names must be unique within a branch) and never reuse a disk across rehearsals without a fresh disk (free tier allows 5).",
+    "evidence": "Docs: 'Not a security boundary... use separate disks'; 'Deleting individual branches or checkpoints isn't supported yet'; 'Checkpoint names must be unique within their branch'.",
+    "sources": [
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Ranked designs. 1) Futures-as-branches + fork timeline + winner diff (wow 9, risk 5). 2) Rewind-the-run checkpoint before the headline, replay with brake on a branch (wow 8, risk 3). 3) Patient Zero as git history on Archil serverless git (wow 7, risk 4). 4) War-room audit log on an Archil disk with a checkpoint per incident, diffable (wow 5, risk 2). 5) Depositor agent memory on a shared disk, one dir per agent, killed and resumed Teleport-style (wow 6, risk 4). 6) Futures as 20 sandbox forks each running a sim (wow 9, risk 8, stretch). Scores are my judgement, not sourced.",
+    "evidence": "Judgement from API facts (CLI-only branch ops, unknown fork limits) and winner patterns (state-on-disk, fork timeline). Plan: hour 0-1 spike REST+SDK calls; 1-3 build designs 1+2 with fallback; 3-4 design 3 or 4; 4-4:30 README numbers + rehearse.",
+    "sources": [
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md",
+     "https://github.com/arnxv0/teleport",
+     "https://github.com/kolumba-ai/archil-day-route-planner"
+    ],
+    "sourceType": "own-data",
+    "strength": "weak",
+    "key": true,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "The branches doc says branch creation/checkpoint/diff are CLI commands and TS is 'not documented', while the diff has a REST endpoint and the sandbox fork has a TS SDK example; I could not confirm a TS call for disk branch create. Shelling out to the `archil` CLI from Node is the safe route.",
+   "Day Route Planner claims 35-50 forks in about a second, but the official fork API page gives no latency figure and lists 503 no_capacity; the claim is the team's own, not Archil's.",
+   "The fork API says forks only branch the internal root disk and external mounts are not isolated, while the checkpoint docs say sandboxes with mounted disks must be stopped before forking. Use root-filesystem state for forks, or separate disk branches, not both."
+  ],
+  "notFound": [
+   "No RUN repo or analytics were queried (not in this checkout); the integration estimates are design judgement, not measured on our code.",
+   "No TypeScript call for creating a disk branch or checkpoint (only CLI and REST diff documented).",
+   "No official fork latency, concurrent sandbox limit, or branch-count limit; free-tier fork behaviour untested.",
+   "No per-sandbox or per-GB pricing figures were fetched (billing page not read).",
+   "No measured numbers for RUN yet; the README section must be filled with real timings after the hour-1 spike.",
+   "Instant File Synchronization (Dec 4) and Archil webhooks were not read."
+  ]
+ },
+ {
+  "subquestion": "What makes sponsor judges (Archil especially) score a project as superficial or 'logo-slapping' rather than a real use? Look at sponsor-judge comments, hackathon judging post-mortems and blog posts on winning sponsor prizes. Also cover the live-demo risks specific to Archil-backed demos: network failures, mount latency, rate limits, hackathon Wi-Fi, a fork count too low to impress, numbers that can't be checked. What evidence (a live fork counter, a measured ms figure, diff output, a kill-a-sandbox test) proves the use is real?",
+  "summary": "I found no sponsor-judge post-mortem that defines \"logo-slapping\" for Archil or any other sponsor. The best evidence is indirect: Microsoft's hackathon-organizer tips, generic demo-failure guides, and my own reading of the two Archil winners' READMEs (Teleport and Day Route Planner). Teleport reads as the strongest use because it tested Archil's real behavior and reported surprises, such as a 5-minute directory-listing cache, a rename race and write durability after SIGKILL. It also includes a kill test (50 sandboxes killed, 0 work lost). All of its numbers are self-reported, with no raw logs. Day Route Planner shows the weak pattern: its sandbox mode is opt-in, the default path never touches Archil, and its \"about a second\" fork and 35-50 sandbox claims have no logs or screenshots attached. The practical conclusion is to make Archil the only state or mechanism the demo cannot run without, then put checkable proof on screen: a live fork counter, ms figures from timestamps in the code, `archil diff` output, and a kill-a-sandbox test with a verifiable invariant. Also record a backup video of the demo and rehearse with venue Wi-Fi in mind. The Wi-Fi advice rests on generic guides, because none of them covered Archil mount latency or rate limits.",
+  "claims": [
+   {
+    "claim": "The Archil Best Use winner (Teleport) backs its Archil use with tested behavior and a kill test, not with claims about Archil being involved.",
+    "evidence": "README has a smoke_archil.py assumptions-vs-observed table: two sandboxes both won the same rename, link() gave wrong contents, directory listings cached up to 5 min, data survived SIGKILL after fsync. Kill runs: S&P 500 lost all 50 machines, OpenAlex Nigeria lost 13, world-universities lost 2, all with 0 work lost. 178 duplicate claims were blocked. This is self-reported; the README does not define 'work lost' and shows no raw logs.",
+    "sources": [
+     "https://github.com/arnxv0/teleport"
+    ],
+    "sourceType": "own-data",
+    "strength": "medium",
+    "key": true,
+    "check": "supported: The README (raw main) has the assumptions-vs-observed table. Two sandboxes both won the same rename. link() gave one writer the other's contents. Directory listings were cached up to 5 min. Data survived SIGKILL after fsync. The results table matches the claim: S&P 500 lost all 50 agents' machines, OpenAlex Nigeria 13, world universities 2, all with Work lost = 0. It also says 178 duplicate claims were blocked in the 50-agent run. The caveats hold: the numbers are self-reported, 'work lost' is not defined, and no raw logs are shown. The README says nothing about a prize, so the 'Best Use winner' label comes from outside it and I did not check it. I also did not open teleport/smoke_archil.py."
+   },
+   {
+    "claim": "Day Route Planner (Technical Execution winner) shows the weak-proof pattern: Archil is optional in the default path and the headline numbers are unbacked.",
+    "evidence": "Routes run in Archil sandboxes only when PLANNER_ROUTES=sandboxes is set; the default is local copy-on-write. The README claims '35 to 50 microVMs per request' and 'about a second' per fork but includes no benchmark, log or screenshot. Its counts are ambiguous (35-50 per request vs. forks per key-stop pair). Cleanup of losing sandboxes is unverified.",
+    "sources": [
+     "https://github.com/kolumba-ai/archil-day-route-planner"
+    ],
+    "sourceType": "own-data",
+    "strength": "medium",
+    "key": true,
+    "check": "overstated: Partly right. Archil sandboxes run only with PLANNER_ROUTES=sandboxes, and the README's .env table lists the setting as optional. It says '35 to 50 microVMs per request, forked ... in about a second' and shows no benchmark, log or screenshot. It also says the rest of the sandboxes are deleted, with no proof. The README does not state that local copy-on-write is the default, so that is inferred. The count is ambiguous: one fork per two-stop pair versus '35 to 50 per request'. Two points work against 'unbacked'. The README describes a Technical tab that shows fork times and storage written compared with full copies live. It also lists a sandbox test runner (run_tests.py --sandboxes). I did not open the code or tests to see what they record. The accurate wording is that the README gives no static evidence of the numbers. 'Technical Execution winner' is not in the README, and I did not check it."
+   },
+   {
+    "claim": "Hackathon organizers advise explicitly stating how you use the sponsor technology in the pitch, and warn judges catch fake or faked claims.",
+    "evidence": "Microsoft organizer tips: 'make sure you explicitly state how you use their API. I've seen too many presentations which forget to mention how they use a particular technology.' Also: 'Don't lie and say you used a particular technology when you didn't'; 'Be prepared to answer any questions about the technologies you used'; 'Don't make JPEGs and pretend it's a real app.'",
+    "sources": [
+     "https://learn.microsoft.com/en-us/archive/blogs/matt-harrington/tips-for-winning-hackathons"
+    ],
+    "sourceType": "blog",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Generic demo guides say to record a backup video and plan for live-demo failure, and that judges care how you handle a failure.",
+    "evidence": "Reskilll guide: 'Record a backup video before presenting'; if the demo crashes, switch to it ('Let me show you a recorded demo while we fix this') and resume live if it recovers. It penalizes going over time, showing a terminal or code editor, and saying 'it's not working right now but normally it does.' AngelHack's guide advises recording the video twice and walking the live demo 5 times. Search summaries said venue Wi-Fi is unpredictable; the Reskilll article itself did not mention Wi-Fi.",
+    "sources": [
+     "https://blogs.reskilll.com/hackathon-demo-presentation-tips-pitch-3-minutes-win-2026/",
+     "https://angelhack.com/blog/hackathon-tips-for-winners/"
+    ],
+    "sourceType": "blog",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Guides advise a creative, non-core use of a sponsor API and talking to the sponsor on-site, but none address how judges penalize shallow integration.",
+    "evidence": "Search results included: sponsors favor 'a lot of creativity in making a non-core function extremely interesting'; meet sponsors on Saturday morning. The search summary stated the sources 'don't cover whether judges penalize shallow integrations.' Several of these results were SEO-style blogs.",
+    "sources": [
+     "https://learn.microsoft.com/en-us/archive/blogs/cdndevs/how-to-steal-the-microsoft-api-prize-at-hack-the-north",
+     "https://lob.com/blog/hackathon-playbook-part1"
+    ],
+    "sourceType": "blog",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Sources disagree on whether a recorded demo should only back up the live one or replace it (the LevelUp post argues for replacing; most guides say back up only).",
+   "Day Route Planner won Technical Execution despite weak, unlogged proof, so proof quality may not be what decides every prize; Teleport's concrete tests won Best Use. I have only the READMEs, not the judges' reasoning."
+  ],
+  "notFound": [
+   "Any Archil judge or founder (Hunter Leath) statement on what counts as superficial use",
+   "A post-mortem or sponsor-judge comments on logo-slapping at any hackathon",
+   "Archil-specific live-demo failure reports (mount latency, rate limits, Wi-Fi) from any team",
+   "Archil's own announcement of the Nov 10 winners with judging rationale (the Archil search returned nothing relevant)",
+   "Any evidence on what tokens& hackathon judges rewarded in the past",
+   "Whether Archil judges penalize recorded demos or require a live demo"
+  ]
+ },
+ {
+  "subquestion": "Does Archil offer hackathon credits or raised sandbox limits today (how do $20k credits map to plan tier and concurrent forks), and can Hunter Leath or Archil staff on site confirm or lift the 5-concurrent-sandbox free cap before 11:00? Also, can a fork-per-branch run on the Archil serverless exec path at 20+ parallelism within the free tier?",
+  "summary": "Archil's public docs show no hackathon-credit mechanism and no public path to lift the sandbox cap. The pricing and billing pages give Free = 5 concurrent sandboxes, Developer ($10/mo minimum) = 20, Team ($500/mo) = 250, Enterprise = unlimited. Credits exist only as an Enterprise prepaid balance shown in a billing API example, so how $20k of credits maps to a plan or fork count is not documented. Free-tier hard caps are 1,000 serverless calls and 1 vCPU-hour of sandbox compute. Sandbox-fork concurrency is capped by the plan's concurrent-sandbox limit. Serverless exec has no published concurrency cap on any plan, and the docs say each disk can run hundreds of commands in parallel (raisable to thousands), so 20+ parallel execs fit within the free tier. They would burn the 1,000-call free cap quickly if you loop. Archil's limits page says concurrency limits and most other limits can be raised via support@archil.com, so the practical move is to ask Hunter or Archil staff on site, or email, before 11:00. I found nothing confirming on-site hackathon provisioning, and nothing public about this event. Design implication: build the core around serverless exec (20 to 40 parallel disk.exec calls on a shared disk, with an Archil checkout or branch per future if the branches API allows it). Treat real sandbox forks as a stretch that is gated on getting a Developer-plan upgrade or a raised cap.",
+  "claims": [
+   {
+    "claim": "Concurrent sandbox limits by plan: Free 5, Developer 20, Team 250 (+500 per $500/mo block), Enterprise unlimited.",
+    "evidence": "archil.com/pricing and docs.archil.com/administration/billing table both list 5 / 20 / 250 / Unlimited; Developer $10/mo minimum, Team $500/mo.",
+    "sources": [
+     "https://archil.com/pricing",
+     "https://docs.archil.com/administration/billing"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Free tier hard caps: 1,000 serverless tool calls, 1 vCPU-hour and 2 GiB-hours of sandbox compute per month, 30-minute sessions, no overage, default-size execs only.",
+    "evidence": "Pricing page: 'Included usage with hard caps, no overage'; 1,000 serverless tool calls; sessions up to 30 minutes. Serverless docs: free tier rejects larger sizes with 403 tool_call_size_limit_exceeded.",
+    "sources": [
+     "https://archil.com/pricing",
+     "https://docs.archil.com/compute/serverless-execution"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Serverless exec has no published concurrency cap: each disk runs 'hundreds of commands in parallel', raisable to thousands on request; every disk.exec is a fresh microVM, median 82 ms end-to-end for the default pooled image, 331 ms first call on a new disk.",
+    "evidence": "Serverless execution doc concurrency and cold-start sections. No separate Free-tier concurrency cap is listed. 5 min max per command; 2 vCPU/4 GiB default.",
+    "sources": [
+     "https://docs.archil.com/compute/serverless-execution",
+     "https://docs.archil.com/reference/limits"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Cost of a 20-way serverless fan-out against the free tier: $0.05 per 1,000 calls on paid plans, free tier hard-capped at 1,000 calls, so about 50 runs of 20 futures before the cap.",
+    "evidence": "Pricing page: Free 1,000 tool calls hard cap; Developer/Team $0.05 per 1,000 calls. 1,000 / 20 = 50 rehearsals (arithmetic is mine).",
+    "sources": [
+     "https://archil.com/pricing"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "No documented hackathon credit program or promo code; credits appear only as an Enterprise prepaid balance in a billing API example, so mapping '$20k credits' to plan tier or fork count is undocumented.",
+    "evidence": "Billing page mentions credits only in a billing API example for an Enterprise contract and has no promo-code section; no hackathon page in docs.archil.com/llms.txt index; web searches for Archil hackathon credits returned nothing relevant.",
+    "sources": [
+     "https://docs.archil.com/administration/billing",
+     "https://docs.archil.com/llms.txt"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "supported: The billing page mentions credits only in the billing API summary (example Enterprise contract with 25,000 credits per month) and has no promo-code or hackathon section. The llms.txt index has no hackathon, credits or promo page. API pages mention 'prepaid credit' only as billing mechanics. The claim that web searches found nothing was not rechecked. Absence in docs does not rule out an on-site arrangement, and nothing here addresses whether Hunter Leath or staff can lift the cap before 11:00. That needs asking them directly."
+   },
+   {
+    "claim": "Archil says most limits, including unlisted concurrency numbers, can be raised by contacting support@archil.com; so asking staff on site is plausible, but no confirmation exists that they will lift the cap for this event.",
+    "evidence": "Limits page: 'Most of these limits can be raised', concurrency/forks/rate limits unlisted and point to support@archil.com. Nothing found on tokens& providing Archil provisioning.",
+    "sources": [
+     "https://docs.archil.com/reference/limits"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Fork mechanics: fork = checkpoint (~13 ms) + branch (~33 ms) plus pause and boot time; a sandbox with mounted disks must be stopped before forking (409 sandbox_fork_mounted); a sandbox with forks cannot be deleted; sandbox boot time is not documented.",
+    "evidence": "Sandbox introduction doc fork semantics and cold-start sections. TS: archil.createSandbox, sandbox.fork({name}).",
+    "sources": [
+     "https://docs.archil.com/compute/sandboxes/introduction"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "The Teleport winner ran 50 sandboxes at once with no mention of plan, credits or limits in its README, so how it obtained that concurrency is unknown. A third-party aggregator listing repeats the 20-concurrent Developer figure.",
+    "evidence": "Teleport README: 50 agents, one per Archil sandbox, sandboxes shut down after 30 minutes; no pricing, plan or quota information. Startup Atlas (kingy.ai, third-party, last checked 2026-10-26) lists Developer 20 / Team 250.",
+    "sources": [
+     "https://github.com/arnxv0/teleport",
+     "https://kingy.ai/startups/archil-com/"
+    ],
+    "sourceType": "blog",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "One search summary claimed Archil's official pricing is pay-as-you-go at $0.20 per GiB-month with no sandbox cap; the fetched pricing and billing pages show the Free/Developer/Team/Enterprise tiers with concurrent-sandbox limits (storage $0.20/GiB-month is a separate rate). The tier table is the better source.",
+   "Free-tier statements differ in detail: the Free plan caps sessions at 30 minutes, but the sandbox docs list a 24-hour maximum for other plans, so there is no single universal session length."
+  ],
+  "notFound": [
+   "Any Archil hackathon credit program, promo/redeem code, or documentation on how $20k credits map to a plan tier or concurrent forks",
+   "Any public statement from Hunter Leath or @archildata about lifting sandbox caps for hackathons (X posts not reachable via search)",
+   "Any page for the tokens& Agentic Finance Hack mentioning Archil provisioning",
+   "Documented sandbox boot/cold-start time and a published fork-concurrency or fork-rate limit",
+   "The Archil Holiday Hackathon page, rules or credits",
+   "Documentation of serverless exec concurrency numbers or a documented Free-tier concurrency cap (the docs only say 'hundreds' per disk)"
+  ]
+ },
+ {
+  "subquestion": "What is the verified, executed TypeScript path for a disk branch or sandbox fork plus exec (package `disk`): exact method names, auth and region setup, fork wall-clock time, and how a checkpoint is created and restored (rewind) from code rather than CLI, run once against a real account?",
+  "summary": "I could not execute anything: no Archil account or API key exists in this environment (ARCHIL_API_KEY unset), so every item below comes from official docs and the OpenAPI spec, not from a run. The `disk` npm package is a pure-JS control-plane SDK (Node 22.19+). It is constructed as `new Archil({apiKey, region})`, and I found no `region` format other than `aws-us-east-1` style. It exposes `createSandbox`, `getSandbox`, `listSandboxes`, `sandbox.exec`, `sandbox.fork({name, labels})`, `pause`, `resume`, `stop`, `delete`, plus `getDisk` and disk exec. Sandbox fork is documented (POST /api/sandboxes/{sid}/fork, optional `checkpoint`, `wait=true`), and the fork is a disk branch made from a checkpoint. Checkpoint creation and branch creation are NOT in the OpenAPI spec (the only checkpoint endpoint is diff, GET /api/disks/{id}/checkpoints/{from}/diff/{to}, with `branch` query, paging, entries with change/kind/path/old/new). They exist only as `archil` CLI commands: `archil checkpoints create <MOUNTPOINT> <NAME>` requires a mounted disk, while `archil branches create <DISK_ID> <NAME> --from-checkpoint` and `archil diff` work with an API key alone. No restore or rewind command exists: rewind has to be built as a new branch from an old checkpoint (mounted with --branch, or read via S3 GetObject versionId=<checkpoint>). Deleting branches or checkpoints is unsupported. The only measured numbers are Archil's own claims: checkpoint ~13 ms median, branch ~33 ms median, and no sandbox fork or boot time is published, so the README ms numbers must come from our own timing run.",
+  "claims": [
+   {
+    "claim": "Package `disk` is the TS SDK: Archil client with apiKey+region, createSandbox/getSandbox/listSandboxes, sandbox.exec/fork/pause/resume/stop/delete; Node 22.19+, regions aws-us-east-1, aws-us-west-2, aws-eu-west-1, gcp-us-central1; sandboxes only in the three AWS regions.",
+    "evidence": "SDK pages list `new Archil({apiKey, region:'aws-us-east-1'})`; sandbox intro shows `archil.createSandbox({name, baseImage, vcpuCount, memSizeMiB})`, `sandbox.exec(...)` returning stdout, `sandbox.fork({name, labels})`; parallel-agents guide lists sandbox regions as 3 AWS ones.",
+    "sources": [
+     "https://docs.archil.com/sdks/typescript.md",
+     "https://docs.archil.com/sdks/overview.md",
+     "https://docs.archil.com/compute/sandboxes/introduction.md",
+     "https://docs.archil.com/guides/agents/parallel-agents.md"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Sandbox fork REST: POST /api/sandboxes/{sid}/fork?wait=true, body {name, checkpoint?}. Passing a saved checkpoint (from pause/stop/describe) forks without touching the source; without it the server pauses and resumes the running source. A sandbox with extra mounted disks must be stopped first; only the root disk is branched.",
+    "evidence": "Fork page: 'Forks a sandbox by checkpointing it and creating an isolated writable disk branch'; 202 returns Sandbox; 409 codes sandbox_fork_mounted, sandbox_fork_checkpoint.",
+    "sources": [
+     "https://docs.archil.com/api-reference/sandboxes/fork-sandbox.md",
+     "https://docs.archil.com/api-reference/openapi.yaml"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Checkpoint creation and branch creation have no REST endpoint or TS SDK method in the published OpenAPI spec (only diff, disk exec, sandboxes etc.). They are CLI-only: `archil checkpoints create <MOUNTPOINT> <NAME>` needs a mounted disk; `archil branches create <DISK_ID> <NAME> --from-checkpoint <CP> [--from-branch]` needs only API key + region. So the demo wrapper must shell out to the archil CLI (or mount) from Node.",
+    "evidence": "openapi.yaml disk paths: list/create/get/delete disk, share, prefetch, checkpoints/{from}/diff/{to}, users, exec, grep; none for checkpoint or branch create. CLI reference documents checkpoints create/list and branches create/list only.",
+    "sources": [
+     "https://docs.archil.com/api-reference/openapi.yaml",
+     "https://docs.archil.com/reference/archil-cli.md",
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "There is no restore/rewind command. Rewind must be modeled as creating a new branch from an earlier checkpoint and mounting (--branch) or reading it (S3 GetObject with versionId=<checkpoint>, bucket {disk}.{branch}, same API key). Deleting branches/checkpoints is not yet supported.",
+    "evidence": "CLI reference: no restore/rollback/delete; concept page: 'Deleting individual branches and checkpoints isn't supported yet'; S3 page: versionId names a checkpoint, 404 NoSuchVersion until committed; listing a checkpoint needs a branch from it.",
+    "sources": [
+     "https://docs.archil.com/reference/archil-cli.md",
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md",
+     "https://docs.archil.com/protocols/s3-api.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Diff exists as REST (GET /api/disks/{id}/checkpoints/{from}/diff/{to}?branch=&max-keys=&continuation-token=) returning entries {change: added|removed|modified|renamed|copied, kind, path, from, old/new{mode,size}, changed[]}, paged and unordered; both checkpoints must be on the same branch (so winner-vs-loser diff across branches is not directly supported). Can 503 with checkpoint_not_flushed, so retry. CLI `archil diff` (client >=0.10.7) gives git-style patch or --name-status.",
+    "evidence": "checkpoint-diff page and OpenAPI getCheckpointDiff; key needs disk:read:{id} scope.",
+    "sources": [
+     "https://docs.archil.com/api-reference/disks/checkpoint-diff.md",
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Only Archil's own timings exist: checkpoint ~13 ms median, branch ~33 ms median regardless of disk size. Sandbox fork/boot/resume time is not published (docs say latency script does not measure sandbox boot). Disk exec returns timing {totalMs, queueMs, executeMs}, which gives a ready measurement for the README, but no cold-start figure is documented.",
+    "evidence": "Sandbox intro: 'Cold start and resume: The doc doesn't give figures'; exec-disk response has timing object, timeout duration unstated.",
+    "sources": [
+     "https://docs.archil.com/compute/sandboxes/introduction.md",
+     "https://docs.archil.com/api-reference/serverless-execution/exec-disk.md",
+     "https://docs.archil.com/concepts/branches-and-checkpoints.md"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Serverless disk exec: POST /api/disks/{id}/exec {command, baseImage|imageId, vcpuCount, memSizeMib} runs in a fresh Firecracker microVM with disk at /mnt/archil; CLI `npx disk exec <id> <cmd>`. One-shot execs cap at 5 minutes; Free plan: 5 concurrent sandboxes, 30 min sessions, default size only, no network policy.",
+    "evidence": "exec-disk page, disk CLI page, sandbox limits table (Free 5 / Developer 20 / Team 250 concurrent).",
+    "sources": [
+     "https://docs.archil.com/api-reference/serverless-execution/exec-disk.md",
+     "https://docs.archil.com/reference/disk-cli.md",
+     "https://docs.archil.com/compute/sandboxes/introduction.md"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Official fork-race guide uses base.fork({name}) per agent via Promise.all, then stop() and delete(); a base sandbox cannot be deleted while forks exist; the project must live on the root filesystem (not an Archil disk) because the root is what is copied.",
+    "evidence": "parallel-agents guide: 3 forks, one run scored 0.41/1.42/3.66 ms; race 'well under a minute'.",
+    "sources": [
+     "https://docs.archil.com/guides/agents/parallel-agents.md"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "The sandbox intro says fork 'creates a copy from a single point in time' and sandboxes with mounted disks must be stopped first, while disk branches (CLI) are the route for shared Archil disks; so 'one disk branch per fork' (Day Route Planner style) and 'sandbox fork' (root-disk only) are different mechanisms.",
+   "Fork page says the no-checkpoint path is 'kept for older clients', yet the SDK docs show plain sandbox.fork() with no checkpoint argument, so the recommended TS usage may not match the preferred REST flow (pause once, get checkpoint, fork many)."
+  ],
+  "notFound": [
+   "Any executed run, real fork wall-clock time, or sandbox cold-start/resume figure (no API key here; Archil publishes none)",
+   "A REST endpoint or TS SDK method for creating checkpoints or branches (likely exists in the CLI's native client but is undocumented)",
+   "A restore/rewind/rollback command",
+   "Output format of `archil checkpoints create` and `archil branches create` (undocumented; use --json only on list)",
+   "Cross-branch diff (diff requires both checkpoints on the same branch)",
+   "Exact TS method names for sandbox pause return value (checkpoint field) and exec timeout duration; the docs page for TS SDK did not list exec/fork signatures, only the sandbox intro snippets",
+   "Free-tier disk storage limits and pricing for disks (only sandbox compute pricing seen: $0.055/vCPU-h, $0.020/GiB-h)"
+  ]
+ },
+ {
+  "subquestion": "Is there any statement on how the single judging panel at the Agentic Finance Hack scores sponsor prizes (does Best Use of Archil get its own Archil-only judging, is it chosen from finalists only, and how long is the finalist demo), and what do the finance-focused judges (Monk, Cognee, You.com, MongoDB, Google, AWS) reward in a RUN-style demo?",
+  "summary": "No public statement exists on how sponsor prizes (including Best Use of Archil) are scored. The official Luma page (luma.com/financehack) lists the schedule, 13 judges and sponsors, but no prize list, no tracks and no finalist demo length. It shows one shared schedule: project submission at 4:30 PM, finalist demos and judging at 5:00 PM, awards at 7:00 PM. There is one panel of 13 judges, mostly sponsor engineers, and Archil's Hunter Leath is on it. Whether Archil's prize is picked only from finalists or by a separate booth or README pass is not stated. The structure (a 4:30 submission cutoff, then finalist demos, then awards) suggests finalists present live and sponsor judges also see submissions, but that is inference. I found no past tokens& winners lists or judging-criteria write-ups. Plan for both cases: make the Archil use legible in a short finalist demo, and put a detailed Archil section in the README and submission, since the panel includes Archil, Cognee, You.com, MongoDB, Google, AWS and Monk engineers.",
+  "claims": [
+   {
+    "claim": "The Agentic Finance Hack has one shared schedule: submission 4:30 PM, finalist demos and judging 5:00 PM, awards 7:00 PM. Kickoff is 11:00 AM and teams are 2-4 people.",
+    "evidence": "Luma page: 9:30 doors, 11:00 kickoff, 1:30 lunch, 4:30 project submission, 5:00 finalist demos and judging, 7:00 awards and closing; teams of 2-4.",
+    "sources": [
+     "https://luma.com/financehack"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Judging is by a single panel of 13 judges, mostly sponsor engineers, and Hunter Leath of Archil is one of them. Other judges come from Monk (3), Coder (2), MongoDB (2), Google (2), Cognee, You.com and AWS.",
+    "evidence": "Luma judge list: Monk x3, Coder x2, MongoDB x2, Google x2, Archil: Hunter Leath, Cognee: Veljko Kovac, You.com: Patrick Donohoe, AWS: Pradeep Dhananjaya.",
+    "sources": [
+     "https://luma.com/financehack"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "The page does not state the finalist demo length, how many finalists there are, or how sponsor prizes (Archil included) are chosen. It does not say whether they come from finalists only or from separate sponsor judging. It lists no prizes at all, only 'Awards'.",
+    "evidence": "The page lists 'Awards' at 7:00 PM with no prize list or sponsor tracks, and says nothing about demo length or sponsor-prize selection.",
+    "sources": [
+     "https://luma.com/financehack"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "The listed hack topics are markets and trading, agentic payments, compliance and financial crime, and finance operations. Sponsors provide the venue, compute credits and food. This fits RUN's compliance and fraud framing.",
+    "evidence": "Luma page lists these four hack topics and the sponsors Google DeepMind, Coder, Monk, Nimble, MongoDB, Cognee, Archil and You.com.",
+    "sources": [
+     "https://luma.com/financehack"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "The sibling tokens& NYC hacks use the same shape (4:30 submission, 5:00 finalist presentations, 7:00 awards), and their judging participation is invitation only. Those pages do not describe demo length or how sponsor prizes are awarded either.",
+    "evidence": "The Self Improving Agents Hack page lists finalists presenting at 5:00 PM and a 4:30 PM submission deadline, with no demo length. The Agentic Engineering Hack page says 'judging participation is invitation only' and gives no sponsor prize rules.",
+    "sources": [
+     "https://luma.com/nychack",
+     "https://luma.com/nycagenthack"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "No contradictions among sources, but none state how sponsor prizes are chosen, so 'finalists only' versus separate Archil judging is unresolved."
+  ],
+  "notFound": [
+   "Finalist demo length (minutes) for the Agentic Finance Hack or any tokens& hack",
+   "Prize list and sponsor tracks for the Agentic Finance Hack",
+   "Any statement on whether sponsor prizes are chosen only from finalists or judged separately by booth or README",
+   "Judging criteria or rubric for tokens& hacks",
+   "Winners lists or recaps from past tokens& hacks (Self Improving Agents NYC, Self-Evolving Agents SF, Agentic Engineering Hack)",
+   "What Monk, Cognee, You.com, MongoDB, Google or AWS judges reward, from any public statement"
+  ]
+ }
+]

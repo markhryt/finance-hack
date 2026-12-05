@@ -1,3 +1,34 @@
+# >>> FINAL ARCHIL PLAN (deep research, 23 agents, 11:35 AM). Full report: DEEP-REPORT.md <<<
+1. **11:00-11:30 spike first (P4):**
+   - create a disk; fire 20 `disk.exec` in parallel and log median/p95 ms
+   - try 6 sandbox forks (does the free cap of 5 block?)
+   - inside a Linux sandbox: mount, `archil checkpoints create`, `archil branches create --from-checkpoint`, REST diff
+   - **ASK HUNTER: "Can our account get 20+ concurrent sandboxes today?"**
+2. **R1 (centerpiece): 20 futures = 20 REAL parallel Archil runs** (`disk.exec`; sandbox `fork()` if the cap is lifted). Each applies one policy to the bank state on the disk and writes `/futures/NN/result.json`. The screen shows a live fork tree with the MEASURED ms from each exec's `timing`.
+3. **R2: checkpoint before the headline -> "rewind the run":** a new branch from that checkpoint (there is NO restore/merge, and branches/checkpoints can't be deleted, so use unique names per run), replayed with the brake on. Read old state via S3 `GetObject versionId=<checkpoint>`.
+4. **R3: real Archil diff** (`GET /api/disks/{id}/checkpoints/{from}/diff/{to}?branch=`) of before-brake vs after-brake ON THE SAME BRANCH. Retry on 503 `checkpoint_not_flushed`. It returns metadata only, so read contents via S3.
+5. **R4: kill test + README "What we learned about Archil"** with OUR measured numbers and real surprises (Teleport's winning format).
+6. **Fallback:** `ARCHIL=off` runs the same logic locally. Say so honestly. Record the backup video while Archil mode works.
+
+**Checkpoint/branch creation is CLI-only (no TS call) and needs a mounted disk. There is no Windows mount client**, so run those steps inside a Linux Archil sandbox, called from Node.
+**The free tier = 1,000 serverless calls**, about 50 rehearsals of 20 futures. Keep a counter and rehearse in `ARCHIL=off` once proven.
+
+**DON'T (judges see it as superficial):**
+- Archil as only a log while the state lives elsewhere
+- futures computed locally and just saved to Archil
+- 20 branch names on one process
+- quoting Archil's doc numbers instead of ours
+- a fake "diff"
+- naming features we didn't call (Instant File Sync, git) just to name-drop
+
+**20-second demo line:** "Your headline just hit. Before RUN acts, watch: 20 branches grow from one point. These are 20 real Archil runs off the bank's disk, X ms each, nothing mocked. One turns green: brake at 18% + recall wins. Here's Archil's diff of exactly what that brake changed. And since we checkpointed before your headline, we rewind the whole bank and replay it with the brake on. Same lie, the bank survives."
+
+**Notes:**
+- The report couldn't find Instant File Sync in Archil's docs, but @archildata did post "Available today!" on Dec 4. Only use it if we actually call it.
+- The Luma page doesn't list Oasis as a sponsor, but the hack's own page we were given does. Confirm at the desk.
+
+---
+
 # How to win Best Use of Archil ($20k credits + Mac mini) (Dec 5, 11:20 AM research)
 
 ## 1. Who judges and what they love
