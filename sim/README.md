@@ -41,7 +41,9 @@ An undefended bank dies about 19 s after the headline, but the stage script need
 So with `world.safety === true`, `TUNING.bulletTimeAfterTicks` (32 ticks = 8 s, bank at about 50-65% cash) after the
 headline the sim moves `panic` to `tracing` and **holds**: fear, the line, the teller and the rumor stop and no payouts
 happen, but `tick` keeps counting. Phase `futures` (set by the engine) holds the same way. `recall` or `brake`
-moves the phase to `defending` and time runs again, however long the hold lasted. With `safety === false` (the
+moves the phase to `defending` and time runs again, however long the hold lasted. **A world whose brake is already on
+never holds**, even if the engine sets phase `futures` on top of `defending` (this is what keeps the street moving when
+the server's graded ladder brakes at about 2.5 s). With `safety === false` (the
 rewind replay) there is no hold, so the bank still dies in about 19 s. `runFast` always plays in real time (it
 ignores the hold), so the 20 futures give the same grid whether the live world is held or not.
 For tests and headless runs that want the old "no defense, bank dies" behaviour, set `safety: false`.
