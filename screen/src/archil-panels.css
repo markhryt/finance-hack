@@ -1,0 +1,45 @@
+/* Archil panels (p2): diff drawer, kill counter, rewind caption.
+   Plain HTML over the 3D canvas. Big type: readable from the back of a room. */
+.ap { position: fixed; z-index: 20; color: #dfe7ff; font-family: system-ui, sans-serif; pointer-events: none;
+  background: rgba(5, 8, 20, 0.86); border: 1px solid rgba(127, 156, 255, 0.35); border-radius: 12px;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.55); backdrop-filter: blur(6px);
+  animation: ap-in 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+@keyframes ap-in { from { opacity: 0; transform: translateY(-14px) scale(0.97); } to { opacity: 1; transform: none; } }
+.ap-tag { display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+  color: #7f9cff; }
+.ap-fallback { display: inline-block; margin-left: 10px; padding: 2px 8px; border-radius: 6px; font-size: 13px; font-weight: 800;
+  letter-spacing: 0.1em; color: #1a0c00; background: #ffb020; }
+.ap-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.ap-dim { color: #8d98bd; }
+
+/* Diff drawer: right edge. Collapses to a chip after a while so the next beat has the stage. */
+.ap-diff { right: 20px; top: 190px; width: min(560px, 42vw); max-height: calc(100vh - 230px); overflow: hidden; padding: 18px 20px;
+  animation-name: ap-slide; }
+@keyframes ap-slide { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
+.ap-diff h2 { margin: 6px 0 4px; font-size: 26px; font-weight: 800; }
+.ap-diff .ap-range { font-size: 14px; margin-bottom: 12px; word-break: break-all; }
+.ap-file { margin-top: 10px; }
+.ap-file-head { font-size: 15px; font-weight: 700; }
+.ap-change { display: inline-block; min-width: 74px; margin-right: 8px; font-size: 12px; font-weight: 800; letter-spacing: 0.08em;
+  text-transform: uppercase; }
+.ap-change.added { color: #2ee88a; } .ap-change.modified { color: #ffcc55; } .ap-change.removed { color: #ff5a6a; }
+.ap-line { font-size: 15px; line-height: 1.45; padding-left: 12px; border-left: 2px solid rgba(46, 232, 138, 0.5); margin: 3px 0 0 4px;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ap-chip { right: 20px; top: 190px; padding: 10px 14px; font-size: 15px; animation-name: ap-slide; }
+
+/* Kill counter: top right. */
+.ap-kill { right: 20px; top: 20px; padding: 16px 20px; min-width: 300px; }
+.ap-kill-row { display: flex; gap: 26px; margin-top: 6px; }
+.ap-big { font-size: 52px; font-weight: 900; line-height: 1; }
+.ap-big.ok { color: #2ee88a; text-shadow: 0 0 18px rgba(46, 232, 138, 0.45); }
+.ap-big.bad { color: #ff5a6a; }
+.ap-label { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #8d98bd; margin-top: 4px; }
+.ap-kill-foot { margin-top: 10px; font-size: 14px; }
+
+/* Rewind caption: top centre, stays up during the RUN-off replay. */
+.ap-rewind { left: 50%; top: 20px; transform: translateX(-50%); padding: 14px 24px; text-align: center; max-width: 70vw;
+  animation-name: ap-drop; border-color: rgba(255, 90, 106, 0.6); }
+@keyframes ap-drop { from { opacity: 0; transform: translate(-50%, -20px); } to { opacity: 1; transform: translate(-50%, 0); } }
+.ap-rewind h2 { margin: 4px 0; font-size: 30px; font-weight: 900; letter-spacing: 0.02em; }
+.ap-off { color: #ff5a6a; }
+.ap-rewind .ap-sub { font-size: 15px; }
