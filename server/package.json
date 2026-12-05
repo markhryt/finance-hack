@@ -9,7 +9,7 @@
     "start": "node src/index.ts",
     "dev": "node --watch src/index.ts",
     "check": "tsc --noEmit",
-    "test": "node --test test/*.test.ts",
+    "test": "node --test test/*.test.ts src/*.test.ts",
     "preflight": "node scripts/preflight.mjs"
   },
   "dependencies": {
