@@ -1,31 +1,262 @@
 {
- "look": "Concept 06: hologram city on a war-room table. Cyan light-line city, solid gold bank, glowing pawn people. See assets-src/concept-06.jpg.",
- "note": "All positions are three.js coords (Y up), metres. bank.glb and city.glb share one origin; load both at 0,0,0.",
+ "look": "Real night city: warm stone bank with a glass vault, real textured buildings, people, cars and trees. See assets-src/preview/real_*.jpg.",
+ "note": "All positions are three.js coords (Y up), metres. bank.glb and street.glb share one origin; load both at 0,0,0.",
  "files": {
   "bank": "bank.glb",
-  "city": "city.glb",
+  "street": "street.glb",
   "cash": "cash_stack.glb",
   "people": [
-   "human_suit.glb",
-   "human_phone.glb",
-   "human_coat.glb",
-   "human_puffer.glb",
-   "human_walk.glb",
-   "human_walk2.glb"
+   "person_suit.glb",
+   "person_phone.glb",
+   "person_coat.glb",
+   "person_puffer.glb",
+   "person_phone2.glb",
+   "person_walk.glb",
+   "person_walk2.glb"
   ]
  },
+ "buildings": [
+  {
+   "file": "bld_diner.glb",
+   "pos": [
+    -25,
+    0.2,
+    1
+   ],
+   "rotY": 0.0,
+   "scale": 1.0
+  },
+  {
+   "file": "bld_brick.glb",
+   "pos": [
+    -40,
+    0.2,
+    0
+   ],
+   "rotY": 0.0,
+   "scale": 1.0
+  },
+  {
+   "file": "bld_shops.glb",
+   "pos": [
+    26,
+    0.2,
+    1
+   ],
+   "rotY": 0.0,
+   "scale": 1.0
+  },
+  {
+   "file": "bld_hotel.glb",
+   "pos": [
+    43,
+    0.2,
+    -1
+   ],
+   "rotY": 0.0,
+   "scale": 1.0
+  },
+  {
+   "file": "bld_brick.glb",
+   "pos": [
+    -14,
+    0.2,
+    -22
+   ],
+   "rotY": 0.0,
+   "scale": 1.15
+  },
+  {
+   "file": "bld_hotel.glb",
+   "pos": [
+    1,
+    0.2,
+    -23
+   ],
+   "rotY": 0.0,
+   "scale": 1.2
+  },
+  {
+   "file": "bld_shops.glb",
+   "pos": [
+    17,
+    0.2,
+    -22
+   ],
+   "rotY": 0.0,
+   "scale": 1.1
+  },
+  {
+   "file": "bld_deco.glb",
+   "pos": [
+    -31,
+    0.2,
+    -23
+   ],
+   "rotY": 0.0,
+   "scale": 1.25
+  },
+  {
+   "file": "bld_glass.glb",
+   "pos": [
+    33,
+    0.2,
+    -24
+   ],
+   "rotY": 0.0,
+   "scale": 1.3
+  },
+  {
+   "file": "bld_glass.glb",
+   "pos": [
+    -47,
+    0.2,
+    -21
+   ],
+   "rotY": 0.0,
+   "scale": 1.2
+  },
+  {
+   "file": "bld_deco.glb",
+   "pos": [
+    48,
+    0.2,
+    -22
+   ],
+   "rotY": 0.0,
+   "scale": 1.2
+  },
+  {
+   "file": "bld_glass.glb",
+   "pos": [
+    -22,
+    0.2,
+    -40
+   ],
+   "rotY": 0.0,
+   "scale": 1.7
+  },
+  {
+   "file": "bld_deco.glb",
+   "pos": [
+    -4,
+    0.2,
+    -42
+   ],
+   "rotY": 0.0,
+   "scale": 1.8
+  },
+  {
+   "file": "bld_glass.glb",
+   "pos": [
+    12,
+    0.2,
+    -41
+   ],
+   "rotY": 0.0,
+   "scale": 1.9
+  },
+  {
+   "file": "bld_hotel.glb",
+   "pos": [
+    28,
+    0.2,
+    -41
+   ],
+   "rotY": 0.0,
+   "scale": 1.6
+  },
+  {
+   "file": "bld_brick.glb",
+   "pos": [
+    -40,
+    0.2,
+    -40
+   ],
+   "rotY": 0.0,
+   "scale": 1.6
+  },
+  {
+   "file": "bld_deco.glb",
+   "pos": [
+    44,
+    0.2,
+    -41
+   ],
+   "rotY": 0.0,
+   "scale": 1.7
+  },
+  {
+   "file": "bld_brick.glb",
+   "pos": [
+    -57,
+    0.2,
+    -2
+   ],
+   "rotY": 1.5708,
+   "scale": 1.1
+  },
+  {
+   "file": "bld_shops.glb",
+   "pos": [
+    59,
+    0.2,
+    -2
+   ],
+   "rotY": -1.5708,
+   "scale": 1.1
+  }
+ ],
+ "cars": [
+  {
+   "file": "car_taxi.glb",
+   "pos": [
+    -24,
+    0.04,
+    18.6
+   ],
+   "rotY": 0.0,
+   "scale": 1.0
+  },
+  {
+   "file": "car_sedan.glb",
+   "pos": [
+    27,
+    0.04,
+    18.6
+   ],
+   "rotY": 0.0,
+   "scale": 1.0
+  },
+  {
+   "file": "car_taxi.glb",
+   "pos": [
+    8,
+    0.04,
+    24.2
+   ],
+   "rotY": 3.1416,
+   "scale": 1.0
+  },
+  {
+   "file": "car_sedan.glb",
+   "pos": [
+    -38,
+    0.04,
+    24.2
+   ],
+   "rotY": 3.1416,
+   "scale": 1.0
+  }
+ ],
+ "trees": [],
+ "placeHint": "For each entry: clone the glb scene, position = pos, rotation.y = rotY, scale = scale. Buildings, cars and trees have an emissive map already, so they glow at night without lights.",
  "bankNodes": {
-  "Bank": "gold building + vault frame",
-  "BankLines": "bright gold outline",
+  "Bank": "building + vault frame",
   "VaultDoor": "round door, origin on hinge; rotation.y 0 = closed, about 1.95 rad = open (exported open)",
   "SignLetters": "FIRST CITY BANK letters",
   "Marquee": "LED board for bank.message",
   "BrakeGate": "cyan gate, exported DOWN (closed). Open = position.y + 3.5 then visible = false"
- },
- "cityNodes": {
-  "City": "table, grid, wire towers, road, lamps, trees, queue ropes (one mesh)",
-  "NewsCard": "floating screen for the fake headline",
-  "NewsCardFrame": "its cyan frame"
  },
  "materialsToDrive": {
   "lightsOut": [
@@ -35,15 +266,9 @@
    "VaultGlow",
    "CyanGlow",
    "MarqueeScreen",
-   "LampGlow",
-   "GoldLine",
-   "Stone",
-   "StoneLight",
-   "StoneDark",
-   "Bronze",
-   "Steel"
+   "LampGlow"
   ],
-  "hint": "On bank_failed lerp emissiveIntensity of these to 0 so the gold bank goes dark while the cyan city stays lit. On panic you can pulse HoloLine toward red."
+  "hint": "On bank_failed lerp emissiveIntensity of these to 0."
  },
  "vaultInner": {
   "min": [
@@ -69,19 +294,6 @@
    0.95
   ],
   "facing": "+Z"
- },
- "newsCard": {
-  "center": [
-   22,
-   17,
-   -1.9
-  ],
-  "size": [
-   10,
-   5.6
-  ],
-  "facing": "+Z",
-  "hint": "Show the headline here. On the trace event draw thin red lines from this card down to every queued pawn."
  },
  "gate": {
   "closed": [
@@ -119,8 +331,7 @@
     14.6
    ]
   ],
-  "spacing": 1.1,
-  "hint": "Queue runs down the steps between the rope posts, then turns along the pavement."
+  "spacing": 0.85
  },
  "crowdAreas": [
   {
@@ -151,93 +362,76 @@
    "min": [
     -40,
     0.2,
-    27.2
+    27
    ],
    "max": [
     40,
     0.2,
-    28.6
+    31
    ]
   }
  ],
  "lamps": [
   [
    -34,
-   5.4,
-   15.7
+   6.3,
+   17.1
   ],
   [
    -22,
-   5.4,
-   15.7
+   6.3,
+   17.1
   ],
   [
    -10,
-   5.4,
-   15.7
+   6.3,
+   17.1
   ],
   [
    10,
-   5.4,
-   15.7
+   6.3,
+   17.1
   ],
   [
    22,
-   5.4,
-   15.7
+   6.3,
+   17.1
   ],
   [
    34,
-   5.4,
-   15.7
+   6.3,
+   17.1
   ]
  ],
  "person": {
   "height": 1.76,
-  "scale": 1.5,
+  "scale": 1.0,
   "faces": "+Z",
   "standing": [
-   "human_suit",
-   "human_phone",
-   "human_coat",
-   "human_puffer"
+   "person_suit",
+   "person_phone",
+   "person_coat",
+   "person_puffer",
+   "person_phone2"
   ],
   "walking": [
-   "human_walk",
-   "human_walk2"
+   "person_walk",
+   "person_walk2"
   ],
-  "tint": "One InstancedMesh per file. White MeshStandardMaterial + setColorAt(i, fearColor), and make the colour glow: material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace(\"#include <emissivemap_fragment>\", \"#include <emissivemap_fragment>\\n totalEmissiveRadiance += vColor.rgb * 0.75;\") }. Keep one soft light so the body shape still reads. Pass holders: thin cyan ring at the feet."
- },
- "table": {
-  "min": [
-   -50,
-   0.2,
-   -46
-  ],
-  "max": [
-   50,
-   0.2,
-   36
-  ],
-  "hint": "Everything sits on a dark table floating in a black room. Keep fog and background near #05080f."
+  "fear": "Keep the people in their real colours. Show fear with a glowing ring on the ground under each person (ring radius 0.42, emerald calm, amber worried, crimson queued) plus a soft point of the same colour above the head. Do NOT tint the whole body. Pass holders: second thin cyan ring. Judges: floating name tag."
  },
  "camera": {
   "idleOrbitCenter": [
    0,
-   5,
+   4,
    6
   ],
-  "idleRadius": 44,
-  "idleHeight": 20,
+  "idleRadius": 36,
+  "idleHeight": 11,
   "wide": [
-   30,
-   34,
-   50
-  ],
-  "far": [
-   10,
-   38,
-   95
+   26,
+   20,
+   44
   ],
   "vaultCloseUp": [
    5,
