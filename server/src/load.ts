@@ -16,12 +16,21 @@ const envMs = (name: string, dflt: number) => { const n = Number(process.env[nam
 /** A module that has not finished importing after this long is replaced by the stand-in. */
 export const LOAD_TIMEOUT_MS = envMs("LOAD_TIMEOUT_MS", 10_000);
 /** One engine beat (futures, diff, kill, rewind) gets this long before its stand-in runs instead. */
-export const BEAT_TIMEOUT_MS = envMs("BEAT_TIMEOUT_MS", 9_000);
+export const BEAT_TIMEOUT_MS = envMs("BEAT_TIMEOUT_MS", 6_000);
 
 const SIM_FUNCTIONS = ["newWorld", "tick", "injectHeadline", "applyDefense"] as const;
 const BEATS = ["runFutures", "showDiff", "killSandbox", "rewind"] as const;
-// Optional hooks (archil/CONTRACT.md). Never required; passed through untouched apart from a sync-throw guard.
-const HOOKS = ["init", "onTick", "onShock", "onDefense", "onReset"] as const;
+// Every other function the engine has (init, onTick, onShock, onDefense, onReset, gate, ...; archil/CONTRACT.md) is optional
+// and passed through untouched apart from a sync-throw guard. Collected generically so a new hook is never silently dropped.
+function hookNames(e: object): string[] {
+  const names = new Set<string>();
+  for (let o: object | null = e; o && o !== Object.prototype; o = Object.getPrototypeOf(o)) {
+    for (const k of Object.getOwnPropertyNames(o)) {
+      if (k !== "constructor" && !(BEATS as readonly string[]).includes(k) && typeof (e as Record<string, unknown>)[k] === "function") names.add(k);
+    }
+  }
+  return [...names];
+}
 
 /** What is actually running and why. Read by /health. */
 export const loadInfo: { sim: "real-adapter" | "real" | "stand-in"; engine: "real" | "stand-in"; reasons: string[] } = {
@@ -75,8 +84,7 @@ async function loadModule<T extends object>(
 export function wrapEngine(e: Engine, beatMs = BEAT_TIMEOUT_MS): Engine {
   const src = e as unknown as Record<string, Fn | undefined>;
   const out: Record<string, Fn> = {};
-  for (const h of HOOKS) {
-    if (typeof src[h] !== "function") continue;
+  for (const h of hookNames(e)) {
     out[h] = (...args) => {
       try { return src[h]!.apply(e, args); } catch (err) { logErr(`engine.${h}`)(err); return undefined; }
     };

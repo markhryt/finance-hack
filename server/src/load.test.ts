@@ -56,6 +56,21 @@ test("hooks are passed through only when present, and a throwing hook cannot thr
   await quiet(async () => assert.equal(withHooks.onShock!(w), undefined));
 });
 
+test("gate and any other engine function pass through with their arguments, return value and this", () => {
+  const seen: unknown[][] = [];
+  const engine = {
+    async runFutures() {}, async showDiff() {}, async killSandbox() {}, async rewind() {},
+    tag: "mine",
+    gate(this: { tag: string }, ...a: unknown[]) { seen.push([this.tag, ...a]); return "gated"; },
+    extra() { return 7; },
+  };
+  const wrapped = load.wrapEngine(engine as unknown as Engine, 50) as unknown as Record<string, (...a: unknown[]) => unknown>;
+  const emit = () => {};
+  assert.equal(wrapped.gate!({ w: 1 }, "claim", emit), "gated");
+  assert.deepEqual(seen, [["mine", { w: 1 }, "claim", emit]]);
+  assert.equal(wrapped.extra!(), 7);
+});
+
 test("a beat that hangs falls back after the timeout, drops its later events, and never throws", async () => {
   const seen: { kind: string; data: Record<string, unknown> }[] = [];
   const emit: Emit = (kind, data = {}) => { seen.push({ kind, data }); };
