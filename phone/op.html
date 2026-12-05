@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RUN · Operator</title><link rel="stylesheet" href="/phone/style.css">
+<style>body{max-width:760px}button{padding:18px 10px}.n{opacity:.6;font-weight:500;margin-right:6px}</style></head>
+<body>
+<h1><span id="dot" class="dot"></span>RUN · DEMO DIRECTOR</h1>
+<h2>Operator</h2>
+
+<div class="card">
+  <div class="row"><div><label>Phase</label><div class="big" id="phase">–</div></div>
+  <div><label>Bank cash</label><div class="big" id="cash">–</div></div>
+  <div><label>Players</label><div class="big" id="players">0</div></div></div>
+  <div class="dim" id="archil" style="margin-top:8px"></div>
+</div>
+
+<div class="card">
+  <label for="hl">Headline (blank = backup)</label>
+  <textarea id="hl" placeholder="Leave empty to use the backup fake headline"></textarea>
+  <div style="height:10px"></div>
+  <div class="grid">
+    <button data-m='{"t":"shock"}' class="red" id="shock">0 · FAKE HEADLINE</button>
+    <button data-m='{"t":"reset"}' class="ghost">RESET</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="grid">
+    <button data-m='{"t":"run_futures"}'><span class="n">1</span>RUN 20 FUTURES</button>
+    <button data-m='{"t":"trigger_blocked"}' class="amber"><span class="n">2</span>TRIGGER BLOCKED LIE</button>
+    <button data-m='{"t":"apply_defense"}' class="green"><span class="n">3</span>RECALL + BRAKE</button>
+    <button data-m='{"t":"show_diff"}'><span class="n">4</span>SHOW ARCHIL DIFF</button>
+    <button data-m='{"t":"kill_sandbox"}' class="red"><span class="n">5</span>KILL RUN SANDBOX</button>
+    <button data-m='{"t":"rewind","safetyOn":false}' class="red"><span class="n">6</span>ARCHIL REWIND (RUN OFF)</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="row"><button id="auto" class="ghost">AUTO-PLAY: OFF</button></div>
+  <div class="dim" style="margin-top:8px">Auto-play runs beats 0→6 with pauses. Press again to stop.</div>
+</div>
+
+<div class="card"><label>Events</label><div class="log" id="log"></div></div>
+
+<script type="module">
+import { connect } from "/phone/ws.js";
+const $ = (id) => document.getElementById(id);
+const key = new URLSearchParams(location.search).get("key");
+const link = connect("op", {
+  extra: key ? "&key=" + encodeURIComponent(key) : "",
+  onStatus(ok) { $("dot").classList.toggle("on", ok); },
+  onState(w) {
+    $("phase").textContent = w.phase.toUpperCase();
+    $("cash").textContent = "$" + Math.round(w.bank.cash).toLocaleString();
+    $("players").textContent = w.depositors.filter((d) => d.isJudge).length;
+    $("archil").textContent = `Archil ${w.archil.mode} · disk ${w.archil.diskId} · ${w.archil.branch} · ${w.archil.lastCheckpoint} · killed ${w.archil.sandboxesKilled} · lost ${w.archil.decisionsLost}`;
+  },
+  onEvent(e) {
+    const l = $("log"); l.textContent = `[${e.tick}] ${e.kind} ${JSON.stringify(e.data).slice(0, 110)}\n` + l.textContent.slice(0, 4000);
+  },
+});
+const fire = (m) => { if (m.t === "shock") { const t = $("hl").value.trim(); if (t) m = { ...m, text: t }; } link.send(m); };
+document.querySelectorAll("button[data-m]").forEach((b) => (b.onclick = () => { fire(JSON.parse(b.dataset.m)); navigator.vibrate?.(30); }));
+
+// Auto-play: each step waits `after` ms before the next.
+const SCRIPT = [[{ t: "shock" }, 6000], [{ t: "run_futures" }, 3500], [{ t: "trigger_blocked" }, 3000], [{ t: "apply_defense" }, 4000], [{ t: "show_diff" }, 4000], [{ t: "kill_sandbox" }, 4000], [{ t: "rewind", safetyOn: false }, 0]];
+let timer = null, step = 0;
+function stop() { clearTimeout(timer); timer = null; $("auto").textContent = "AUTO-PLAY: OFF"; }
+function run() { if (step >= SCRIPT.length) return stop(); const [m, after] = SCRIPT[step++]; fire(m); timer = setTimeout(run, after); }
+$("auto").onclick = () => { if (timer) return stop(); step = 0; link.send({ t: "reset" }); $("auto").textContent = "AUTO-PLAY: ON"; timer = setTimeout(run, 800); };
+</script>
+</body></html>
