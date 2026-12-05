@@ -5,7 +5,14 @@
   "bank": "bank.glb",
   "city": "city.glb",
   "cash": "cash_stack.glb",
-  "person": "pawn.glb"
+  "people": [
+   "human_suit.glb",
+   "human_phone.glb",
+   "human_coat.glb",
+   "human_puffer.glb",
+   "human_walk.glb",
+   "human_walk2.glb"
+  ]
  },
  "bankNodes": {
   "Bank": "gold building + vault frame",
@@ -186,10 +193,20 @@
   ]
  ],
  "person": {
-  "file": "pawn.glb",
-  "height": 1.57,
+  "height": 1.76,
   "scale": 1.5,
-  "tint": "Use ONE InstancedMesh with meshBasicMaterial({toneMapped:false}) and setColorAt(i, fearColor * 1.6) so each pawn glows in its fear colour under Bloom. Pass holders: add a thin cyan ring at the base."
+  "faces": "+Z",
+  "standing": [
+   "human_suit",
+   "human_phone",
+   "human_coat",
+   "human_puffer"
+  ],
+  "walking": [
+   "human_walk",
+   "human_walk2"
+  ],
+  "tint": "One InstancedMesh per file. White MeshStandardMaterial + setColorAt(i, fearColor), and make the colour glow: material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace(\"#include <emissivemap_fragment>\", \"#include <emissivemap_fragment>\\n totalEmissiveRadiance += vColor.rgb * 0.75;\") }. Keep one soft light so the body shape still reads. Pass holders: thin cyan ring at the feet."
  },
  "table": {
   "min": [
