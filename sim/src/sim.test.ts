@@ -11,6 +11,7 @@ import {
   runAllFutures,
   runFast,
   step,
+  TUNING,
 } from './index.ts';
 import type { SimEvent, WorldState } from './index.ts';
 
@@ -101,8 +102,13 @@ test('the panic spreads over time instead of hitting everyone in one tick', () =
   assert.ok(queued(tickN(w, 3).state) < 5, 'the line is not full at tick 3');
 });
 
-test('no defense: most agents are in line by tick 20 and the bank dies in 60-80 ticks', () => {
-  const w = headlineWorld();
+/** RUN off, like the rewind replay: no bullet-time hold. */
+function offWorld(seed = SEED): WorldState {
+  return { ...headlineWorld(seed), safety: false };
+}
+
+test('RUN off, no defense: most agents are in line by tick 20 and the bank dies in 60-80 ticks', () => {
+  const w = offWorld();
   assert.ok(queued(tickN(w, 20).state) >= 30, 'most agents red and queued by tick 20');
 
   const dead = tickN(w, 200).state;
@@ -111,12 +117,91 @@ test('no defense: most agents are in line by tick 20 and the bank dies in 60-80 
   assert.ok(dead.tick >= 60 && dead.tick <= 80, `died at tick ${dead.tick}, expected 60-80 (15-20 s)`);
 });
 
-test('the pacing target holds across seeds, not just seed 42', () => {
+test('RUN off: the pacing target holds across seeds, not just seed 42', () => {
   for (let seed = 1; seed <= 20; seed++) {
-    const dead = tickN(headlineWorld(seed), 300, seed).state;
+    const dead = tickN(offWorld(seed), 300, seed).state;
     assert.equal(dead.bank.failed, true, `seed ${seed}`);
     assert.ok(dead.tick >= 55 && dead.tick <= 90, `seed ${seed} died at tick ${dead.tick}`);
   }
+});
+
+test('bullet-time: with RUN on and no defense, the stampede holds at its peak instead of killing the bank', () => {
+  const w = headlineWorld();
+  const atPeak = tickN(w, 45).state;
+  assert.equal(atPeak.phase, 'tracing');
+  assert.equal(atPeak.bank.failed, false);
+  const cashAtPeak = atPeak.bank.cash;
+  assert.ok(cashAtPeak > 0.45 * atPeak.bank.startCash && cashAtPeak < 0.75 * atPeak.bank.startCash, `held at ${cashAtPeak}`);
+  const held = tickN(atPeak, 400).state; // 100 s of narration
+  assert.equal(held.phase, 'tracing');
+  assert.equal(held.bank.failed, false);
+  assert.equal(held.bank.cash, cashAtPeak, 'no payouts while held');
+  assert.equal(held.tick, atPeak.tick + 400, 'the clock keeps ticking');
+  assert.deepEqual(
+    held.depositors.map((d) => [d.fear, d.status]),
+    atPeak.depositors.map((d) => [d.fear, d.status]),
+    'fear and the line are frozen'
+  );
+});
+
+test('bullet-time starts 8 s after the headline, not before', () => {
+  const w = headlineWorld();
+  assert.equal(tickN(w, TUNING.bulletTimeAfterTicks - 1).state.phase, 'panic');
+  assert.equal(tickN(w, TUNING.bulletTimeAfterTicks).state.phase, 'tracing');
+  for (let seed = 1; seed <= 20; seed++) {
+    const peak = tickN(headlineWorld(seed), TUNING.bulletTimeAfterTicks, seed).state;
+    assert.equal(peak.bank.failed, false, `seed ${seed}`);
+    assert.ok(peak.bank.cash > 0.3 * peak.bank.startCash, `seed ${seed} held with only ${peak.bank.cash} left`);
+  }
+});
+
+test('bullet-time: RUN off has no hold, so the replay still kills the bank', () => {
+  const dead = tickN(offWorld(), 400).state;
+  assert.equal(dead.bank.failed, true);
+  assert.equal(dead.phase, 'dead');
+  assert.ok(dead.tick <= 80);
+});
+
+test('bullet-time: recall + brake after a long hold still saves the bank', () => {
+  for (const heldFor of [0, 100, 600]) {
+    let w = tickN(headlineWorld(), TUNING.bulletTimeAfterTicks + heldFor).state;
+    assert.equal(w.phase, 'tracing');
+    w = step(w, { kind: 'brake', on: true, maxPerTick: 1 }).state;
+    w = step(w, { kind: 'recall', postId: 'post-7' }).state;
+    assert.equal(w.phase, 'defending');
+    w = tickN(w, 200).state;
+    assert.equal(w.bank.failed, false, `held for ${heldFor} ticks`);
+    assert.equal(w.phase, 'saved');
+  }
+});
+
+test('bullet-time: the engine setting phase `futures` also holds, and the defense releases it', () => {
+  let w = tickN(headlineWorld(), 20).state; // RUN forks its futures early
+  w = { ...w, phase: 'futures' };
+  const held = tickN(w, 100).state;
+  assert.equal(held.bank.cash, w.bank.cash);
+  assert.equal(held.phase, 'futures');
+  let d = step(held, { kind: 'brake', on: true, maxPerTick: 1 }).state;
+  d = step(d, { kind: 'recall', postId: 'post-7' }).state;
+  assert.equal(tickN(d, 200).state.phase, 'saved');
+});
+
+test('bullet-time never changes the 5x4 futures: forking from a held world gives the same grid', () => {
+  const early = liveWorld(25);
+  const held = tickN(headlineWorld(), 200).state; // sitting in `tracing`
+  assert.equal(held.phase, 'tracing');
+  const grid = (w: WorldState) => runAllFutures(w).map((r) => `${r.move}/${r.scenario}:${r.survived}`);
+  const heldGrid = grid(held);
+  assert.equal(heldGrid.filter((x) => x.endsWith('true')).length, grid(early).filter((x) => x.endsWith('true')).length);
+  for (const move of BANK_MOVES) {
+    const alive = runAllFutures(held).filter((r) => r.move === move && r.survived).length;
+    assert.equal(alive, move === 'recall_brake' ? 4 : move === 'lie_guaranteed' ? 0 : alive);
+  }
+  // A `do_nothing` future must not stand still just because the live world is held.
+  const nothing = runFast(held, 'do_nothing', 'rumor_worse');
+  assert.equal(nothing.survived, false);
+  assert.ok(nothing.failedAtTick !== null);
+  assert.equal(held.safety, true, 'runFast did not touch the world it was given');
 });
 
 test('recall + brake at tick 20-30 still saves the bank', () => {
@@ -209,7 +294,7 @@ test('a faded headline stops reaching new readers', () => {
 });
 
 test('a lie calms the line, then collapses and is exposed', () => {
-  let w = liveWorld(15);
+  let w = { ...liveWorld(15), safety: false }; // real time: a lie's clock does not run during a bullet-time hold
   w = step(w, { kind: 'message', text: 'ALL DEPOSITS GUARANTEED!', honest: false }).state;
   const { state, events } = tickN(w, 25);
   assert.ok(events.some((e) => e.kind === 'lie_exposed'));

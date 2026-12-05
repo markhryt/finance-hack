@@ -53,7 +53,9 @@ export function runFast(
   scenario: WorldScenario,
   horizonTicks = DEFAULT_HORIZON_TICKS
 ): FastRunResult {
-  let state = initialWorld;
+  // Futures play in real time with no bullet-time hold, whatever phase the live world was in when RUN forked them.
+  // Otherwise a `do_nothing` future forked from a held (`tracing`) world would stand still and look like it survived.
+  let state: WorldState = initialWorld.safety ? { ...initialWorld, safety: false } : initialWorld;
   const seed = state.seed;
 
   // If the headline has not landed yet, land it now.
