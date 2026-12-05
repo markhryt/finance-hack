@@ -66,3 +66,15 @@
 - **E:** a plain-code rule, about 20 min.
 - **F:** about 45 min, a stretch goal; it pairs with Oasis.
 - **Priority if short on time:** A + B + C + E first. F and the Oasis war room are stretch goals.
+
+## More real-world proof (X + Reddit, Dec 5 morning)
+- **TODAY (Dec 5):** a fake story spread that Satoshi Nakamoto's Bitcoin wallets moved 50 BTC for the first time in 17 years. Arkham clarified it was a different early miner. 4.3K likes. https://x.com/KobeissiLetter/status/2129196708949012564 . Use it live: "this morning, a fake crypto headline went viral."
+- **Well-known history** (public record, safe to say):
+  - **2013:** hackers took over AP's Twitter and posted a fake "explosions at the White House" tweet. The stock market dropped about $136B in minutes, then recovered.
+  - **2023:** an AI-generated image of an "explosion at the Pentagon" briefly dipped the S&P 500.
+  - **2000:** the Emulex fake press release (the paper tests this exact hoax).
+- **Reddit shows the attack surface is growing:** people are building and sharing bots that read headlines and trade with no human in the loop.
+  - r/algotrading "I built a news-driven trading agent that just watches headlines and places trades automatically" https://www.reddit.com/r/algotrading/comments/1sxp115/
+  - "I directed 15 Claude Code agents to build a news-driven paper-trading bot in one day" https://www.reddit.com/r/algotrading/comments/1wuxysh/
+  - "Anyone built an event-driven bot around Trump's Truth Social posts?" https://www.reddit.com/r/algotrading/comments/1ycncmk/
+- **Fake news is already used to move stocks in India:** fake "Tejas crash" reports were accused of being spread to manipulate defence stocks (Feb 2026). https://x.com/Defencecore/status/2025935019928326201
