@@ -1,6 +1,6 @@
 # CLAUDE.md: RUN (Agentic Finance Hack, Sat Dec 5, NYC)
 
-Every Claude on this team reads this first and follows it.
+Every Claude on this team reads this first and follows it. **Read START-HERE.md first** (everything on one page).
 
 ## What we're building
 RUN is a live AI bank run. AI-agent depositors (plus judges joining from their phones) panic and pull money out of a bank. The bank's AI must respond fast:
