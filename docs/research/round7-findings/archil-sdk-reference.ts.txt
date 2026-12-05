@@ -1,0 +1,544 @@
+// archil/archil.ts — minimal RUN <-> Archil module. Targets npm `disk@1.19.0`, Node >= 22.19, ESM.
+// Env: ARCHIL_API_KEY, ARCHIL_REGION (default aws-us-east-1), ARCHIL_DISK_ID (optional; else get/create "bank-disk").
+// UNTESTED against a live account (no key was available). See 00-FINDINGS.md for what is UNVERIFIED.
+import { Archil, ArchilError } from "disk";
+import type { Branch, Disk, ExecResult, Sandbox } from "disk";
+
+// ───────────────────────── client + helpers ─────────────────────────
+
+export const REGION = process.env.ARCHIL_REGION ?? "aws-us-east-1";
+const API_KEY = process.env.ARCHIL_API_KEY ?? "";
+
+const CONTROL_URLS: Record<string, string> = {
+  "aws-us-east-1": "https://control.green.us-east-1.aws.prod.archil.com",
+  "aws-us-west-2": "https://control.green.us-west-2.aws.prod.archil.com",
+  "aws-eu-west-1": "https://control.green.eu-west-1.aws.prod.archil.com",
+  "gcp-us-central1": "https://control.blue.us-central1.gcp.prod.archil.com",
+};
+export const CONTROL_URL = process.env.ARCHIL_BASE_URL ?? CONTROL_URLS[REGION]!;
+export const S3_URL = process.env.ARCHIL_S3_BASE_URL ?? CONTROL_URL.replace("//control.", "//s3.");
+
+/**
+ * maxThrottleWait (seconds, default 10): only sandbox create/start/resume/fork keep retrying while the region
+ * answers 429 or 503 {no_capacity|runtime_retryable}. It does NOT apply to disk.exec / archil.exec: use execRetry.
+ */
+export const client = new Archil({ apiKey: API_KEY, region: REGION, maxThrottleWait: 120 });
+
+export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+// Checkpoint/branch names can never be deleted: always suffix. Date.now base36 stays unique across server restarts.
+export const runId = (): string => Date.now().toString(36);
+
+export async function timed<T>(fn: () => Promise<T>): Promise<{ value: T; ms: number }> {
+  const t = performance.now();
+  const value = await fn();
+  return { value, ms: Math.round(performance.now() - t) };
+}
+
+export function stats(xs: number[]): { n: number; min: number; median: number; p95: number; max: number } {
+  const s = [...xs].sort((a, b) => a - b);
+  const at = (p: number) => s[Math.min(s.length - 1, Math.max(0, Math.ceil(p * s.length) - 1))] ?? 0;
+  return { n: s.length, min: s[0] ?? 0, median: at(0.5), p95: at(0.95), max: s[s.length - 1] ?? 0 };
+}
+
+function statusOf(e: unknown): number | undefined {
+  return e instanceof ArchilError ? e.status : undefined;
+}
+
+async function retry<T>(fn: () => Promise<T>, retryable: (e: unknown) => boolean, tries = 8, baseMs = 250): Promise<T> {
+  for (let i = 0; ; i++) {
+    try {
+      return await fn();
+    } catch (e) {
+      if (i >= tries || !retryable(e)) throw e;
+      await sleep(Math.min(baseMs * 2 ** i, 4000));
+    }
+  }
+}
+
+// ───────────────────────── disk ─────────────────────────
+
+export async function bankDisk(name = "bank-disk"): Promise<Disk> {
+  const id = process.env.ARCHIL_DISK_ID;
+  if (id) return client.disks.get(id);
+  const [existing] = await client.disks.list({ name, limit: 1 });
+  if (existing) return existing;
+  return (await client.disks.create({ name })).disk;
+}
+
+/** Exec options: ExecVmOptions uses `memSizeMib` (lowercase "ib"); createSandbox uses `memSizeMiB`. */
+export interface ExecOpts {
+  baseImage?: string;
+  imageId?: string;
+  vcpuCount?: number;
+  memSizeMib?: number;
+}
+
+/**
+ * Parallel-safe exec: bank disk mounted CONDITIONAL at /mnt/archil/bank. Plain `disk.exec` mounts SHARED
+ * (deletes can EROFS), so prefer this for fan-out. A non-zero exitCode is returned, not thrown. Retries 429/502/503/504.
+ */
+export async function execRetry(disk: Disk, command: string, opts: ExecOpts = {}): Promise<ExecResult> {
+  if (command.length > 100 * 1024) throw new Error("exec command > 100 KiB; putObject the script to the disk and run it from there");
+  return retry(
+    () => client.exec({ disks: { bank: { disk, conditional: true } }, command, ...opts }),
+    (e) => {
+      const s = statusOf(e);
+      return s === undefined ? true : s === 429 || s === 503 || s === 502 || s === 504;
+    },
+  );
+}
+export const BANK = "/mnt/archil/bank"; // where execRetry mounts the disk
+
+// ───────────────────────── 1. spike() ─────────────────────────
+
+export interface SpikeReport {
+  diskId: string;
+  trivialExec: { totalMs: number; queueMs: number; executeMs: number; wallMs: number };
+  exec20: { wall: ReturnType<typeof stats>; queue: ReturnType<typeof stats>; failures: number; batchMs: number };
+  fork20?: { forkMs: ReturnType<typeof stats>; batchMs: number; execMs: ReturnType<typeof stats> };
+  checkpoint: { name: string; cliExit: number; cliStderr: string; execMs: number; visibleMs: number | null };
+  branch: { name: string; ms: number } | { error: string };
+  diff: { entries: number; ms: number } | { error: string };
+}
+
+/** 15-minute spike. Pass {forks:true} to also time 20 sandbox forks (uses 21 sandboxes; cleans up). */
+export async function spike(opts: { forks?: boolean } = {}): Promise<SpikeReport> {
+  const disk = await bankDisk();
+  const id = runId();
+
+  const first = await timed(() => execRetry(disk, "true"));
+  const trivialExec = { ...first.value.timing, wallMs: first.ms };
+
+  const batch = await timed(() =>
+    Promise.allSettled(
+      Array.from({ length: 20 }, (_, i) =>
+        timed(() => execRetry(disk, `mkdir -p ${BANK}/spike/${id} && echo ${i} > ${BANK}/spike/${id}/${i}.txt`)),
+      ),
+    ),
+  );
+  const ok = batch.value.flatMap((r) => (r.status === "fulfilled" && r.value.value.exitCode === 0 ? [r.value] : []));
+  const exec20 = {
+    wall: stats(ok.map((r) => r.ms)),
+    queue: stats(ok.map((r) => r.value.timing.queueMs)),
+    failures: 20 - ok.length,
+    batchMs: batch.ms,
+  };
+
+  let fork20: SpikeReport["fork20"];
+  if (opts.forks) {
+    const f = await runFutureForks(disk, 20, id);
+    fork20 = {
+      forkMs: stats(f.map((x) => x.forkMs)),
+      batchMs: Math.max(...f.map((x) => x.forkMs)),
+      execMs: stats(f.map((x) => x.execMs)),
+    };
+  }
+
+  // checkpoint (CLI-only; REST/SDK have no create) -> branch -> diff
+  const cpA = `spike-a-${id}`;
+  const cpB = `spike-b-${id}`;
+  const a = await checkpointViaExec(disk, cpA);
+  await execRetry(disk, `echo changed > ${BANK}/spike/${id}/changed.txt`);
+  await checkpointViaExec(disk, cpB);
+
+  const br = await timed(() => rewindBranch(disk, cpA, id).then((r) => r.branch)).catch((e: unknown) => ({ error: String(e) }));
+  const df = await timed(() => diff(disk, cpA, cpB)).catch((e: unknown) => ({ error: String(e) }));
+
+  return {
+    diskId: disk.id,
+    trivialExec,
+    exec20,
+    fork20,
+    checkpoint: { name: cpA, cliExit: a.exitCode, cliStderr: a.stderr, execMs: a.execMs, visibleMs: a.visibleMs },
+    branch: "error" in br ? br : { name: br.value.branch_name, ms: br.ms },
+    diff: "error" in df ? df : { entries: df.value.length, ms: df.ms },
+  };
+}
+
+// ───────────────────────── 2. runFutures() ─────────────────────────
+
+export const MOVES = ["hold", "recall_brake", "lie_guarantee", "halt_withdrawals", "raise_rate"] as const;
+export const WORLDS = ["calm", "viral_lie", "whale_exit", "contagion"] as const;
+
+export interface FutureResult {
+  idx: number; // 0..19
+  move: string;
+  world: string;
+  ms: number; // wall ms measured at the caller (what to show on the tile)
+  queueMs?: number;
+  executeMs?: number;
+  forkMs?: number;
+  exitCode: number;
+  result?: unknown;
+  error?: string;
+}
+
+const pad = (n: number) => String(n).padStart(2, "0");
+function cell(i: number): { move: string; world: string } {
+  return { move: MOVES[Math.floor(i / WORLDS.length) % MOVES.length]!, world: WORLDS[i % WORLDS.length]! };
+}
+
+/** Must write `${root}/futures/<run>/NN/result.json`. Default assumes `run-future.mjs` is on the disk and `node` exists in the image (UNVERIFIED). */
+export type FutureCmd = (root: string, run: string, i: number, move: string, world: string) => string;
+const defaultCmd: FutureCmd = (root, run, i, move, world) =>
+  `mkdir -p ${root}/futures/${run}/${pad(i)} && node ${root}/run-future.mjs ${move} ${world} > ${root}/futures/${run}/${pad(i)}/result.json`;
+
+export async function runFutures(
+  n = 20,
+  opts: {
+    mode?: "exec" | "fork";
+    run?: string;
+    cmd?: FutureCmd;
+    exec?: ExecOpts;
+    onDone?: (r: FutureResult) => void; // stream each tile to the screen as it finishes
+  } = {},
+): Promise<{ run: string; mode: "exec" | "fork"; batchMs: number; results: FutureResult[]; median: number; p95: number }> {
+  const disk = await bankDisk();
+  const run = opts.run ?? runId();
+  const mode = opts.mode ?? "exec";
+  const cmd = opts.cmd ?? defaultCmd;
+  const t0 = performance.now();
+  let results: FutureResult[];
+
+  if (mode === "exec") {
+    results = await Promise.all(
+      Array.from({ length: n }, async (_, i): Promise<FutureResult> => {
+        const { move, world } = cell(i);
+        const base = { idx: i, move, world };
+        const t = performance.now();
+        try {
+          const r = await execRetry(disk, cmd(BANK, run, i, move, world), opts.exec);
+          const out: FutureResult = {
+            ...base,
+            ms: Math.round(performance.now() - t),
+            queueMs: r.timing.queueMs,
+            executeMs: r.timing.executeMs,
+            exitCode: r.exitCode,
+            error: r.exitCode === 0 ? undefined : r.stderr.slice(0, 300),
+          };
+          opts.onDone?.(out);
+          return out;
+        } catch (e) {
+          const out: FutureResult = { ...base, ms: Math.round(performance.now() - t), exitCode: -1, error: String(e) };
+          opts.onDone?.(out);
+          return out;
+        }
+      }),
+    );
+  } else {
+    const forks = await runFutureForks(disk, n, run, cmd, opts.onDone);
+    results = forks.map((f) => f.result);
+  }
+
+  const batchMs = Math.round(performance.now() - t0);
+  await Promise.all(
+    results.map(async (r) => {
+      if (r.exitCode !== 0) return;
+      try {
+        r.result = JSON.parse(new TextDecoder().decode(await disk.getObject(`futures/${run}/${pad(r.idx)}/result.json`)));
+      } catch (e) {
+        r.error = `result.json unreadable: ${String(e)}`;
+      }
+    }),
+  );
+  const s = stats(results.filter((r) => r.exitCode === 0).map((r) => r.ms));
+  return { run, mode, batchMs, results, median: s.median, p95: s.p95 };
+}
+
+/**
+ * Fork variant. Base sandbox mounts the bank disk CONDITIONAL, is stopped (mounted sandbox must be stopped before fork,
+ * else 409 sandbox_fork_mounted), then n forks cold-boot and each re-mounts the SAME disk (no isolation of bank state).
+ * SDK fork() takes only {name, labels, wait}. Forks are deleted before the base.
+ */
+export async function runFutureForks(
+  disk: Disk,
+  n: number,
+  run: string,
+  cmd: FutureCmd = defaultCmd,
+  onDone?: (r: FutureResult) => void,
+): Promise<Array<{ forkMs: number; execMs: number; result: FutureResult }>> {
+  const MNT = "/mnt/bank";
+  const base = await client.sandboxes.create({
+    name: `run-base-${run}`,
+    baseImage: "node:24-bookworm",
+    vcpuCount: 1,
+    memSizeMiB: 1024, // sandbox option: capital "MiB"
+    mounts: [{ disk, path: MNT, conditional: true }],
+    idleTtlSeconds: 0,
+    labels: { app: "run", role: "base" },
+  });
+  await base.stop();
+  const forks: Sandbox[] = [];
+  try {
+    return await Promise.all(
+      Array.from({ length: n }, async (_, i) => {
+        const { move, world } = cell(i);
+        const t = performance.now();
+        const fork = await base.fork({ name: `run-f-${run}-${pad(i)}`, labels: { app: "run", role: "future" } });
+        forks.push(fork);
+        const forkMs = Math.round(performance.now() - t);
+        const t2 = performance.now();
+        const r = await fork.exec(cmd(MNT, run, i, move, world), { timeoutSeconds: 120 });
+        const execMs = Math.round(performance.now() - t2);
+        const result: FutureResult = {
+          idx: i,
+          move,
+          world,
+          ms: forkMs + execMs,
+          forkMs,
+          executeMs: execMs,
+          exitCode: r.exitCode ?? -1,
+          error: r.exitCode === 0 ? undefined : (r.stderr || r.status).slice(0, 300),
+        };
+        onDone?.(result);
+        return { forkMs, execMs, result };
+      }),
+    );
+  } finally {
+    await Promise.allSettled(forks.map(async (f) => (await f.stop(), await f.delete())));
+    await base.delete().catch(() => undefined);
+  }
+}
+
+// ───────────────────────── 3. checkpoints ─────────────────────────
+
+/**
+ * Checkpoint CREATE is CLI-only (`archil checkpoints create <MOUNTPOINT> <NAME>`). Runs the CLI inside a serverless exec.
+ * UNVERIFIED: that the exec image ships `archil`. Check `exitCode`/`stderr` in spike(). Names unique per branch, never deletable.
+ */
+export async function checkpointViaExec(
+  disk: Disk,
+  name: string,
+): Promise<{ name: string; exitCode: number; stderr: string; execMs: number; visibleMs: number | null }> {
+  const r = await timed(() => execRetry(disk, `archil sync ${BANK} 2>/dev/null; archil checkpoints create ${BANK} ${name}`));
+  const v = r.value.exitCode === 0 ? await timed(() => waitCheckpointVisible(disk, name)).catch(() => null) : null;
+  return { name, exitCode: r.value.exitCode, stderr: r.value.stderr.slice(0, 500), execMs: r.ms, visibleMs: v ? v.ms : null };
+}
+
+/** Fallback: a long-lived sandbox with the disk mounted conditional at /mnt/archil (archil client must be on the image). */
+export async function checkpointViaSandbox(sb: Sandbox, name: string, mountpoint = "/mnt/archil"): Promise<{ exitCode: number; ms: number; stderr: string }> {
+  const r = await timed(() => sb.exec(`archil sync ${mountpoint}; archil checkpoints create ${mountpoint} ${name}`, { timeoutSeconds: 60 }));
+  return { exitCode: r.value.exitCode ?? -1, ms: r.ms, stderr: r.value.stderr.slice(0, 500) };
+}
+
+/**
+ * Pause-based checkpoint: `sandbox.checkpoint` is a checkpoint of the SANDBOX'S OWN root disk (plus memory), NOT the bank disk.
+ * It cannot feed diff/createBranch on the bank disk.
+ */
+export async function checkpointViaPause(sb: Sandbox): Promise<{ checkpoint: string; pauseMs: number; resumeMs: number }> {
+  const p = await timed(() => sb.pause());
+  const checkpoint = sb.checkpoint;
+  if (!checkpoint) throw new Error(`paused sandbox ${sb.id} reports no checkpoint`);
+  const r = await timed(() => sb.resume());
+  return { checkpoint, pauseMs: p.ms, resumeMs: r.ms };
+}
+
+// ───────────────────────── raw REST + S3 (not in the SDK) ─────────────────────────
+
+const authHeaders = { Authorization: `Bearer ${API_KEY}` };
+
+/** Poll HEAD /{disk}[.branch]/{key}?versionId={checkpoint}; 404 NoSuchVersion until committed. Pass a key that exists for a real check. */
+export async function waitCheckpointVisible(disk: Disk, checkpoint: string, opts: { branch?: string; key?: string; timeoutMs?: number } = {}): Promise<void> {
+  const deadline = Date.now() + (opts.timeoutMs ?? 15_000);
+  const bucket = opts.branch ? `${disk.id}.${opts.branch}` : disk.id;
+  const key = opts.key ?? "";
+  for (;;) {
+    const url = key
+      ? `${S3_URL}/${bucket}/${key.split("/").map(encodeURIComponent).join("/")}?versionId=${encodeURIComponent(checkpoint)}`
+      : `${S3_URL}/${bucket}`;
+    const res = await fetch(url, { method: "HEAD", headers: authHeaders });
+    if (res.status !== 404 && res.status < 500) return;
+    if (Date.now() > deadline) throw new Error(`checkpoint ${checkpoint} not visible (HTTP ${res.status})`);
+    await sleep(200);
+  }
+}
+
+/** Read a file as of a checkpoint: GET /{disk}[.branch]/{key}?versionId={checkpoint}. */
+export async function readAtCheckpoint(disk: Disk, key: string, checkpoint: string, branch?: string): Promise<Uint8Array> {
+  const bucket = branch ? `${disk.id}.${branch}` : disk.id;
+  const url = `${S3_URL}/${bucket}/${key.split("/").map(encodeURIComponent).join("/")}?versionId=${encodeURIComponent(checkpoint)}`;
+  const res = await retry(
+    async () => {
+      const r = await fetch(url, { headers: authHeaders });
+      if (r.status >= 500) throw Object.assign(new Error(`S3 ${r.status}`), { retry: true });
+      return r;
+    },
+    (e) => (e as { retry?: boolean }).retry === true,
+    4,
+  );
+  if (!res.ok) throw new Error(`GetObject ${bucket}/${key}@${checkpoint}: HTTP ${res.status} ${await res.text()}`);
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+// ───────────────────────── 4. diff() — REST only ─────────────────────────
+
+export interface DiffSide { mode: number; size: number; target?: string }
+export interface DiffEntry {
+  change: "added" | "removed" | "modified" | "renamed" | "copied";
+  kind: "file" | "directory" | "symlink" | "other";
+  path: string;
+  from?: string;
+  old?: DiffSide;
+  new?: DiffSide;
+  replaced?: DiffSide;
+  changed?: Array<"metadata" | "data" | "xattrs">;
+}
+interface DiffPage { success: boolean; data: { entries: DiffEntry[]; next?: string } }
+interface ErrBody { success: false; error: string; code?: string }
+
+/**
+ * GET /api/disks/{id}/checkpoints/{from}/diff/{to}?branch=&max-keys=&continuation-token=
+ * Both checkpoints must be on the SAME branch (omit `branch` for root). Pages come in no order and may be empty without being last:
+ * loop until `next` is absent. 503 checkpoint_not_flushed | temporarily_unavailable => retry. Metadata only: use readAtCheckpoint() for bytes.
+ */
+export async function diff(
+  disk: Disk,
+  from: string,
+  to: string,
+  opts: { branch?: string; maxKeys?: number; timeoutMs?: number } = {},
+): Promise<DiffEntry[]> {
+  const deadline = Date.now() + (opts.timeoutMs ?? 30_000);
+  const entries: DiffEntry[] = [];
+  let token: string | undefined;
+  do {
+    const qs = new URLSearchParams({ "max-keys": String(opts.maxKeys ?? 1000) });
+    if (opts.branch) qs.set("branch", opts.branch);
+    if (token) qs.set("continuation-token", token);
+    const url = `${CONTROL_URL}/api/disks/${encodeURIComponent(disk.id)}/checkpoints/${encodeURIComponent(from)}/diff/${encodeURIComponent(to)}?${qs}`;
+    let page: DiffPage | undefined;
+    for (let attempt = 0; !page; attempt++) {
+      const res = await fetch(url, { headers: { ...authHeaders, Accept: "application/json" } });
+      if (res.ok) {
+        page = (await res.json()) as DiffPage;
+      } else {
+        const body = (await res.json().catch(() => ({ success: false, error: res.statusText }))) as ErrBody;
+        const transient = res.status === 503 || res.status === 429;
+        if (!transient || Date.now() > deadline) throw new Error(`diff ${from}..${to}: HTTP ${res.status} ${body.code ?? ""} ${body.error}`);
+        await sleep(Math.min(250 * (attempt + 1), 1000));
+      }
+    }
+    entries.push(...page.data.entries);
+    token = page.data.next;
+  } while (token);
+  return entries;
+}
+
+// ───────────────────────── 5. killAndRecover() ─────────────────────────
+
+const WORKER_MOUNT = "/mnt/bank";
+const workerSpec = (disk: Disk, name: string) => ({
+  name,
+  baseImage: "node:24-bookworm",
+  vcpuCount: 1,
+  memSizeMiB: 1024,
+  // conditional => no exclusive root delegation to orphan, so a replacement can mount immediately.
+  mounts: [{ disk, path: WORKER_MOUNT, conditional: true }],
+  idleTtlSeconds: 0, // never idle-pause the stage worker
+  labels: { app: "run", role: "worker" },
+});
+
+export async function startWorker(disk: Disk, name = `run-worker-${runId()}`): Promise<Sandbox> {
+  return client.sandboxes.create(workerSpec(disk, name));
+}
+
+/** Durably record a decision from inside the worker (sync before acking). The server must keep its own acked-seq list. */
+export async function recordDecision(sb: Sandbox, i: number, body: string): Promise<void> {
+  const r = await sb.exec(
+    `mkdir -p ${WORKER_MOUNT}/decisions && printf %s '${body.replace(/'/g, "'\\''")}' > ${WORKER_MOUNT}/decisions/${pad(i)}.json && (command -v archil >/dev/null && archil sync ${WORKER_MOUNT} || sync)`,
+    { timeoutSeconds: 30 },
+  );
+  if (r.exitCode !== 0) throw new Error(`recordDecision ${i}: ${r.stderr}`);
+}
+
+export interface KillReport {
+  killedId: string;
+  replacementId: string;
+  stopMs: number;
+  deleteMs: number;
+  bootMs: number;
+  firstExecMs: number;
+  recoveryMs: number;
+  decisionsBefore: number;
+  decisionsAfter: number;
+  decisionsLost: number;
+}
+
+async function countDecisions(disk: Disk): Promise<number> {
+  return (await disk.listObjects("decisions/", { recursive: true })).objects.filter((o) => o.key.endsWith(".json")).length;
+}
+
+/**
+ * Kill the worker (graceful stop => delete), boot a replacement on the same disk, prove decisions survived.
+ * NOTE: stop() is graceful, not a crash. For an honest kill run `await worker.exec("kill -9 -1").catch(() => {})` first
+ * (see 00-FINDINGS.md section 2). Also count decisionsLost against the SERVER's acked list, not just the disk.
+ */
+export async function killAndRecover(disk: Disk, worker: Sandbox): Promise<{ replacement: Sandbox; report: KillReport }> {
+  const before = await countDecisions(disk);
+  const t0 = performance.now();
+  const killedId = worker.id;
+
+  const stop = await timed(() => worker.stop());
+  const del = await timed(() => worker.delete());
+
+  for (const d of await disk.listDelegations()) if (d.isOrphaned) await disk.revokeDelegation(d);
+
+  const boot = await timed(() => client.sandboxes.create(workerSpec(disk, `run-worker-${runId()}`)));
+  const replacement = boot.value;
+  const first = await timed(() => replacement.exec(`ls ${WORKER_MOUNT}/decisions | wc -l`, { timeoutSeconds: 30 }));
+  const recoveryMs = Math.round(performance.now() - t0);
+
+  const after = await countDecisions(disk);
+  const seenInSandbox = Number(first.value.stdout.trim());
+  return {
+    replacement,
+    report: {
+      killedId,
+      replacementId: replacement.id,
+      stopMs: stop.ms,
+      deleteMs: del.ms,
+      bootMs: boot.ms,
+      firstExecMs: first.ms,
+      recoveryMs,
+      decisionsBefore: before,
+      decisionsAfter: Math.min(after, Number.isFinite(seenInSandbox) ? seenInSandbox : after),
+      decisionsLost: Math.max(0, before - after),
+    },
+  };
+}
+
+// ───────────────────────── 6. rewindBranch() ─────────────────────────
+
+/**
+ * Branch from a committed checkpoint. 409 = name taken OR checkpoint not committed yet (retried with the same idempotencyKey;
+ * use a fresh `run` per attempt). Reads pre-headline files through the branch bucket `{diskId}.{branch}`.
+ * No SDK/REST field mounts a branch in exec/sandbox mounts; that needs `archil mount <disk> <dir> --branch <name>` inside a sandbox.
+ */
+export async function rewindBranch(
+  disk: Disk,
+  checkpoint: string,
+  run: string,
+  opts: { readKeys?: string[]; fromBranch?: string } = {},
+): Promise<{ branch: Branch; ms: number; files: Record<string, string> }> {
+  const name = `rewind-${run}`;
+  const idempotencyKey = globalThis.crypto.randomUUID();
+  const t = performance.now();
+  const branch = await retry(
+    () => disk.createBranch({ name, fromCheckpoint: checkpoint, fromBranch: opts.fromBranch, idempotencyKey }),
+    (e) => statusOf(e) === 409,
+    10,
+    200,
+  );
+  const ms = Math.round(performance.now() - t);
+  const files: Record<string, string> = {};
+  for (const key of opts.readKeys ?? ["world.json"]) {
+    const bucket = `${disk.id}.${branch.branch_name}`;
+    const res = await fetch(`${S3_URL}/${bucket}/${key.split("/").map(encodeURIComponent).join("/")}`, { headers: authHeaders });
+    if (!res.ok) throw new Error(`branch read ${bucket}/${key}: HTTP ${res.status}`);
+    files[key] = await res.text();
+  }
+  return { branch, ms, files };
+}
+
+export async function listBranches(disk: Disk): Promise<Branch[]> {
+  return disk.listBranches();
+}
