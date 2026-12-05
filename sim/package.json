@@ -1,0 +1,14 @@
+{
+  "name": "run-sim",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "sim": "node src/runner.ts",
+    "future": "node src/run-future.ts",
+    "test": "node --test src/sim.test.ts"
+  }
+}
