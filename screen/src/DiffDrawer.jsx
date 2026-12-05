@@ -1,16 +1,16 @@
 // Archil diff drawer (p2): what RUN's defense changed on the Archil disk, between the
 // pre-brake and post-brake checkpoints. Data: live.diff from ./live.js (archil_diff event,
-// archil/CONTRACT.md §3). Renders nothing until the diff arrives; collapses to a chip after
-// OPEN_MS so the kill and rewind beats have the stage.
+// archil/CONTRACT.md §3). Renders nothing until the diff arrives; collapses to a chip when the
+// kill beat arrives (or after OPEN_MS) so the kill counter has the stage.
 import React, { useEffect, useState } from 'react'
 import { useLive } from './live.js'
 
-const OPEN_MS = 14000
-const MAX_FILES = 4
-const MAX_LINES = 4
+const OPEN_MS = 20000
+const MAX_FILES = 3
+const MAX_LINES = 3
 
 export default function DiffDrawer() {
-  const { diff } = useLive()
+  const { diff, kill } = useLive()
   const [open, setOpen] = useState(true)
   useEffect(() => {
     if (!diff) return
@@ -25,7 +25,7 @@ export default function DiffDrawer() {
   const fallback = diff.simulated && <span className="ap-fallback">FALLBACK · not measured</span>
   const ms = Number.isFinite(diff.ms) ? `${diff.ms} ms` : ''
 
-  if (!open) {
+  if (!open || kill) {
     return (
       <div className="ap ap-chip">
         <span className="ap-tag">Archil diff</span> · {files.length} files · {changes} changes{ms && ` · ${ms}`}{fallback}
