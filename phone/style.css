@@ -57,3 +57,8 @@ label.switch b{font-size:16px}
 .screenState.failed{background:radial-gradient(circle at 50% 40%,#ff2d5560,#1a0509 75%),#1a0509;color:var(--red)}
 @keyframes pulse{50%{filter:brightness(1.35)}}
 @media (prefers-reduced-motion:reduce){.screenState.panic{animation:none}button,.dot,.bar>i{transition:none}}
+
+/* Phones: never wider than the screen, never zoomed in (a zoomed page cut the left edge off on stage). */
+html,body{max-width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}
+*,*::before,*::after{box-sizing:border-box}
+input[type=text],textarea{font-size:16px;max-width:100%}
