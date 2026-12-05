@@ -4,15 +4,15 @@
 
 1. **Priority order is locked:**
    - **#1: The Live Demo + A Banger Look.** Cinema-grade 3D big screen, slick phone UI, tight choreography, one-click operator triggers. **NO "2D fallback" mindset** — invest upfront in making the 3D scene and HUD look incredible.
-   - **#2: Deep, Undeniable Archil Incorporation (UNLIMITED USAGE).** We have **unlimited Archil usage** (no 5-sandbox cap, no 1,000-call cap, no sandbox-hour rationing). Use real Archil primitives visibly on stage:
+   - **#2: Deep, Undeniable Archil Incorporation (REAL AND MEASURED; Free plan, see Corrections below).** Use real Archil primitives visibly on stage:
      - Shared Archil disk as the bank's live state
      - Real checkpoints (pre-headline, pre-brake, post-brake)
-     - **20 real concurrent Archil sandbox forks (`sandbox.fork()`) / parallel `disk.exec` runs** for the 20 Futures, displaying real measured ms on screen
-     - Real Archil rewind branch (`archil branches create --from-checkpoint`) for the RUN-off lights-out replay
+     - **20 real parallel `disk.exec` runs** for the 20 Futures, displaying real measured ms on screen
+     - Real Archil rewind branch (`disk.createBranch({ fromCheckpoint })`) for the RUN-off lights-out replay
      - Real Archil diff (`GET /api/disks/{id}/checkpoints/{from}/diff/{to}` / `archil diff`) shown in the UI
      - Live Kill Test ("You can't kill the bodyguard": kill a sandbox live, recover from the Archil disk with 0 lost)
      - Real "What we learned about Archil" table in README with our measured numbers
-     - Rehearse freely on REAL Archil. Keep `ARCHIL=off` strictly as an emergency stage-Wi-Fi fallback.
+     - Rehearse on REAL Archil, counting calls (Free plan). Keep `ARCHIL=off` strictly as an emergency stage-Wi-Fi fallback.
    - **#3 (Last Priority): Complex Backend Functionality.** Keep the sim, spike detector, trust score, honesty gate, and candidate logic dead simple, deterministic, and demo-tuned.
 
 2. **Stack:**
@@ -47,3 +47,10 @@
 - `ServerMsg` gets `{ t: "notice", text }` (one phone: rate limited, bank full). Existing clients ignore unknown message types.
 - `Engine` (server/src/engine.ts) gets the optional hooks from `archil/CONTRACT.md`: `init(world)`, `onTick(world)`, `onShock(world, headline)`, `onDefense(world, "pre"|"post", decision?)`, `onReset(world)`; `rewind()` may return the `World` it loaded. Every awaited hook has a 2.5 s timeout (init 20 s) so Archil can never stall a beat. `apply_defense` is queued with the other Archil beats; `kill_sandbox` is not.
 - `world.runId` is now `<bootId>-<seed>` so Archil checkpoint/branch names never repeat after a server restart.
+
+## Corrections (p4, Dec 5, after p2's spike; supersede the numbered text above)
+
+6. **Archil plan is Free, not unlimited.** Workspace `RUN`: 5 concurrent sandboxes, 1,000 exec calls, about 25 calls per full demo run (`archil/PLAN.md`, `status/p2.md`). "Unlimited" had no source. Count calls, keep about 100 in reserve for the stage, and ask Hunter to upgrade in writing.
+7. **The 20 futures are 20 parallel `disk.exec` runs.** `sandbox.fork()` was never benchmarked and is capped at 5 on Free. Say "disk.exec" on screen and in the README, not "forks".
+8. **Primitive wording.** Checkpoint = `archil checkpoints create` inside a `disk.exec`. Branch = SDK `disk.createBranch`. Diff = REST, metadata only. Kill = graceful `stop()` + `delete()` (about 3 s to recovered) unless `kill -9 -1` is run first; do not say SIGKILL otherwise.
+9. **Provenance.** Anything not produced by a live Archil call must be labelled (`mode: "fallback"`), and no on-screen ms may come from the fallback engine. Details: `docs/research/round8-archil-coder-audit/AUDIT.md`.

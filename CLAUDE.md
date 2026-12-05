@@ -6,7 +6,7 @@ Every Claude on this team reads this first and follows it. **Read START-HERE.md 
 Everything in this repo pushes toward **one unforgettable 3-minute live stage demo**.
 
 1. **#1 — The Demo + A Banger Look.** The big 3D screen, cinematic transitions, dramatic visual beats, and slick phone UI are the product. Never ship an ugly UI, never default to "2D fallback", never waste hours on invisible backend plumbing while the screen looks rough.
-2. **#2 — Deep, Undeniable Archil Incorporation (UNLIMITED USAGE).** We have **unlimited Archil usage** — no 5-sandbox cap, no 1,000-call cap, no sandbox-hour rationing. Go all-in on real Archil primitives visible right on screen: shared Archil disk as the bank's live state, real checkpoints, **20 real parallel Archil sandbox forks / runs** for the 20 Futures with live measured ms, real Archil rewind branch, real Archil diff, and a live Kill-the-Bodyguard sandbox kill test.
+2. **#2 — Deep, Undeniable Archil Incorporation (REAL AND MEASURED).** We are on the **Free plan** (5 sandboxes, 1,000 calls; "unlimited" was never confirmed), so budget calls. Go all-in on real Archil primitives visible right on screen: shared Archil disk as the bank's live state, real checkpoints, **20 real parallel Archil `disk.exec` runs** for the 20 Futures with live measured ms, real Archil rewind branch, real Archil diff, and a live Kill-the-Bodyguard sandbox kill test.
 3. **#3 (LAST PRIORITY) — Backend Functionality.** Keep simulation math, detection rules, and extra sponsor integrations dead simple, thin, and deterministic — just enough to drive every demo beat cleanly and reliably. Cut or stub complex functionality immediately if it slows down the visuals, the demo flow, or Archil.
 
 ## What we're building
@@ -16,7 +16,7 @@ RUN: the bank's AI bodyguard against fake-news stampedes. A judge scans a QR cod
 - Master doc (start here): **START-HERE.md**
 - **THE BUILD PLAN (follow this): docs/BUILD-PLAN.md**
 - Role split: **docs/TEAM-SPLIT.md**
-- Archil win plan (unlimited usage): **docs/research/round5-archil/ARCHIL-WIN.md**
+- Archil win plan (Free-plan correction at its top): **docs/research/round5-archil/ARCHIL-WIN.md**
 - Live-agent stream proposal (secondary / cut if it slows demo): **docs/SPEC-STREAMS.md**
 - Sponsor keys/setup: **docs/PARTNER-SETUP.md**
 - Judge-facing story: **README.md**
@@ -32,9 +32,9 @@ RUN: the bank's AI bodyguard against fake-news stampedes. A judge scans a QR cod
 6. **The shared message types are the contract.** Change them only after a decision in `status/decisions.md`.
 7. **No keys in git.** Keys go only in `.env` (gitignored).
 8. **Demo look + Archil come FIRST.** Put visual polish, smooth animations, one-click operator demo triggers, and real Archil calls ahead of backend sophistication. Feature freeze at 3:15 PM; polish + rehearsals until 4:00 PM.
-9. **Archil is UNLIMITED — use it for real everywhere.**
+9. **Use Archil for real everywhere, within the Free-plan budget (about 25 calls per full run).**
    - Do NOT ration calls, do NOT cap at 5 sandboxes, do NOT rehearse with `ARCHIL=off` to save quota.
-   - Real Archil disk + real checkpoints + 20 real parallel Archil futures (`sandbox.fork()` / `disk.exec`) + real rewind branch + real `archil diff` + live sandbox kill test.
+   - Real Archil disk + real checkpoints + 20 real parallel Archil futures (`disk.exec`) + real rewind branch + real `archil diff` + live sandbox kill test.
    - `ARCHIL=off` exists ONLY as an emergency stage-Wi-Fi-outage toggle.
    - Other sponsors (You.com, MongoDB, Cognee, Coder, Oasis) are secondary — add only when they are fast, reliable, and never put the demo or Archil at risk.
 10. **Only say checked facts on stage** (see `START-HERE.md` Section 2). Never fake Archil numbers — display our real measured ms.
@@ -43,7 +43,7 @@ RUN: the bank's AI bodyguard against fake-news stampedes. A judge scans a QR cod
 | Person | Area | Primary Goal |
 |---|---|---|
 | 1 | Thin Sim + Demo Director (`sim/`) | Fast, deterministic, tuned-for-drama state machine + seeded scenarios so every demo beat pops on cue |
-| 2 | **Archil Engine + RUN Brain (`agent/`, `archil/`)** | **UNLIMITED Archil:** shared disk, checkpoints, 20 real parallel sandbox forks / runs, rewind branch, real diff, kill-and-resume test, plus thin RUN trigger/gate logic |
+| 2 | **Archil Engine + RUN Brain (`agent/`, `archil/`)** | **Archil (Free plan):** shared disk, checkpoints, 20 real parallel `disk.exec` runs, rewind branch, real diff, kill-and-resume test, plus thin RUN trigger/gate logic |
 | 3 | **Big 3D Screen (`screen/`) — TOP VISUAL PRIORITY** | Banger 3D bank street, glowing shrinking glass vault, 40+ expressive agents, red outbreak lasers, Trust Card, cinematic 5×4 20-Futures grid with live Archil ms, BLOCKED stamp, green Recall wave, Brake gate, Archil diff & kill-test HUD, lights-out ending |
 | 4 | Server, Slick Phone UI, Operator Console, Deploy, Video (`server/`, `phone/`) | Live WebSocket pipe, slick dark-mode `/join` phone app + QR, one-click `/op` Demo Director console, public URL, README "What we learned about Archil", banger demo video, submission |
 
@@ -57,7 +57,7 @@ RUN: the bank's AI bodyguard against fake-news stampedes. A judge scans a QR cod
 ## Timeline
 | Time | Milestone |
 |---|---|
-| 12:00 | Lock `shared/types.ts` (10 min) + immediately start 3D Screen + Unlimited Archil spike + Server skeleton in parallel |
+| 12:00 | Lock `shared/types.ts` (10 min) + immediately start 3D Screen + Archil spike + Server skeleton in parallel |
 | 12:45 | **Visual walking skeleton live:** 3D bank street rendering + phone QR join + real Archil disk/checkpoint/fork working |
 | 1:45 | **All visual demo beats wired:** headline attack -> red Patient Zero lines -> Trust Card -> 20 real Archil futures grid -> BLOCKED stamp -> green Recall + Brake gate |
 | 2:30 | **Archil showstoppers wired:** real Archil diff panel + live Kill-the-Bodyguard sandbox test + Archil Rewind lights-out replay + public URL live |

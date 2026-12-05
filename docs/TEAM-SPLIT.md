@@ -2,7 +2,7 @@
 
 ## Priority Order Everyone Works By
 1. **#1 — Banger Demo & Visual Look** (3D screen, cinematic transitions, slick phone UI, tight choreography).
-2. **#2 — Deep, Real Archil Incorporation** (**UNLIMITED Archil usage** — shared disk, checkpoints, 20 real parallel futures, real diff, live Kill Sandbox test, real rewind branch).
+2. **#2 — Deep, Real Archil Incorporation** (**real Archil on the Free plan** — shared disk, checkpoints, 20 real parallel futures, real diff, live Kill Sandbox test, real rewind branch).
 3. **#3 (Last Priority) — Backend Functionality** (keep sim/rules thin, deterministic, and purely in service of the demo beats).
 
 ---
@@ -21,9 +21,9 @@
 
 ---
 
-## Person 2: Unlimited Archil Engine + Thin RUN (`archil/`, `agent/`) — ARCHIL PRIORITY
-**We have UNLIMITED Archil usage. Zero quota caps, zero rationing, rehearse live on real Archil.**
-- **First 15 min:** benchmark 20 parallel `sandbox.fork()` vs 20 parallel `disk.exec`, plus Linux sandbox mount + checkpoint + branch + diff. Pick the fastest, cleanest real path.
+## Person 2: Archil Engine + Thin RUN (`archil/`, `agent/`) — ARCHIL PRIORITY
+**We are on the Free plan (5 sandboxes, 1,000 calls); "unlimited" was never confirmed. Rehearse on real Archil but count calls.**
+- **First 15 min (done, `archil/PLAN.md`):** benchmarked 20 parallel `disk.exec`, checkpoint, branch, diff, sandbox stop/replace. `sandbox.fork()` was not benchmarked.
 - **Shared Archil Disk:** bank state (`world.json`, `accounts.json`, `feed.json`, `decisions.json`) lives on one Archil disk.
 - **Real Checkpoints:** `pre-headline-<runId>`, `pre-brake-<runId>`, `post-brake-<runId>`.
 - **20 Real Parallel Futures:** run all 20 (5 moves × 4 worlds) in parallel on Archil, streaming each future's real measured ms to the 3D grid as it completes.

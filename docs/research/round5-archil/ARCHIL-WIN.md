@@ -1,10 +1,6 @@
-# >>> FINAL ARCHIL PLAN — UNLIMITED USAGE EDITION (Dec 5, 12:00 PM) <<<
+# >>> FINAL ARCHIL PLAN (Dec 5, 12:00 PM; plan limits corrected at 1:45 PM, see below) <<<
 
-> **NOTE (Dec 5, p2's spike): the workspace `RUN` was measured on the Free plan (5 concurrent sandboxes, 1,000 tool calls), not unlimited. Confirm with Hunter before relying on the banner below.**
->
-> **UPDATE: WE HAVE UNLIMITED ARCHIL USAGE TODAY.**
-> Ignore all earlier free-tier limits (5 concurrent sandboxes, 1,000 serverless calls, 1 sandbox hour, call-counting, rehearsing in `ARCHIL=off`).
-> **Go ALL-IN on real Archil primitives** — 20 real concurrent sandbox forks / parallel runs, real checkpoints, real diff, live Kill-the-Bodyguard sandbox kill test, real rewind branch, and **unlimited rehearsals on REAL Archil**.
+> **CORRECTION (p4 reconcile):** the 12:00 PM banner claiming "unlimited Archil usage" had no source. p2's spike measured workspace `RUN` on the **Free plan** (5 concurrent sandboxes, 1,000 exec calls, about 25 calls per full demo run). The 20 futures are 20 parallel `disk.exec` runs (measured); `sandbox.fork()` was never benchmarked. Where the text below says unlimited, forks, or CLI-only branches, `archil/PLAN.md` and `docs/research/round7-findings/FINDINGS.md` win. Do not show any speed number from this file; show only our measured ms.
 
 ## The 6 Unmistakable Archil Beats (Build All 6, Show All 6 Live on Screen)
 1. **15-min spike first (P2):**
@@ -25,7 +21,7 @@
 6. **R5 (README PROOF): "What we learned about Archil" table:**
    - Real measured timings (median/p95 for 20 parallel runs, checkpoint ms, branch ms, diff ms, kill recovery ms) + real technical surprises we hit during the build (Teleport's winning format).
 
-## Technical Gotchas (Still True Even With Unlimited Usage!)
+## Technical Gotchas
 - **Checkpoint creation needs a mounted disk; branch creation does not.** `archil checkpoints create <mountpoint> <name>` runs against a mounted Linux disk (no Windows mount client). Branches can be made from Node with `(await archil.getDisk(id)).createBranch({ name, fromCheckpoint })` (used in Archil's own benchmark script), or with `archil branches create`. Running it inside `disk.exec(...)` works: p2's spike measured 15-20 ms, and `disk.createBranch` took 11 ms (see `archil/PLAN.md`, `archil/MEASURED.json`). No long-lived sandbox is needed for checkpoints. *(Corrected Dec 5 from the docs and p2's spike.)*
 - **A sandbox fork isolates only its root disk.** Mounted disks (like `bank-disk`) are shared with every fork. For truly isolated futures use disk branches (see "Refinements" below), or write only to `/futures/NN/`.
 - **Mount `bank-disk` with `conditional: true` in sandboxes and exec.** The default mount is exclusive; if that sandbox dies uncleanly its whole-disk lock stays until `archil mount --force` or `disk.revokeDelegation()`. `fsync` every decision-log write.
@@ -36,7 +32,7 @@
 - **Stop before forking a mounted sandbox:** a sandbox with mounted disks must be stopped before `sandbox.fork()` or you get `409 sandbox_fork_mounted`.
 - **Same-branch diff only + flush retry:** diff only compares two checkpoints on the same branch, can briefly return `503 checkpoint_not_flushed` (add a 250ms retry loop), and returns metadata only (fetch contents via S3/disk for the UI preview).
 - **Keep the 250ms visual tick in server memory** while syncing checkpoints/state to Archil off the hot path so the 3D screen stays butter-smooth 60fps.
-- **Emergency switch only:** keep `ARCHIL=off` ONLY in case venue Wi-Fi dies completely on stage. With unlimited usage, ALWAYS develop and rehearse with `ARCHIL=on`!
+- **Emergency switch only:** keep `ARCHIL=off` ONLY in case venue Wi-Fi dies completely on stage. Develop and rehearse with `ARCHIL=on` (about 25 calls per full run on the Free plan, so count them).
 
 ## DON'T (Judges Spot Fake Archil Instantly)
 - Never use Archil as just a passive log while real state lives only elsewhere.

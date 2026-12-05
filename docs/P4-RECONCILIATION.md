@@ -14,7 +14,7 @@ Nothing here has been posted to GitHub. Each section is paste-ready text for the
    - call `engine.onShock?.(world)` before the Headline is injected;
    - call `engine.onDefense?.(world, "pre" | "post")` around applying the defense;
    - let `engine.rewind()` return the `World` to load, with the in-memory clone as fallback.
-5. **Archil is on the Free plan**, per p2: 5 concurrent sandboxes and 1,000 calls. START-HERE and `status/decisions.md` say "unlimited". One full demo run is about 25 exec calls, so rehearsing freely is not possible until Archil upgrades org `org_3N3uza59ZI8DCaYCiVvN3REFb6K`. This affects rehearsal and the "20 concurrent sandboxes" claim. Someone must ask Hunter.
+5. **Archil is on the Free plan**, per p2: 5 concurrent sandboxes and 1,000 calls. START-HERE and `status/decisions.md` say "unlimited". One full demo run is about 25 exec calls, so rehearsing freely is not possible until Archil upgrades the `RUN` org. This affects rehearsal and the "20 concurrent sandboxes" claim. Someone must ask Hunter.
 6. **The real sim emits event kinds not in the shared list:** `join`, `withdraw_request`, `lie_exposed`, `liquidity_action`. The server should pass them through and ignore unknown kinds (P1-REVIEW fix 6).
 7. **Tick pacing:** the sim kills the bank at about tick 23 (under 6 s) until P1 fixes the pacing (P1-REVIEW fix 3, target 60-80 ticks). #6's "fixed number of ticks" in the stand-in sim should use that target.
 

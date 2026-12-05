@@ -1,7 +1,6 @@
 # How RUN can win Best Use of Archil today
 
-> **UPDATE (Dec 5, 12:00 PM) — UNLIMITED ARCHIL USAGE CONFIRMED:**
-> All Free-tier cap warnings below (5 concurrent sandboxes, 1,000 serverless calls, 1 sandbox hour, counting calls, asking Hunter for credits, rehearsing in `ARCHIL=off`) **no longer apply**. We have **unlimited Archil usage** today — go straight to 20 real concurrent Archil sandbox forks / parallel runs, real checkpoints, real diff, live Kill Test, real rewind branch, and unrestricted rehearsals on live Archil! See `ARCHIL-WIN.md` for the updated active plan.
+> **CORRECTION (p4 reconcile):** the 12:00 PM update claiming "unlimited Archil usage confirmed" had no source and was contradicted by p2's spike: workspace `RUN` is on the **Free plan** (5 concurrent sandboxes, 1,000 exec calls). The Free-tier warnings in this report DO apply. See `archil/PLAN.md` and `docs/research/round7-findings/FINDINGS.md`.
 
 ## 1. The answer
 

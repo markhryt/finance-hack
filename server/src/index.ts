@@ -45,6 +45,11 @@ const engine: Engine = await load<Engine>("archil/index.ts", (m) => m.engine ?? 
 const engineMode = engine === fallbackEngine ? "fallback" : "live";
 if (ARCHIL_OFF) console.log("[server] ARCHIL=off: Archil numbers on screen are NOT measured and must be labelled FALLBACK");
 if (!OP_KEY) console.warn("[server] WARNING: OP_KEY is not set, so /op is open to anyone who can reach this URL");
+// A public URL without OP_KEY lets any visitor kill the sandbox, rewind or reset the demo and burn Archil calls: refuse to start.
+if (!OP_KEY && PUBLIC_URL && !/^https?:\/\/(localhost|127\.0\.0\.1)(:|\/|$)/.test(PUBLIC_URL) && process.env.ALLOW_OPEN_OP !== "1") {
+  console.error("[server] PUBLIC_URL is set but OP_KEY is not. Set OP_KEY (or ALLOW_OPEN_OP=1 to override for a private rehearsal).");
+  process.exit(1);
+}
 
 function freshWorld(s: number, prev?: World["archil"]): World {
   const w = sim.newWorld(s);
