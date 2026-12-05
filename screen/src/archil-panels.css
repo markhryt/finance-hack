@@ -12,8 +12,11 @@
 .ap-mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
 .ap-dim { color: #8d98bd; }
 
-/* Diff drawer: right edge. Collapses to a chip after a while so the next beat has the stage. */
-.ap-diff { right: 20px; top: 190px; width: min(560px, 42vw); max-height: calc(100vh - 230px); overflow: hidden; padding: 18px 20px;
+/* Diff drawer: top right, under the HUD bar (90 px), ending above the HUD's recall/brake column
+   (bottom centre-right). Collapses to a chip when the kill beat arrives, so the two never overlap. */
+.ap-diff { right: 32px; top: 108px; overflow: hidden; padding: 18px 20px;
+  /* never wider than the gap right of the HUD's bottom action column (left: 48px + min(720px, 46vw), width 360px) */
+  width: min(540px, calc(100vw - 48px - min(720px, 46vw) - 360px - 32px - 24px)); box-sizing: border-box;
   animation-name: ap-slide; }
 @keyframes ap-slide { from { opacity: 0; transform: translateX(40px); } to { opacity: 1; transform: none; } }
 .ap-diff h2 { margin: 6px 0 4px; font-size: 26px; font-weight: 800; }
@@ -25,7 +28,8 @@
 .ap-change.added { color: #2ee88a; } .ap-change.modified { color: #ffcc55; } .ap-change.removed { color: #ff5a6a; }
 .ap-line { font-size: 15px; line-height: 1.45; padding-left: 12px; border-left: 2px solid rgba(46, 232, 138, 0.5); margin: 3px 0 0 4px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ap-chip { right: 20px; top: 190px; padding: 10px 14px; font-size: 15px; animation-name: ap-slide; }
+#archil-panels .ap.ap-chip { top: 300px; } /* below the kill counter (hud.css puts the chip at 270px) */
+.ap-chip { right: 32px; top: 300px; padding: 10px 14px; font-size: 15px; animation-name: ap-slide; }
 
 /* Kill counter: top right. */
 .ap-kill { right: 20px; top: 20px; padding: 16px 20px; min-width: 300px; }
