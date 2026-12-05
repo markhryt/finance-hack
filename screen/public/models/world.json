@@ -1,23 +1,24 @@
 {
- "note": "All positions are three.js coords (Y up), metres. bank.glb and street.glb share one origin; load both at 0,0,0.",
+ "look": "Concept 06: hologram city on a war-room table. Cyan light-line city, solid gold bank, glowing pawn people. See assets-src/concept-06.jpg.",
+ "note": "All positions are three.js coords (Y up), metres. bank.glb and city.glb share one origin; load both at 0,0,0.",
  "files": {
   "bank": "bank.glb",
-  "street": "street.glb",
+  "city": "city.glb",
   "cash": "cash_stack.glb",
-  "gold": "gold_bar.glb",
-  "people": [
-   "person_idle.glb",
-   "person_walk.glb",
-   "person_phone.glb",
-   "person_coat.glb"
-  ]
+  "person": "pawn.glb"
  },
  "bankNodes": {
-  "Bank": "static building + vault frame",
+  "Bank": "gold building + vault frame",
+  "BankLines": "bright gold outline",
   "VaultDoor": "round door, origin on hinge; rotation.y 0 = closed, about 1.95 rad = open (exported open)",
-  "SignLetters": "FIRST CITY BANK letters, material SignGlow",
-  "Marquee": "LED board for bank.message, put text/canvas texture here",
+  "SignLetters": "FIRST CITY BANK letters",
+  "Marquee": "LED board for bank.message",
   "BrakeGate": "cyan gate, exported DOWN (closed). Open = position.y + 3.5 then visible = false"
+ },
+ "cityNodes": {
+  "City": "table, grid, wire towers, road, lamps, trees, queue ropes (one mesh)",
+  "NewsCard": "floating screen for the fake headline",
+  "NewsCardFrame": "its cyan frame"
  },
  "materialsToDrive": {
   "lightsOut": [
@@ -27,9 +28,15 @@
    "VaultGlow",
    "CyanGlow",
    "MarqueeScreen",
-   "LampGlow"
+   "LampGlow",
+   "GoldLine",
+   "Stone",
+   "StoneLight",
+   "StoneDark",
+   "Bronze",
+   "Steel"
   ],
-  "hint": "On bank_failed lerp emissiveIntensity of these to 0. Emissive values are tuned for Bloom threshold about 1."
+  "hint": "On bank_failed lerp emissiveIntensity of these to 0 so the gold bank goes dark while the cyan city stays lit. On panic you can pulse HoloLine toward red."
  },
  "vaultInner": {
   "min": [
@@ -56,6 +63,19 @@
   ],
   "facing": "+Z"
  },
+ "newsCard": {
+  "center": [
+   24,
+   21,
+   -3.9
+  ],
+  "size": [
+   11,
+   6.2
+  ],
+  "facing": "+Z",
+  "hint": "Show the headline here. On the trace event draw thin red lines from this card down to every queued pawn."
+ },
  "gate": {
   "closed": [
    0,
@@ -70,11 +90,6 @@
   5.9
  ],
  "queue": {
-  "start": [
-   0,
-   1.0,
-   9.2
-  ],
   "path": [
    [
     0,
@@ -97,7 +112,8 @@
     14.6
    ]
   ],
-  "hint": "Queue runs down the steps between the rope posts, then turns along the pavement. Spacing 0.8."
+  "spacing": 1.1,
+  "hint": "Queue runs down the steps between the rope posts, then turns along the pavement."
  },
  "crowdAreas": [
   {
@@ -126,66 +142,80 @@
   },
   {
    "min": [
-    -36,
+    -40,
     0.2,
-    27
+    27.5
    ],
    "max": [
-    36,
+    40,
     0.2,
-    31
+    31.5
    ]
   }
  ],
  "lamps": [
   [
    -34,
-   6.3,
-   17.1
+   5.4,
+   15.7
   ],
   [
    -22,
-   6.3,
-   17.1
+   5.4,
+   15.7
   ],
   [
    -10,
-   6.3,
-   17.1
+   5.4,
+   15.7
   ],
   [
    10,
-   6.3,
-   17.1
+   5.4,
+   15.7
   ],
   [
    22,
-   6.3,
-   17.1
+   5.4,
+   15.7
   ],
   [
    34,
-   6.3,
-   17.1
+   5.4,
+   15.7
   ]
  ],
  "person": {
-  "height": 1.78,
-  "faces": "+Z",
-  "tint": "Meshes carry vertex colours (clothes white, skin grey, hair/shoes dark). Use material.vertexColors = true and InstancedMesh.setColorAt for the fear colour."
+  "file": "pawn.glb",
+  "height": 1.57,
+  "scale": 1.5,
+  "tint": "Use ONE InstancedMesh with meshBasicMaterial({toneMapped:false}) and setColorAt(i, fearColor * 1.6) so each pawn glows in its fear colour under Bloom. Pass holders: add a thin cyan ring at the base."
+ },
+ "table": {
+  "min": [
+   -66,
+   0.2,
+   -62
+  ],
+  "max": [
+   66,
+   0.2,
+   40
+  ],
+  "hint": "Everything sits on a dark table floating in a black room. Keep fog and background near #05080f."
  },
  "camera": {
   "idleOrbitCenter": [
    0,
-   4.5,
-   4
+   5,
+   6
   ],
-  "idleRadius": 34,
-  "idleHeight": 8,
+  "idleRadius": 46,
+  "idleHeight": 20,
   "wide": [
-   16,
-   10,
-   38
+   34,
+   30,
+   52
   ],
   "vaultCloseUp": [
    5,
