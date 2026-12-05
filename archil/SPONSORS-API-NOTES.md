@@ -88,21 +88,21 @@ const [top] = await col.aggregate([
 ---
 
 ## Cognee Cloud (agent memory)
-- Hosted, plain HTTP, no Python needed. Base URL is per tenant:  (copy the exact host from the API Keys page). Header  (docs also list ). [HTTP API](https://docs.cognee.ai/cognee-cloud/http-api)
+- Hosted, plain HTTP, no Python needed. Base URL is per tenant: `https://tenant-<id>.aws.cognee.ai` (copy the exact host from the API Keys page). Header `X-Api-Key` (docs also list `X-Tenant-Id`). [HTTP API](https://docs.cognee.ai/cognee-cloud/http-api)
 - Sign up: https://platform.cognee.ai/sign-up. Free Standard plan, 100M tokens, no card ([pricing](https://www.cognee.ai/pricing)). A new workspace takes a couple of minutes; a waitlist can appear.
 - Calls:
-  - Add: , multipart,  and repeated  fields.
-  - Cognify: , JSON . Runs in the background by default;  blocks until done.
-  - Search: , JSON  (also , , ).
-  - Shortcuts:  (add + cognify in one),  with .
+  - Add: `POST /api/v1/add`, multipart, `datasetName=rumors` and repeated `raw_data=<text>` fields.
+  - Cognify: `POST /api/v1/cognify`, JSON `{"datasets":["rumors"]}`. Runs in the background by default; `run_in_background=false` blocks until done.
+  - Search: `POST /api/v1/search`, JSON `{"query":"...","search_type":"CHUNKS"}` (also `GRAPH_COMPLETION`, `RAG_COMPLETION`, `SUMMARIES`).
+  - Shortcuts: `POST /api/v1/remember` (add + cognify in one), `POST /api/v1/recall` with `{"query":"...","datasets":[...]}`.
 - UNCONFIRMED: the response shapes (the docs show no success examples: log one real response first), how long cognify takes, whether search returns a similarity score, whether the LLM and embeddings are bundled.
-- No JS SDK. Hosted MCP at  (account sign-in).
-- Fit for us:  each incident (headline, trust score, what RUN did, outcome),  on the next headline. Because the timing and the response shape are unknown, Atlas is the safer pick for the hot path. Cognee suits the after-incident memory.
+- No JS SDK. Hosted MCP at `https://mcp.aws.cognee.ai/mcp` (account sign-in).
+- Fit for us: `remember` each incident (headline, trust score, what RUN did, outcome), `recall` on the next headline. Because the timing and the response shape are unknown, Atlas is the safer pick for the hot path. Cognee suits the after-incident memory.
 
 ## Oasis
 - Most likely Oasis HQ (https://joinoasis.com): a workspace where people and AI teammates work in rooms, with approvals and shared memory. UNCONFIRMED that this is the sponsor: check the link on the hackathon page.
 - Docs: https://joinoasis.com/docs/llms-full.txt, OpenAPI at https://api.joinoasis.com/openapi.json.
-- Smallest real integration (REST): key from https://joinoasis.com/settings/api, header , base . , , then  with . The  format is UNCONFIRMED (see  in the OpenAPI file).
+- Smallest real integration (REST): key from https://joinoasis.com/settings/api, header `X-API-Key`, base `https://api.joinoasis.com/api/v1`. `GET /me/organization`, `GET /organizations/{org_id}/rooms`, then `POST /rooms/{room_id}/messages` with `{"content":"...","mentions":[...],"idempotency_key":"..."}`. The `mentions` format is UNCONFIRMED (see `RoomMessageCreate` in the OpenAPI file).
 - Fit for us: after each incident RUN posts the incident report (headline, trust score, the move chosen, cash saved, the Archil checkpoint names) to a bank "risk desk" room, where a human or an AI teammate approves lifting the limits. That is the ladder's step 5 with a human in the loop. Needs a workspace, a room and a teammate set up by hand first.
 
 ## If there is time for only one
