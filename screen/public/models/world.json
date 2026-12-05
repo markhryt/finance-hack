@@ -72,13 +72,13 @@
  },
  "newsCard": {
   "center": [
-   24,
-   21,
-   -3.9
+   22,
+   17,
+   -1.9
   ],
   "size": [
-   11,
-   6.2
+   10,
+   5.6
   ],
   "facing": "+Z",
   "hint": "Show the headline here. On the trace event draw thin red lines from this card down to every queued pawn."
@@ -151,12 +151,12 @@
    "min": [
     -40,
     0.2,
-    27.5
+    27.2
    ],
    "max": [
     40,
     0.2,
-    31.5
+    28.6
    ]
   }
  ],
@@ -210,14 +210,14 @@
  },
  "table": {
   "min": [
-   -66,
+   -50,
    0.2,
-   -62
+   -46
   ],
   "max": [
-   66,
+   50,
    0.2,
-   40
+   36
   ],
   "hint": "Everything sits on a dark table floating in a black room. Keep fog and background near #05080f."
  },
@@ -227,12 +227,17 @@
    5,
    6
   ],
-  "idleRadius": 46,
+  "idleRadius": 44,
   "idleHeight": 20,
   "wide": [
-   34,
    30,
-   52
+   34,
+   50
+  ],
+  "far": [
+   10,
+   38,
+   95
   ],
   "vaultCloseUp": [
    5,

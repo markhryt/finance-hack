@@ -107,7 +107,7 @@ BANK_OBJS.append(bank_lines)
 
 # ---------------------------------------------------------------- table + hologram city
 S = 'city'
-TX, TY0, TY1 = 66, -40, 62
+TX, TY0, TY1 = 50, -36, 46
 tyc, tyd = (TY0 + TY1) / 2, TY1 - TY0
 box('table', (2 * TX, tyd, 3.0), (0, tyc, -1.3), TABLE, S, 0.12)
 rim = bmesh.new()
@@ -116,7 +116,7 @@ for z in (0.2, -2.8):
     edge(rim, (-TX, TY0, z), (-TX, TY1, z), 0.16); edge(rim, (TX, TY0, z), (TX, TY1, z), 0.16)
 obj('tableRim', rim, RIM, S)
 grid = bmesh.new()
-for i in range(-16, 17):
+for i in range(-12, 13):
     addbox(grid, (0.05, tyd, 0.02), (i * 4, tyc, 0.21))
 for j in range(int(TY0 // 4) + 1, int(TY1 // 4) + 1):
     addbox(grid, (2 * TX, 0.05, 0.02), (0, j * 4, 0.21))
@@ -147,23 +147,24 @@ for i in range(-4, 5):
     addbox(lines, (0.4, 8.6, 0.03), (i * 0.95, -21.3, 0.22))
 # towers behind and beside the bank
 TOWERS = []
-for x in range(-56, 58, 14):
-    for row, (yb, hmin, hmax) in enumerate(((23, 9, 17), (38, 16, 30), (53, 26, 44))):
+for x in range(-42, 44, 12):
+    for row, (yb, hmin, hmax) in enumerate(((22, 7, 12), (35, 12, 20))):
         if row == 0 and abs(x) < 16: continue
-        if row == 2 and random.random() < 0.3: continue
-        TOWERS.append((x + random.uniform(-1.2, 1.2), yb + random.uniform(-1.5, 1.5), random.uniform(8, 10.5), random.uniform(8, 10.5), random.uniform(hmin, hmax)))
+        TOWERS.append((x + random.uniform(-1, 1), yb + random.uniform(-1.2, 1.2), random.uniform(7.5, 9.5), random.uniform(7.5, 9.5), random.uniform(hmin, hmax)))
 for s_ in (-1, 1):
-    TOWERS.append((s_ * 30, -6, 9, 9, random.uniform(8, 12))); TOWERS.append((s_ * 31, 7, 9.5, 9.5, random.uniform(13, 19)))
-    TOWERS.append((s_ * 46, -5, 10, 10, random.uniform(14, 22))); TOWERS.append((s_ * 47, 9, 10, 10, random.uniform(20, 30)))
+    TOWERS.append((s_ * 27, -5, 8, 8, random.uniform(5, 7))); TOWERS.append((s_ * 28, 7, 8.5, 8.5, random.uniform(8, 11)))
+    TOWERS.append((s_ * 41, -4, 8.5, 8.5, random.uniform(7, 10))); TOWERS.append((s_ * 41, 9, 9, 9, random.uniform(11, 15)))
 for x, y, w, d, h in TOWERS:
     tower(x, y, w, d, h)
     if random.random() < 0.5:
         ch = random.uniform(2, 5); tower(x, y, w * 0.55, d * 0.55, ch, z0=0.2 + h)
     elif random.random() < 0.5:
         edge(lines, (x, y, 0.2 + h), (x, y, 0.2 + h + random.uniform(3, 7)), 0.05)
-# low blocks across the road (kept low so they never hide the bank)
-for x in range(-56, 60, 14):
-    wirebox(lines, fills, x + random.uniform(-2, 2), -34, random.uniform(8, 11), 7, random.uniform(1.2, 3.2), rings=0)
+# across the road: flat building footprints only (outlines on the table), so the street stays open
+for x in range(-40, 44, 13):
+    w = random.uniform(8, 10.5)
+    for (a, b) in (((x - w / 2, -29, 0.22), (x + w / 2, -29, 0.22)), ((x - w / 2, -34.5, 0.22), (x + w / 2, -34.5, 0.22)), ((x - w / 2, -29, 0.22), (x - w / 2, -34.5, 0.22)), ((x + w / 2, -29, 0.22), (x + w / 2, -34.5, 0.22))):
+        edge(dim, a, b, 0.06)
 # lamp posts: thin pole + bright dot
 LAMPS = []
 for x in (-34, -22, -10, 10, 22, 34):
@@ -176,8 +177,8 @@ for x in (-27, -18.5, 18.5, 27):
     cyl('trunk', 0.05, 2.2, (x, -12.3, 1.3), HL, S, 6)
     ico('crown', 1.2, (x, -12.3, 3.3), HT, S, 1, scale=(1, 1, 1.15), smooth=False)
 for r in (2.4, 1.5, 0.7):
-    torus('fountain', r, 0.05, (-21, -30.5, 0.25 + (2.4 - r) * 0.35), HL, S, seg=28, rseg=6)
-edge_b = bmesh.new(); edge(edge_b, (-21, -30.5, 0.2), (-21, -30.5, 2.0), 0.06); obj('fountainJet', edge_b, HL, S)
+    torus('fountain', r, 0.05, (-30, -31.5, 0.25 + (2.4 - r) * 0.35), HL, S, seg=28, rseg=6)
+edge_b = bmesh.new(); edge(edge_b, (-30, -31.5, 0.2), (-30, -31.5, 2.0), 0.06); obj('fountainJet', edge_b, HL, S)
 # queue stanchions: gold posts, red rope
 for s in (-1, 1):
     for y in (-11.4, -13.0, -14.6):
@@ -187,7 +188,7 @@ for s in (-1, 1):
         box('rope', (0.04, 1.55, 0.04), (s * 1.7, y, 1.05), ROPE, S)
 city = join(S, 'City')
 # floating news card (code puts the headline on it and draws the red beams from it)
-CARD_POS, CARD_SIZE = (24, 4, 21), (11, 6.2)
+CARD_POS, CARD_SIZE = (22, 2, 17), (10, 5.6)
 box('NewsCard', (CARD_SIZE[0], 0.08, CARD_SIZE[1]), CARD_POS, CARD, 'card')
 cf = bmesh.new(); cx, cy, cz = CARD_POS; hw, hh = CARD_SIZE[0] / 2, CARD_SIZE[1] / 2
 for z in (cz - hh, cz + hh): edge(cf, (cx - hw, cy - 0.06, z), (cx + hw, cy - 0.06, z), 0.12)
@@ -249,12 +250,12 @@ manifest = {
     'queue': {'path': [three(p) for p in ((0, -9.2, 1.0), (0, -10.8, 0.2), (0, -15.2, 0.2), (30, -14.6, 0.2))], 'spacing': 1.1,
               'hint': 'Queue runs down the steps between the rope posts, then turns along the pavement.'},
     'crowdAreas': [{'min': three((-36, -11.2, 0.2)), 'max': three((-3, -15.4, 0.2))}, {'min': three((3, -11.2, 0.2)), 'max': three((36, -15.4, 0.2))},
-                   {'min': three((-40, -27.5, 0.2)), 'max': three((40, -31.5, 0.2))}],
+                   {'min': three((-40, -27.2, 0.2)), 'max': three((40, -28.6, 0.2))}],
     'lamps': [three(l) for l in LAMPS],
     'person': {'height': 1.76, 'scale': 1.5, 'faces': '+Z', 'standing': HUMAN_FILES[:4], 'walking': HUMAN_FILES[4:],
                'tint': 'One InstancedMesh per file. White MeshStandardMaterial + setColorAt(i, fearColor), and make the colour glow: material.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\\n totalEmissiveRadiance += vColor.rgb * 0.75;") }. Keep one soft light so the body shape still reads. Pass holders: thin cyan ring at the feet.'},
     'table': {'min': three((-TX, TY1, 0.2)), 'max': three((TX, TY0, 0.2)), 'hint': 'Everything sits on a dark table floating in a black room. Keep fog and background near #05080f.'},
-    'camera': {'idleOrbitCenter': three((0, -6, 5)), 'idleRadius': 46, 'idleHeight': 20, 'wide': three((34, -52, 30)), 'vaultCloseUp': three((5, -14, 3.6))},
+    'camera': {'idleOrbitCenter': three((0, -6, 5)), 'idleRadius': 44, 'idleHeight': 20, 'wide': three((30, -50, 34)), 'far': three((10, -95, 38)), 'vaultCloseUp': three((5, -14, 3.6))},
 }
 json.dump(manifest, open(os.path.join(OUT, 'world.json'), 'w'), indent=1)
 
@@ -277,7 +278,7 @@ for i in range(11):
 for i in range(34):
     x = random.uniform(-36, 36)
     if abs(x) < 3.5: x += 7
-    y = random.uniform(-15.2, -11.4) if i % 3 else random.uniform(-31, -27.8)
+    y = random.uniform(-15.2, -11.4) if i % 3 else random.uniform(-28.6, -27.2)
     k = random.randrange(6)
     pv(humans[k], (x, y, 0.2), TM['g' if i % 5 < 3 else ('a' if i % 5 == 3 else 'r')], 1.5, random.choice((pi / 2, -pi / 2)) if k > 3 else random.uniform(0, 6.28))
 for ix in range(11):
@@ -327,7 +328,7 @@ try:   # bloom, so the picture matches what three.js Bloom will show
 except Exception as e:
     print('BLOOM off:', e)
 cam = bpy.data.objects.new('Cam', bpy.data.cameras.new('Cam')); SC.collection.objects.link(cam); SC.camera = cam
-for name, loc, tgt, lens in (('holo_wide', (30, -50, 34), (2, -4, 5), 30), ('holo_front', (0, -34, 7), (0, -5, 5.5), 28), ('holo_close', (9, -21, 4.5), (0, -6, 3.6), 32)):
+for name, loc, tgt, lens in (('holo_wide', (30, -50, 34), (2, -4, 5), 30), ('holo_front', (0, -34, 7), (0, -5, 5.5), 28), ('holo_close', (9, -21, 4.5), (0, -6, 3.6), 32), ('holo_far', (10, -95, 38), (0, 2, 4), 35)):
     cam.location = loc; cam.data.lens = lens
     cam.rotation_euler = (Vector(tgt) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
     SC.render.filepath = os.path.join(PREV, name + '.png')
