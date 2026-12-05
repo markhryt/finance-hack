@@ -72,6 +72,7 @@ test("Reset cancels a pending Patient Zero and Trust Card", async (t) => {
   const { screen, op } = await connect(t, emptyRoot(t), { PATIENT_ZERO_DELAY_MS: "500", TRUST_DELAY_MS: "100" });
   op.op({ t: "shock", text: "BREAKING: test" });
   await screen.waitForEvent("post");
+  await screen.waitForState((w) => w.depositors.some((d) => d.status === "gone")); // there is something for Patient Zero to find
   op.op({ t: "reset", seed: 5 });
   await screen.waitForState((w) => w.seed === 5);
   await sleep(1000);
@@ -82,6 +83,7 @@ test("Rewind cancels a pending Patient Zero and Trust Card", async (t) => {
   const { screen, op } = await connect(t, emptyRoot(t), { PATIENT_ZERO_DELAY_MS: "500", TRUST_DELAY_MS: "100" });
   op.op({ t: "shock", text: "BREAKING: test" });
   await screen.waitForEvent("post");
+  await screen.waitForState((w) => w.depositors.some((d) => d.status === "gone"));
   op.op({ t: "rewind", safetyOn: false });
   await screen.waitForEvent("rewind");
   await sleep(1000);
