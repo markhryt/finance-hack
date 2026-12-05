@@ -9,7 +9,7 @@ import './archil-panels.css'
 
 connect() // live server data for every component (does nothing when there is no server)
 
-fetch('/models/world.json')
+fetch(import.meta.env.BASE_URL + 'models/world.json')
   .then((r) => r.json())
   .then((world) => createRoot(document.getElementById('root')).render(<App world={world} />))
 
