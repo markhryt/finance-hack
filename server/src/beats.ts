@@ -21,7 +21,16 @@ const liveEmit = (ep: number) => (kind: Event["kind"], data?: Record<string, unk
 class Refused extends Error {}
 
 // Beat acknowledgements go to operator clients only (emit() would reach screens too).
-function ackOps(m: Extract<ServerMsg, { t: "beat" }>) {
+type BeatAck = Extract<ServerMsg, { t: "beat" }>;
+const ackListeners = new Set<(m: BeatAck) => void>();
+/** Hear every beat acknowledgement (auto-play waits on these). Returns the unsubscribe function. A throwing listener never breaks a beat. */
+export function onBeatAck(fn: (m: BeatAck) => void): () => void {
+  ackListeners.add(fn);
+  return () => { ackListeners.delete(fn); };
+}
+
+function ackOps(m: BeatAck) {
+  for (const fn of ackListeners) { try { fn(m); } catch (e) { logErr("beat ack listener")(e); } }
   for (const c of clients) if (c.role === "op") send(c, m);
 }
 
