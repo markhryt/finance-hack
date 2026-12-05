@@ -16,6 +16,7 @@ const ARCHIL_OFF = process.env.ARCHIL === "off";
 const TICK_MS = 250;
 const HEARTBEAT_MS = 15_000;
 const HOOK_TIMEOUT_MS = 2_500; // an Archil hook may never stall a demo beat
+const INIT_TIMEOUT_MS = 20_000;
 const HEADLINE_COOLDOWN_MS = 4_000;
 const MAX_HEADLINE_CHARS = 280;
 const MAX_HEADLINE_WORDS = 30;
@@ -39,11 +40,10 @@ async function load<T>(rel: string, pick: (m: any) => T | undefined, fallback: T
   return fallback;
 }
 const sim = await load<Sim>("sim/index.ts", (m) => (m.newWorld ? m : m.sim), stubSim, "sim");
-const engine: Engine = ARCHIL_OFF
-  ? fallbackEngine
-  : await load<Engine>("archil/index.ts", (m) => m.engine ?? m.default, fallbackEngine, "archil");
+// ARCHIL=off is handled inside archil/index.ts (same beats run locally, every event marked mode:"fallback").
+const engine: Engine = await load<Engine>("archil/index.ts", (m) => m.engine ?? m.default, fallbackEngine, "archil");
 const engineMode = engine === fallbackEngine ? "fallback" : "live";
-if (ARCHIL_OFF) console.log("[server] ARCHIL=off: using the fallback engine; its numbers are NOT measured");
+if (ARCHIL_OFF) console.log("[server] ARCHIL=off: Archil numbers on screen are NOT measured and must be labelled FALLBACK");
 if (!OP_KEY) console.warn("[server] WARNING: OP_KEY is not set, so /op is open to anyone who can reach this URL");
 
 function freshWorld(s: number, prev?: World["archil"]): World {
@@ -59,6 +59,7 @@ function freshWorld(s: number, prev?: World["archil"]): World {
 
 let seed = 1;
 let world: World = freshWorld(seed);
+await soft("engine.init", engine.init?.(world), INIT_TIMEOUT_MS);
 let preHeadline: World | null = null; // first headline of the current incident; cleared by reset
 let lastHeadline = { text: BACKUP_HEADLINE, poster: "@newsflash_24" };
 
@@ -97,13 +98,13 @@ function safe<M>(label: string, fn: (m: M) => Promise<void> | void) {
   };
 }
 // Await an engine hook, but give up after HOOK_TIMEOUT_MS so a slow Archil call can't stall the beat.
-async function soft<T>(label: string, p: Promise<T> | T | undefined): Promise<T | undefined> {
+async function soft<T>(label: string, p: Promise<T> | T | undefined, ms = HOOK_TIMEOUT_MS): Promise<T | undefined> {
   if (p === undefined) return undefined;
   let timer: NodeJS.Timeout | undefined;
   try {
     return await Promise.race([
       Promise.resolve(p),
-      new Promise<undefined>((r) => { timer = setTimeout(() => { console.warn(`[server] ${label} timed out after ${HOOK_TIMEOUT_MS}ms, continuing`); r(undefined); }, HOOK_TIMEOUT_MS); }),
+      new Promise<undefined>((r) => { timer = setTimeout(() => { console.warn(`[server] ${label} timed out after ${ms}ms, continuing`); r(undefined); }, ms); }),
     ]);
   } catch (e) { logErr(label)(e); return undefined; } finally { clearTimeout(timer); }
 }
@@ -137,6 +138,8 @@ function resetWorld(newSeed?: number) {
   preHeadline = null;
   players.clear();
   reseatPlayers();
+  engine.onReset?.(world);
+  soft("engine.init", engine.init?.(world), INIT_TIMEOUT_MS).catch(logErr("engine.init"));
 }
 
 async function shock(text: string, poster: string) {
@@ -146,7 +149,7 @@ async function shock(text: string, poster: string) {
     // First headline of an incident: snapshot for Rewind and let Archil checkpoint BEFORE the lie lands.
     preHeadline = structuredClone(w);
     lastHeadline = { text, poster };
-    await soft("engine.onShock", engine.onShock?.(w));
+    await soft("engine.onShock", engine.onShock?.(w, { text, poster }));
     if (w !== world) return; // reset while we waited
   }
   sim.injectHeadline(world, text, poster);
@@ -167,13 +170,14 @@ const opHandlers: { [K in OpMsg["t"]]: (m: Extract<OpMsg, { t: K }>) => Promise<
     emit("blocked", { claim: FALSE_CLAIM, reason: "Not verified. Insurance limit is $250,000." });
     world.bank.message = "Verified: deposits up to $250,000 are insured.";
   }),
-  apply_defense: safe("apply_defense", async () => {
+  // Queued with the other Archil beats so clicks stay in order (p2's contract asks for this).
+  apply_defense: guarded("apply_defense", async () => {
     if (!world.safety) return;
     await soft("engine.onDefense(pre)", engine.onDefense?.(world, "pre"));
     sim.applyDefense(world);
     emit("recall", { passHolders: world.depositors.filter((d) => d.hasPass).length });
     emit("brake", { on: world.bank.brakeOn });
-    await soft("engine.onDefense(post)", engine.onDefense?.(world, "post"));
+    await soft("engine.onDefense(post)", engine.onDefense?.(world, "post", { move: "Recall + Brake" }));
   }),
   show_diff: guarded("show_diff", () => engine.showDiff(world, emit)),
   // Not queued: the kill must work even while another beat is still running.
@@ -229,6 +233,7 @@ setInterval(() => {
     const before = new Map(world.depositors.map((d) => [d.id, d.status]));
     const wasFailed = world.bank.failed;
     sim.tick(world);
+    engine.onTick?.(world);
     for (const d of world.depositors) {
       if (d.status === "gone" && before.get(d.id) !== "gone") emit("withdrawal", { id: d.id, name: d.name, amount: 10000 - d.balance });
     }
