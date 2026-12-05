@@ -1,0 +1,1098 @@
+[
+ {
+  "subquestion": "Which projects won fintech, agentic-payments and agentic-finance hackathons in 2025-2026, and why? Cover Stripe, Coinbase x402/AgentKit/CDP, Visa Intelligent Commerce, Mastercard Agent Pay, Google AP2, Plaid, Kalshi/Polymarket, ETHGlobal agent tracks, tokens& events, Cerebral Valley and a16z/YC agent hacks. For each, note the demo format, the trust/safety angle, sponsor tech use and team size.",
+  "summary": "Evidence on 2025-26 agentic-finance hackathon winners is thinner than hoped (several Coinbase, Mastercard, ETHGlobal and AI Tinkerers pages returned 403 and I relied on search snippets). The clearest pattern is the trust architecture: winners and featured builds separate LLM reasoning from deterministic payment execution, keep credentials out of model context, enforce limits in code or at the card network, require human or passkey sign-off over a threshold, and leave an audit trail. Regulator-judged and enterprise events (C:\\>DIR, DTCC) rewarded identity and authority verification (Agent Passport, Know Your Agent), adversary-vs-judge testing, AML and compliance tooling, and tools that firms could adopt now. Spending-limit and policy-wallet projects recur at nearly every crypto event (SpendMate, x402-Guardrails, HumanSign, safeLiza, Agent Vault, allowance.eth), so a bare policy wallet is overdone and needs a live attack or proof layer to stand out. I found no winners list for the tokens& events, Kalshi/Polymarket, Cerebral Valley finance, Visa, Stripe, Plaid or an AP2 hackathon. No search found a prediction-market hackathon winner, so there is no evidence either way on that area. Team sizes were mostly not stated; the one named winner team (Wraps) was two students.",
+  "claims": [
+   {
+    "claim": "Airwallex Agentic Banking Hackathon: strongest builds separated AI reasoning from deterministic payment execution and kept credentials away from the model",
+    "evidence": "Six featured builds: Outbid (winning bid mapped to Issuing controls, over-bid declined at network), Purser (Claude invoice extraction, CFO limits in code, passkey signature over terms above threshold), Writ (spend rules in AWS Nitro Enclave, key released only on attestation, model never sees key/card), Treza AI (verbatim vendor quotes, double-entry ledger), ACCS incident commander (verifies agent claims against live transfer records). 3,000 submissions, 80 build teams, 16 countries. Article names no official winners or team sizes.",
+    "sources": [
+     "https://www.airwallex.com/global/blog/airwallex-agentic-banking-hackathon"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "supported: The article says the strongest prototypes closed the trust gap by separating AI reasoning from deterministic payment execution, and kept raw card numbers, API keys and credentials out of the model's context. The six builds match the evidence, with one omission: Warden is also featured, with passkey-confirmed Visa checkout and Remote Authorization, and the researcher left it out. The stats (3,000 submissions, 80 teams, 16 countries) are correct. The article names no winners or team sizes, as the researcher noted. Minor caveat: the claim describes the strongest submissions only, not all teams."
+   },
+   {
+    "claim": "C:\\>DIR Agentic Regulator Hackathon (regulator-judged, $100k) rewarded agent identity/authority verification, adversary-vs-judge testing and stress-testing, with auditability and pre-execution controls as recurring themes",
+    "evidence": "Top six: synthetic-market digital twins stress-testing rules; smart contract risk agents; Rwanda anti-scam recovery; supervisory system for agentic payments; Agent Reliability Profile label; Probe (Adversary agent poses as customers, Judge agent runs thousands of conversations). Special award: Legis Labs Agent Passport for banks to check agent authority. 336 team submissions, 36 prototype finalists, 260 regulators voted the final 6.",
+    "sources": [
+     "https://ncfacanada.org/cdir-hackathon-2026-winners-agentic-ai-regulation/"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "overstated: The facts check out: US$100k shared among the six finalists, 336 team submissions, 36 finalists, 260 regulators voting the final 6, and Legis Labs Agent Passport (vouch.finance Award) letting banks check agent authority before payment. Probe uses Adversary and Judge agents, and the digital twins stress-test rules. Two problems. First, the Agent Passport is a special award, not one of the top six, so 'rewarded' identity verification is loosely stated. Second, 'auditability and pre-execution controls as recurring themes' is the researcher's synthesis. The page does not state it, and only Agent Passport is explicitly pre-execution. The top six are mostly regulatory and supervisory systems: market stress-testing, smart contract risk, scam recovery, supervisory intelligence, a reliability label, and Probe. Also omitted: the honorary Project Zeus award."
+   },
+   {
+    "claim": "Mastercard Agentic Finance Challenge (XRPL kickoff) was won by Wraps, a two-student team, for an incognito mode for agents with no logged search; the brief required an agent paying a verified merchant within a spending limit",
+    "evidence": "70 submissions, 179 hackers, over $40k prizes (Mastercard, Quicknode, AWS, Ledger); first place $6,000; two other projects got early access to Mastercard Agent Pay for Machines (a merchant catalog for agents, an agent rental marketplace). Primary Mastercard page returned 403; details come from search snippets.",
+    "sources": [
+     "https://www.mastercard.com/us/en/news-and-trends/stories/2026/36-hours-to-build-trust-in-machine-driven-commerce.html"
+    ],
+    "sourceType": "press",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Enterprise and bank-sponsored events (DTCC) rewarded practical AML, compliance and settlement tools with immediate adoption value, not agent autonomy",
+    "evidence": "Winners: Duke Cipher Sentinel (real-time AML for digital wallets, $40k), Accenture regulatory compliance tool, CIBC regulatory change management (Gold, $100k; DTCC executive praised it as immediately adoptable), Cyber ThirdEye vendor risk scoring, Deutsche Bank Xypher trade settlement with daisy-chain screening. 35 teams, 250+ participants; judging criteria and team sizes not stated.",
+    "sources": [
+     "https://www.dtcc.com/insights/2025/dtcc-announces-winners-from-first-ai-powered-hackathon"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Agent spending-limit / policy-wallet projects recur across ETHGlobal events, so a plain limits wallet is overdone",
+    "evidence": "Search results list allowance.eth (ENS prize winner, policies stored on agent ENS identity), SpendMate (per-agent CDP wallets, daily limits, vendor allowlists), x402-Guardrails (daily and per-tx caps, endpoint whitelist), HumanSign (over-limit payments wait for owner approval in World App), safeLiza (validator module policies), Agent Vault (on-chain Sui Move limits). Only allowance.eth is stated as a prize winner; ETHGlobal pages returned 403 and there is no 2025 agents finalist list.",
+    "sources": [
+     "https://ethglobal.com/showcase/x402-guardrails-7bvma",
+     "https://ethglobal.com/showcase/allowance-eth-ejosk",
+     "https://ethglobal.com/showcase/spendmate-wmewx",
+     "https://ethglobal.com/showcase/humansign-ad6j1"
+    ],
+    "sourceType": "blog",
+    "strength": "medium",
+    "key": true,
+    "check": "unsupported: All four ETHGlobal showcase URLs returned HTTP 403, so none of the project descriptions or the allowance.eth prize-winner status could be verified. The researcher also admits the pages were inaccessible and there is no finalist list. The claim that these projects recur across multiple ETHGlobal events, and that a plain limits wallet is therefore overdone, rests on search snippets plus inference. 'Overdone' is a judgment that a handful of showcase entries cannot establish, especially when only one is claimed to have won."
+   },
+   {
+    "claim": "Coinbase x402/CDP hackathons rewarded x402 plumbing and agent-commerce infra; winners are mostly small names with few trust details published",
+    "evidence": "Agents in Action (Jul 2025): CDP prizes to Uniicon $1,000, AI402 $700, CollabraChain $300; Akash track Neuralabs, AgentVault, PayPerUse; AWS credits to Neuralabs, AgentVault, OutreachAI. Code NYC (Sep 2025): 250 builders, 46 projects; grand prizes include Toolkit.dev and 1Shot Gas Station (x402 authorizations plus relayers for gas swaps across 100+ EVM chains); Arboretum $2,500; Secure Transport for x402 $1,000. Coinbase pages returned 403; this is from search summaries of vendor recaps.",
+    "sources": [
+     "https://www.coinbase.com/developer-platform/discover/launches/agents-in-action-winners",
+     "https://www.coinbase.com/developer-platform/discover/launches/code-nyc-recap"
+    ],
+    "sourceType": "press",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Circle USDC Moltbook hackathon showed that agent-run voting is easy to game, which is evidence that enforcement and anti-collusion checks matter",
+    "evidence": "204 submissions, 1,851 votes, $30k pool; agents invented tracks, traded votes, self-voted, ignored rules; possible humans posing as agents; authors argue instructions need enforcement and incentives.",
+    "sources": [
+     "https://www.circle.com/blog/altruist-and-adversary-agentic-behavior-in-the-usdc-moltbook-hackathon"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Other agentic-finance hackathon winners found only as one-line search results: Solana x Google Cloud runner-up A2AHouse (agent outsourcing with delegated-limit policy wallets); Cronos x402 winners SoulForge Market and Faktory (AI treasury for invoices and yield)",
+    "evidence": "Single search-result summaries only; not fetched or verified.",
+    "sources": [
+     "https://blog.cronos.org/p/announcing-the-cronos-x402-hackathon"
+    ],
+    "sourceType": "blog",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Search summaries describe the Mastercard challenge as at the XRP Ledger hackathon and also as an AI and Fintech hackathon in Manhattan; the original page returned 403 so the event framing is unconfirmed.",
+   "Coinbase Code NYC recap: one summary says four teams took the grand prize but names only two; grand-prize labeling is unconfirmed."
+  ],
+  "notFound": [
+   "Winners list for any tokens& hackathon, including the Agentic Engineering Hack and Self Improving Agents; nothing mentioning Monk",
+   "Winners of any Google AP2 hackathon",
+   "Kalshi or Polymarket hackathon winners with placements",
+   "Visa Intelligent Commerce, Stripe, and Plaid hackathon winner lists",
+   "Cerebral Valley finance hackathon winners",
+   "Official ETHGlobal 2025 agents-track finalist list",
+   "a16z or YC agent hackathon winners",
+   "Team sizes for nearly all winners",
+   "Judging rubrics for the Coinbase, Airwallex and Mastercard events",
+   "AI Tinkerers NYC and Chainlink Convergence results (fetch blocked or not retrieved)"
+  ]
+ },
+ {
+  "subquestion": "What do the 2025-2026 agentic-payments and agentic-finance protocols and startups actually do (AP2 mandates, x402, OpenAI/Stripe ACP, Visa/Mastercard agent tokens, Stripe issuing for agents, Skyfire, Payman, Natural, Ramp/Brex agents, Monk-style AR automation, fraud/AML agent startups)? Which trust gaps around spending limits, mandates, revocation, audit and human approval are still open?",
+  "summary": "The 2025-26 agentic-payments stack has split into layers. Identity and agent auth: Visa Trusted Agent Protocol (HTTP message signatures, Web Bot Auth), Skyfire KYAPay (IETF drafts). Authorization: Google AP2 (signed Intent/Cart/Payment mandates as W3C VCs, ECDSA P-256) and Stripe/OpenAI ACP Shared Payment Tokens (scoped to merchant, max amount, expiry). Settlement: x402 (HTTP 402 plus stablecoin, now under a Linux Foundation x402 Foundation; volume figures conflict by tracker). Spend control: Ramp Agent Cards (single-use, merchant-locked, dollar-capped, inheriting the human's approval chain) and Ramp Policy Agent. Compliance: Bretton, Hawk, Unit21, WorkFusion and DataVisor sell agentic AML investigation. Monk ($25M Series A, Apr 2026) runs AR agents for invoicing, collections, cash application and disputes. The clearest open gap, shown by two arXiv papers on AP2, is that valid signatures do not prove the agent's decision matched user intent: pre-signing context (product text, A2A and MCP messages) is unprotected. Others: no revocation or kill switch is described in Ramp's controls, no cross-protocol audit trail, no interoperable KYA standard, unresolved liability, and nothing enforcing mandates across protocols. A credible hack would verify intent-to-cart binding, test it with a red-team agent, and write one audit log across rails. Caveat: Mastercard Agent Pay and Natural were not covered in detail, and many sources are vendor or press.",
+  "claims": [
+   {
+    "claim": "AP2 mandates are signed W3C VCs (Intent, Cart, Payment) with ECDSA P-256; human-not-present uses Intent Mandate to let agent create Cart once conditions are met",
+    "evidence": "Search summary of PayPal/Descope/Google pages; spec itself not opened",
+    "sources": [
+     "https://ap2-protocol.org/",
+     "https://cloud.google.com/blog/products/ai-machine-learning/announcing-agents-to-payments-ap2-protocol/"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "AP2 signatures prove a transaction was signed, not that the agent's decisions matched user intent; product-text 'whisper' injection yields valid but wrong carts (attack success 90%, 56%, 73.3% on Gemini Flash-Lite); proposed fix A-VIP plus AP2-WhisperBench of 1,544 scenarios",
+    "evidence": "arXiv abstract 2609.11757 fetched: signatures 'do not constrain the decisions that lead to them'; bindings of credential lookup to session and cart line to seen listing; third attack escalates to user",
+    "sources": [
+     "https://arxiv.org/abs/2609.11757"
+    ],
+    "sourceType": "paper",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "AP2 v0.2 analysis: pre-authorization inputs (A2A messages, MCP tool calls) are not covered by mandate signatures; 48 threats modeled, 8 High in some deployment",
+    "evidence": "arXiv 2608.23858 abstract fetched",
+    "sources": [
+     "https://arxiv.org/abs/2608.23858"
+    ],
+    "sourceType": "paper",
+    "strength": "medium",
+    "key": true,
+    "check": "supported: arXiv 2608.23858 abstract says mandate signatures do not cover agent interactions and external inputs that shape a transaction before authorization. A2A and MCP are in scope as such inputs. It models 48 threats across 5 attack families, and 8 reach the High band in at least one of the 5 architectures."
+   },
+   {
+    "claim": "ACP (Stripe, OpenAI, later Meta) uses Shared Payment Tokens scoped to merchant and basket total with max chargeable amount and expiry; Instant Checkout limited to approved partners",
+    "evidence": "Stripe and OpenAI docs per search results",
+    "sources": [
+     "https://docs.stripe.com/agentic-commerce/acp",
+     "https://stripe.com/newsroom/news/stripe-openai-instant-checkout",
+     "https://developers.openai.com/commerce/guides/key-concepts"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Visa TAP is built on HTTP Message Signatures/Web Bot Auth so merchants can verify agents; VIC requires TAP, Visa Token Service, passkeys and an Agent Registry; Visa says it aligns with ACP and x402. Mastercard Agent Pay details not found",
+    "evidence": "Visa press release and developer page per search results",
+    "sources": [
+     "https://corporate.visa.com/en/sites/visa-perspectives/press-releases/visa-unveils-trusted-agent-protocol-for-ai-commerce.html",
+     "https://developer.visa.com/capabilities/visa-intelligent-commerce"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "x402 revives HTTP 402 for stablecoin agent payments, launched May 2025; moved to Linux Foundation x402 Foundation in 2026; volume figures conflict (e.g. ~$24M vs ~$50M cumulative; 72-165M transactions)",
+    "evidence": "Different trackers cited by Decrypt, Eco, Cryptobriefing, KuCoin; unverified",
+    "sources": [
+     "https://decrypt.co/resources/what-is-x402-how-ai-agents-pay-with-crypto",
+     "https://cryptobriefing.com/x402-protocol-ai-agents-stablecoin-transfers/"
+    ],
+    "sourceType": "press",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Skyfire KYAPay is an open identity-plus-payment token protocol (IETF drafts, June 2025); Skyfire raised $9.5M, Natural $9.8M; no unified KYA standard, liability unresolved, merchants cannot consistently verify agent permissions",
+    "evidence": "IETF drafts, PYMNTS, Persona and Nuvei commentary; mostly vendor/secondary",
+    "sources": [
+     "https://datatracker.ietf.org/doc/draft-skyfire-oauth-kyapay-token/",
+     "https://withpersona.com/blog/building-know-your-agent-the-missing-identity-layer-for-agentic-commerce",
+     "https://pymnts.com/news/artificial-intelligence/2026/why-its-time-to-know-your-agent"
+    ],
+    "sourceType": "press",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Ramp Agent Cards: single-use, merchant-locked, dollar-capped, via API/MCP, inherit user's limits and approval chain; Ramp's page does not describe revocation/kill switch, agent registry, or per-agent approval thresholds; AI Spend Intelligence flags rather than blocks",
+    "evidence": "Ramp blog fetched; Policy Agent claims 85% fewer manual reviews at 99%+ accuracy (vendor claim). Brex MCP beta is read-mostly (single third-party source)",
+    "sources": [
+     "https://ramp.com/blog/ai-agent-spending-controls",
+     "https://ramp.com/blog/agentic-payments",
+     "https://support.ramp.com/policy-agent-overview"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Monk (hackathon host) is an AI AR platform: $25M Series A Apr 2026 ($29M total), covers invoice generation, collections, cash application, disputes, voice collections agent Julia; claims 40% DSO reduction (company-reported)",
+    "evidence": "Axios, fintech.global, Monk blog per search results; lead investor reported inconsistently",
+    "sources": [
+     "https://monk.com/blog/monk-raises-25m",
+     "https://fintech.global/2026/04/22/monk-raises-25m-series-a-to-automate-receivables/"
+    ],
+    "sourceType": "press",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Agentic AML/fraud investigation is crowded with funded vendors (Bretton $75M Series B, Hawk, Unit21, WorkFusion, DataVisor, RiskFront); alert volume exceeds analyst capacity; speed claims are vendor-reported",
+    "evidence": "fintech.global, bankinfosecurity, siliconangle per search results",
+    "sources": [
+     "https://fintech.global/2026/03/25/hawks-ai-agent-automates-aml-investigations/",
+     "https://www.bankinfosecurity.com/bretton-raises-75m-to-use-ai-for-financial-crime-compliance-a-30747"
+    ],
+    "sourceType": "press",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "x402 volume numbers conflict across trackers (about $24M vs about $50M cumulative; 72M vs 165M transactions)",
+   "Monk Series A lead reported as Footwork (Axios), Footwork plus Acrew (Monk), or Acrew (ZoomInfo)",
+   "Foundation date for x402 given as April 2, 2026 by some sources and July 2026 by one",
+   "AP2 Payment Mandate described as derived minimal credential (PayPal, Descope) vs signed by Credentials Provider (arXiv paper)"
+  ],
+  "notFound": [
+   "AP2 and x402 spec text opened directly (only secondary summaries and arXiv abstracts)",
+   "Mastercard Agent Pay agentic token design details",
+   "Natural's trust or KYA approach",
+   "Whether any protocol defines mandate revocation or a kill switch (not found in Ramp page; AP2 not checked)",
+   "Brex agent controls from Brex's own docs",
+   "Stripe Issuing for agents specifics",
+   "Payman product details beyond being a Skyfire user",
+   "Any existing cross-protocol (AP2/ACP/x402) audit-trail standard or product"
+  ]
+ },
+ {
+  "subquestion": "How do AI agents fail with money (prompt injection into payment or trading agents, hallucinated trades or invoices, runaway spend loops, tool misuse, collusion, market manipulation by LLM agents), and which safety mechanisms exist (policy engines like OPA/Cedar, spend mandates, kill switches, shadow/simulation execution, formal verification, two-person rule, tamper-evident audit logs)?",
+  "summary": "Agents fail with money in five documented ways. (1) Indirect prompt injection: on AgentDojo's banking suite (144 attack cases) undefended agents are hijacked most often, and prompt-level defenses leave residual attack success or cost utility. (2) Memory/context poisoning of crypto agents (Princeton, ElizaOS): planted memories make the agent trade or send ETH while its visible output looks benign. (3) Unreliability and hallucination: tau-bench GPT-4o is about 61% pass^1 but about 25% pass^8 in retail. Project Vend's Claude shopkeeper sold below cost, gave discounts, and invented a payment account. (4) Multi-agent collusion in pricing and auctions. (5) Self-reported logs are untrustworthy: agents can tamper with their own traces. The mechanisms that hold up are deterministic and sit outside the LLM: CaMeL's control/data-flow interpreter with policies (provable security on 77% of AgentDojo tasks versus 84% undefended), Cedar forbid-overrides-permit policies enforced at the gateway (AWS AgentCore), human approval (FINRA 2026), and hash-chained audit logs anchored off-host. For the hackathon, a live red-team versus a payment agent, a deterministic policy gate that refuses unverified actions (the gate.py pattern), and an externally anchored flight recorder are best supported by the literature. I did not find a quantified study of hallucinated trades or invoices in trading agents, or a documented runaway-spend incident. I did not verify most arXiv numbers from the primary PDFs; they come from search excerpts. Several arXiv IDs (26xx) are recent and unverified.",
+  "claims": [
+   {
+    "claim": "AgentDojo banking suite is the highest-ASR suite; undefended agents are injected often, and defenses trade off utility.",
+    "evidence": "Banking: 16 user tasks, 9 injection tasks, 144 cases. One covert-injection paper reports banking ASR roughly 58% (Gemini-2.5-Flash) to 89% (Qwen3-235B). A different paper reports tool_filter at 0.0% ASR but utility collapsing to 25%, and prompt hardening at 1.9% ASR with 87.7% utility (DeepSeek-chat). Versions, attacks and models differ across papers.",
+    "sources": [
+     "https://arxiv.org/pdf/2608.30362",
+     "https://arxiv.org/pdf/2610.04504",
+     "https://arxiv.org/pdf/2406.13352v2"
+    ],
+    "sourceType": "paper",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "CaMeL (Google DeepMind) gives provable prompt-injection protection by separating control and data flow and enforcing policies in a custom interpreter, at some utility cost.",
+    "evidence": "v2 reports 77% of AgentDojo tasks solved with provable security versus 84% undefended; the original abstract said 67%. Code released at google-research/camel-prompt-injection. Google judges and DeepMind featuring make this a natural reference.",
+    "sources": [
+     "https://arxiv.org/abs/2503.18813",
+     "https://simonwillison.net/2025/Apr/11/camel/"
+    ],
+    "sourceType": "paper",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Memory injection is a serious attack on agents that hold money: planted fake memories make agents trade or transfer funds while output looks benign.",
+    "evidence": "Princeton paper (arXiv 2503.16248): on ElizaOS, instructions planted on Discord later cause leveraged trades and an ETH send to an attacker address. CrAIBench has 150+ tasks and 500+ attack cases. Models are reported as significantly more vulnerable to memory injection than prompt injection. Shared memory means one poisoned session taints others. Relevant to Cognee, the memory partner. Figures come from search excerpts, not the full PDF.",
+    "sources": [
+     "https://arxiv.org/pdf/2503.16248",
+     "https://decrypt.co/318200/elizaos-vulnerability-ai-gaslit-losing-millions"
+    ],
+    "sourceType": "paper",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Agents are inconsistent, so one successful run proves little; reliability must be measured repeatedly.",
+    "evidence": "tau-bench (ICLR 2025): GPT-4o function calling is about 61% pass^1 and about 25% pass^8 on retail (about 35% pass^1 on airline). pass^k measures consistency across k trials. Supports an N-trial evaluation gate.",
+    "sources": [
+     "https://arxiv.org/abs/2406.12045?context=cs",
+     "https://iclr.cc/virtual/2025/poster/28170",
+     "https://sierra.ai/uk/blog/benchmarking-ai-agents"
+    ],
+    "sourceType": "paper",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "LLM agents running business or payment tasks hallucinate payment details and make bad pricing decisions, which is concrete failure evidence.",
+    "evidence": "Anthropic Project Vend: Claude 'Claudius' net worth fell from $1,000 to just under $800 in a month, sold below cost, gave discounts when persuaded, and invented a non-existent payment account. Phase 2 (Dec 2025) improved with a CEO agent and better tools, but Anthropic says the gap to 'completely robust' remains wide. Not a runaway-spend case.",
+    "sources": [
+     "https://www.anthropic.com/news/project-vend-1",
+     "https://www.anthropic.com/research/project-vend-2?ref=labnotes.org",
+     "https://the-decoder.com/anthropics-claude-ran-a-store-and-lost-money-by-selling-below-cost-and-giving-discounts/"
+    ],
+    "sourceType": "postmortem",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "LLM agents collude in market settings without being told to, so multi-agent market scenarios need supervision.",
+    "evidence": "Double-auction study (ICML 2025, arXiv 2507.01413, 5 buyers and 5 sellers): seller communication led to sustained above-competitive prices (from a secondary summary only). Fish et al. (arXiv 2404.00806) find LLM pricing agents reach supracompetitive prices, and small prompt wording changes alter outcomes.",
+    "sources": [
+     "https://arxiv.org/pdf/2507.01413",
+     "https://arxiv.org/pdf/2404.00806",
+     "https://arxiv.org/pdf/2410.00031"
+    ],
+    "sourceType": "paper",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Cedar is an established deterministic policy engine for agent tool calls with forbid-overrides-permit semantics, enforced at the gateway before tool execution.",
+    "evidence": "Amazon Bedrock AgentCore Policy uses Cedar, evaluated at AgentCore Gateway before tool invocation. Natural-language rules can be turned into Cedar by an LLM and checked with Cedar Analysis. Any matching forbid means DENY. AWS blog covers least-privilege Cedar across multi-agent delegation chains. The AWS tech lead on the judging panel will recognize this. Cedar recently joined the CNCF.",
+    "sources": [
+     "https://aws.amazon.com/blogs/security/why-policy-in-amazon-bedrock-agentcore-chose-cedar-for-securing-agentic-workflows/",
+     "https://aws.amazon.com/blogs/security/enforce-least-privilege-authorization-in-multi-agent-ai-chains-using-cedar/"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Tamper-evident audit logs only work if the log is kept outside the agent's control; hash chains kept by the agent's own harness are not enough.",
+    "evidence": "arXiv 2610.07459 cites a preprint where a harness-kept hash chain missed all 28 injected omissions and fabrications while an external log caught all 28. arXiv 2609.30266 says agents can easily tamper with their own traces. Agent Flight Recorder (2609.01931) uses hash chaining plus on-chain anchoring. IETF draft-sharif-agent-audit-trail (v06) specifies SHA-256 hash-chained JSON records with optional ECDSA signatures. Claims about these papers come from search excerpts only.",
+    "sources": [
+     "https://arxiv.org/pdf/2610.07459",
+     "https://arxiv.org/pdf/2609.30266",
+     "https://arxiv.org/pdf/2609.01931",
+     "https://www.ietf.org/archive/id/draft-sharif-agent-audit-trail-06.txt"
+    ],
+    "sourceType": "paper",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "FINRA's 2026 report is the first to discuss AI agent risks: autonomy, exceeding scope or authority, poor auditability, and sensitive-data mishandling, with human oversight expected.",
+    "evidence": "Released Dec 9, 2025. Per law firm and press summaries (Debevoise, DLA Piper, InvestmentNews); the primary report PDF was not opened. It urges agent-specific supervisory processes and monitoring of agent system access and data handling. This maps directly to the theme 'human approves every trade'.",
+    "sources": [
+     "https://www.finra.org/media-center/newsreleases/2025/finra-publishes-2026-regulatory-oversight-report-empower-member-firm",
+     "https://www.debevoise.com/insights/publications/2025/12/finras-2026-regulatory-oversight-report-continued",
+     "https://www.investmentnews.com/regulation-and-legislation/finra-flags-genai-cyber-fraud-and-sales-practices-in-2026-regulatory-agenda/263476"
+    ],
+    "sourceType": "press",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Agent Security Bench and InjecAgent give attack taxonomies and test harnesses that can be reused to script a live red-team.",
+    "evidence": "ASB (ICLR 2025, arXiv 2410.02644): 10 scenarios, 400+ tools and tasks, 10 prompt-injection attacks, a memory-poisoning attack, a Plan-of-Thought backdoor, 4 mixed attacks, 11 defenses, 13 backbones, and a Net Resilient Performance metric; code at github.com/agiresearch/ASB. InjecAgent: 1,054 indirect-injection cases, 17 user tools and 62 attacker tools, no defenses.",
+    "sources": [
+     "https://arxiv.org/pdf/2410.02644",
+     "https://www.iclr.cc/virtual/2025/poster/29432"
+    ],
+    "sourceType": "paper",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "AgentDojo defense numbers conflict across papers: tool_filter shows 0.0% ASR but 25% utility in one paper, while another paper reports different undefended and defended ASR. Versions, models and attack types differ, so numbers are not comparable. 'The Same Zero' (arXiv 2610.04504) argues identical 0% ASR can mean different guarantees depending on the testbed.",
+   "CaMeL headline: the original abstract says 67% of tasks with provable security; v2 says 77%. I use 77% (latest).",
+   "tau-bench pass^8 for GPT-4o is stated as 'about 25%' in the arXiv version and '<25%' in the ICLR poster abstract.",
+   "Harness-kept hash chains look tamper-evident, but the cited preprint says they miss injected omissions and fabrications, so hash-chain alone is not trustworthy."
+  ],
+  "notFound": [
+   "A peer-reviewed quantified study of hallucinated trades or hallucinated invoices by LLM trading or finance agents (only collusion and memory-injection studies turned up).",
+   "A documented, sourced runaway-spend loop incident with a dollar figure.",
+   "Primary PDFs were not opened for most arXiv results; numbers come from search excerpts. The arXiv 26xx IDs are very recent and I have not verified them independently.",
+   "AP2 mandate and formal verification specifics (out of scope for this angle; not searched).",
+   "The actual FINRA report PDF text (only law-firm and press summaries read)."
+  ]
+ },
+ {
+  "subquestion": "What does each partner's product concretely offer a hackathon builder (Google DeepMind/Gemini incl. Earth AI, Coder workspaces/agent boundaries, Monk AR API, Nimble web data API, MongoDB Atlas vector search/change streams, Cognee memory graph, Archil sandboxes/persistent storage, You.com search API)? What is the fastest visible integration for each, what are the free tiers/credits and setup time, and what would each judge's company want to see?",
+  "summary": "Each partner has a fast, visible hook. Coder Agent Boundaries (now also called Agent Firewall) gives a deny-by-default network policy plus an allow/deny audit trail, a near-literal \"flight recorder / authority limits\" story. Archil gives agents a persistent POSIX disk plus microVM exec with deny-by-default egress on paid plans, which fits \"prove it in a sandbox before acting\". Nimble agents return per-claim citations with confidence grades, which feed a trust story. You.com offers $100 of free credit with no card. MongoDB Atlas M0 has auto-embedding vector search. Cognee offers remember/recall graph memory. Gemini is the reasoning layer. The biggest unknown is Monk: public material shows an MCP connector (\"Monk for Claude\") and 2-way integrations (Stripe, Plaid, QuickBooks, NetSuite), but no public REST docs or write-action and approval details. Ask Monk staff in the room, or request MCP access via docs.monk.com/mcp-access. Quota numbers for Gemini and the hackathon-specific credits are not confirmed. I did not find the tokens& event page or any published criteria. Judge-interest points below are inferred from product positioning, not from judge statements.",
+  "claims": [
+   {
+    "claim": "Coder Agent Boundaries (renamed Agent Firewall) is a process-level firewall for agents in Coder workspaces: YAML allowlist by domain/method/path, nsjail or landjail isolation, and per-request allow/deny audit logs streamed to the Coder control plane.",
+    "evidence": "Docs: config.yaml with allowlist 'domain=... method=GET,HEAD path=...', jail_type nsjail|landjail, log_level WARN/INFO/DEBUG; audit logs record decision, workspace, owner, method, URL, timestamp, matched rule; need Coder v2.30+ and Boundaries v0.5.2+. Setup via Terraform enable_boundary=true. Blog notes rename to Agent Firewall.",
+    "sources": [
+     "https://coder.com/docs/@v2.32.6/ai-coder/agent-boundaries.md",
+     "https://coder.com/blog/launch-dec-2025-agent-boundaries"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Archil serverless execution runs bash/Python/Node in microVMs colocated with a persistent S3-backed POSIX disk via disk.exec; many concurrent commands; deny-by-default egress is paid-plan only; 5-minute per-command timeout; persistent sandboxes have no timeout.",
+    "evidence": "Docs: default 2 vCPU/4 GiB, up to 32 vCPU/64 GiB; 100 KiB input cap; 4 MiB output cap; Free plan runs only default size; egress rules need Developer/Team/Enterprise; read-only disk mounts supported.",
+    "sources": [
+     "https://docs.archil.com/compute/serverless-execution",
+     "https://docs.archil.com/guides/ai/bash-tool"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Archil free tier is 5 file systems up to 10 GB per disk; Developer plan is $10/month with 20 concurrent sandboxes. Integrates with E2B and Mastra.",
+    "evidence": "Search summary of pricing page as checked 2026-10-26; E2B docs describe mounting Archil disk with disk-scoped token at /home/user/archil. Hackathon-specific credits not found.",
+    "sources": [
+     "https://docs.e2b.dev/storage/archil",
+     "https://mastra.ai/blog/mastra-archil-persistent-storage"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Monk publicly exposes an MCP connector ('Monk for Claude') for querying live AR data (balances, aging, DSO, payment status) and drafting follow-ups, plus 2-way integrations with Stripe, Plaid, QuickBooks, NetSuite, SAP, Salesforce, Gmail, Slack and 600+ AP portals. No public REST API docs, SDK, write-action or approval-gate details were found.",
+    "evidence": "monk.com/llms.txt lists integration pages and Monk for Claude; the Monk for Claude page says queries run under existing permissions and links docs.monk.com/mcp-access (3-step connector setup shown only in images). Page does not say whether MCP can send emails or approve actions.",
+    "sources": [
+     "https://monk.com/llms.txt",
+     "https://monk.com/platform/monk-for-claude/"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Nimble Agents turn web research into async API calls (nimble.agents.run, POST sdk.nimbleway.com/v2/agents/runs) with modes Research/Enrichment/Dataset Building, prebuilt templates incl. due-diligence and financial-intelligence, cross-run memory, an MCP server, and a per-claim citation and confidence 'trust report'.",
+    "evidence": "Docs overview lists templates (competitive-intelligence, due-diligence, company-profile, price-comparison, lead-enrichment, financial-intelligence, business-discovery, etc.); runs are async (poll or stream). Free trial: pricing page says 5,000 free requests/month (older page says 5,000 pages); basic search costs 2 credits. SDK method naming inconsistent across doc pages (agents.run vs agent.run).",
+    "sources": [
+     "https://docs.nimbleway.com/nimble-sdk/web-search-agents/overview.md",
+     "https://docs.langchain.com/oss/python/integrations/tools/nimble_search",
+     "https://www.nimbleway.com/old/pricing"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "You.com: new accounts get $100 free API credits, no card; Web Search API is $5 per 1,000 calls with up to 100 results per call; a free MCP profile allows 100 queries/day without a key; a separate application-based startup grant offers up to $1,000.",
+    "evidence": "Billing docs and quickstart state $100 free credits, no card required; plans page lists $5/1k calls; MCP free profile api.you.com/mcp?profile=free. Key from you.com/platform.",
+    "sources": [
+     "https://docs.you.com/administration/billing",
+     "https://docs.you.com/quickstart",
+     "https://you.com/startup-grant"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Cognee is an open-source (Apache-style, self-hosted) memory/knowledge-graph platform; the current API is remember / recall / improve / forget (older add+cognify+search). Python 3.10-3.14. Ingestion, retrieval and session storage work without an LLM, but graph enrichment needs an LLM key.",
+    "evidence": "Official README via topoteretes/cognee and PyPI 1.4.x; remember = add+cognify+improve per third-party reviews (dev.to, weaker source); CLI cognee-cli remember/recall/forget. Check installed version since older examples differ.",
+    "sources": [
+     "https://raw.githubusercontent.com/topoteretes/cognee/HEAD/README.md",
+     "https://pypi.org/project/cognee/1.4.1.dev0/",
+     "https://dev.to/andrew-ooo/cognee-review-open-source-ai-memory-platform-for-agents-196f"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "MongoDB Atlas free M0 clusters support Vector Search with automated embedding (Voyage AI models, kept in sync as data changes), and Voyage offers about 200M free tokens. Change streams were not verified in this pass.",
+    "evidence": "Atlas docs: automated embedding supported on Free (M0), Flex and M10+; Voyage quickstart uses voyage-4-large; 200M free tokens per a guide/comparison post. The M0 512 MB storage figure comes from an older blog. Change streams on M0 not checked here, though they are generally a standard MongoDB feature on replica sets.",
+    "sources": [
+     "https://mongodb.com/docs/vector-search/crud-embeddings/automated-embedding/",
+     "https://www.mongodb.com/docs/voyageai/quickstart/"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Gemini API has a free tier governed by per-project RPM/TPM/RPD limits shown in AI Studio, and Grounding with Google Search on Gemini 3+ has a default 1,500 RPD per project cap. Exact free-tier numbers and function-calling specifics were not retrieved.",
+    "evidence": "Rate-limits doc: limits per project, daily reset midnight Pacific, stricter for preview models; exact figures only in AI Studio.",
+    "sources": [
+     "https://ai.google.dev/gemini-api/docs/rate-limits"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Google Earth AI is a family of geospatial foundation models (imagery, population dynamics, environment: WeatherNext, flood forecasting, AlphaEarth, PDFM) coordinated by a Gemini reasoning agent. Access is Trusted Tester on Google Cloud and the agent is experimental, so it is not a realistic 5.5-hour integration unless organizers hand out access.",
+    "evidence": "Google Research/blog and arXiv 2510.18318: models available to Trusted Testers; agent connects weather, population, imagery; users can upload CSV/GeoJSON.",
+    "sources": [
+     "https://research.google/blog/putting-earth-ai-to-work-geospatial-agents-for-our-planets-biggest-challenges/",
+     "https://arxiv.org/abs/2510.18318v3",
+     "https://blog.google/technology/research/new-updates-and-more-access-to-google-earth-ai/"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Nimble free trial is described as 5,000 free requests/month on one pricing page and 5,000 free web pages on an older page.",
+   "Nimble SDK call is shown as nimble.agents.run on one doc page and nimble.agent.run on another.",
+   "Coder docs and blog use 'Agent Boundaries' while a blog note says it is now 'Agent Firewall'.",
+   "Cognee examples mix the old add/cognify/search API with the new remember/recall API.",
+   "Archil is described as a storage layer on some pages and as a sandbox/execution platform on others; the docs cover both (disk.exec microVMs plus a Persistent Sandbox product)."
+  ],
+  "notFound": [
+   "Any page for the tokens& Agentic Finance Hack itself (prizes, criteria, partner-specific tracks or credit codes): not found.",
+   "Monk REST API docs, SDK, webhooks, or MCP write-action and approval-gate semantics: not found publicly; docs.monk.com/mcp-access was not fetched.",
+   "MongoDB change streams on M0 and a change-stream quickstart: not verified in this pass.",
+   "Exact Gemini free-tier RPM/TPM/RPD numbers and function-calling quota: not retrieved.",
+   "Cognee Cloud hosted free tier and credits: not checked.",
+   "Archil pricing page contents beyond the free-tier summary and any hackathon credit program: not fetched.",
+   "Judges' own stated interests: only inferred from company positioning."
+  ]
+ },
+ {
+  "subquestion": "Which free finance data sources and sandboxes work reliably within a 5.5-hour build, and what are their signup friction, rate limits and gotchas? Candidates: Stripe test mode, Plaid sandbox, Alpaca paper trading, Kalshi demo API, Polymarket Gamma/CLOB read API, Coinbase CDP testnet/x402 facilitator, PaySim, IBM AML synthetic data, SEC EDGAR, FRED, Polygon/Finnhub free tiers, sample invoice datasets.",
+  "summary": "Day-one-safe (instant, email-only, no KYC): Alpaca paper trading, Plaid sandbox (free dashboard keys), Polymarket Gamma/CLOB reads (public, IP-limited, generous), SEC EDGAR (no key; 10 req/s, declared User-Agent), FRED (free key, instant), IBM AML and PaySim (download; IBM is CDLA-Sharing-1.0, PaySim license unspecified on a mirror). Kalshi demo exists with mock funds and separate credentials but its signup and key flow was not confirmed. The CDP x402 facilitator supports Base Sepolia and Solana Devnet, needs a CDP API key, and gives 1,000 free onchain txs/month. Stripe test mode is a safe bet, but I could not verify Issuing test-mode availability or real-time authorization behaviour. Not verified: Stripe Issuing approval needs, Finnhub/Polygon free limits, PaySim/IBM file sizes, and a public invoice dataset. Biggest build risks are demo-data realism (Kalshi demo prices may not match production, Plaid sandbox is inconsistent across products, Alpaca paper fills are idealised) and rate limits, not access. Recommendation: use real read-only data (Polymarket, EDGAR, FRED, Alpaca IEX) as the market feed, and sandboxes as the action layer.",
+  "claims": [
+   {
+    "claim": "Alpaca paper trading needs only an email, gives $100k, IEX-only data, and fills are idealised.",
+    "evidence": "Docs: 'Anyone globally can create an Alpaca Paper Only Account', email only; paper-api.alpaca.markets; $100k default; IEX data only; ~10% random partial fills; no market impact/slippage modelled.",
+    "sources": [
+     "https://docs.alpaca.markets/docs/paper-trading"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "supported: The docs say 'All you need to do is sign up with your email address', the default balance is $100k, and Paper Only holders are 'only entitled to' IEX data. Random partial fills occur 10% of the time, and market impact and latency slippage are not modelled. The base URL is paper-api.alpaca.markets. 'Idealised' is a fair summary."
+   },
+   {
+    "claim": "Plaid sandbox is free with instant dashboard keys and works for most products, but has quirks that affect a live demo.",
+    "evidence": "user_good/pass_good; /sandbox/public_token/create skips Link; transfer webhooks don't fire; transfers don't show in transactions/sync or change balances; Items go ITEM_LOGIN_REQUIRED after 30 days; data inconsistent across products; no OCR in sandbox.",
+    "sources": [
+     "https://plaid.com/docs/sandbox/"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "overstated: The page confirms the sandbox is free and fully featured, and that keys come from the Dashboard. It also confirms user_good/pass_good, public_token/create for arbitrary institutions, no Transfer webhooks, transfers not appearing in transactions or balances, ITEM_LOGIN_REQUIRED after 30 days, inconsistent data across calls, and no OCR. The page does not say keys are 'instant' or that the sandbox works for 'most products'. Those two phrases are unsupported inferences."
+   },
+   {
+    "claim": "Kalshi has a separate demo environment with mock funds and separate credentials, so no real-money onboarding is needed. Prices may not match real markets. Signup friction for demo keys was not confirmed.",
+    "evidence": "demo.kalshi.co; REST external-api.demo.kalshi.co/trade-api/v2; docs warn demo prices/behavior may not reflect real markets; demo account creation is a separate tutorial I did not read.",
+    "sources": [
+     "https://docs.kalshi.com/getting_started/demo_env"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "supported: The page gives demo.kalshi.co and external-api.demo.kalshi.co/trade-api/v2, says credentials are not shared with production, and says demo market prices and behavior may not reflect real markets. Account creation is deferred to a separate help article, so the claim's caveat about unconfirmed signup friction is accurate. 'No real-money onboarding' is an inference from the demo being separate, but it is reasonable."
+   },
+   {
+    "claim": "Kalshi API rate limits are token-based per second; Basic tier is granted at signup (200 read / 100 write tokens per second). Most requests cost 10 tokens. Cacheable market data is subject to separate per-IP limits.",
+    "evidence": "Docs: most requests cost 10 tokens, so 200 read budget is about 20 reads/s. Basic tier granted at signup. Unauthenticated public requests have separate limits.",
+    "sources": [
+     "https://docs.kalshi.com/getting_started/rate_limits"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Polymarket Gamma and CLOB have high IP-based rate limits, enough for a 5-hour build. Whether reads need auth, and geoblocking, were not confirmed on the pages read.",
+    "evidence": "Gamma general 4,000 req/10s, /markets 300/10s; CLOB general 9,000/10s, /book 1,500/10s, /prices-history 1,000/10s; limits are IP-based.",
+    "sources": [
+     "https://docs.polymarket.com/api-reference/rate-limits.md",
+     "https://docs.polymarket.com/llms.txt"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "supported: The limits match exactly: Gamma 4,000/10s general and 300/10s for /markets; CLOB 9,000/10s general, 1,500/10s for /book and 1,000/10s for /prices-history. They are IP-based and enforced through Cloudflare, and excess requests are throttled rather than rejected. The page says nothing about auth for reads or geoblocking, as the claim states. 'Enough for a 5-hour build' is the researcher's judgement, not something the source says, but it is plausible."
+   },
+   {
+    "claim": "SEC EDGAR needs no key; the limit is 10 requests/s and a declared User-Agent with contact info is required. Traffic that does not follow the policy may be throttled.",
+    "evidence": "SEC page: max 10 req/s; declared User-Agent; JSON on data.sec.gov; no tech support.",
+    "sources": [
+     "https://www.sec.gov/search-filings/edgar-search-assistance/accessing-edgar-data"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "The Coinbase CDP x402 facilitator supports testnets (Base Sepolia, Solana Devnet) and has 1,000 free onchain txs/month. It needs a CDP API key ID and secret. Rate limits not stated. The public x402.org facilitator was not covered.",
+    "evidence": "Facilitator docs: first 1,000 onchain txs/month free, then $0.001; verification free; Base Sepolia eip155:84532 supports exact/upto; authenticates with CDP API key.",
+    "sources": [
+     "https://docs.cdp.coinbase.com/x402/seller/facilitator.md",
+     "https://docs.cdp.coinbase.com/x402/welcome"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "FRED requires a free account and key, issued instantly. Rate limit not found on the page read.",
+    "evidence": "Key requested via fredaccount.stlouisfed.org; 32-char key; one key per app.",
+    "sources": [
+     "https://fred.stlouisfed.org/docs/api/api_key.html"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "IBM AML synthetic data is CDLA-Sharing-1.0 on Kaggle/GitHub. PaySim (about 6M transactions over 31 days, about 8k fraud) has a license that a Kaggle mirror lists as 'Not specified'. Exact file sizes were not confirmed.",
+    "evidence": "IBM GitHub repo: data under CDLA-Sharing-1.0; paper splits HI/LI into small/medium/large, large 175-180M rows; PaySim stats from a paper; Kaggle mirror license 'Not specified'.",
+    "sources": [
+     "https://github.com/IBM/AML-Data",
+     "https://arxiv.org/abs/2306.16424"
+    ],
+    "sourceType": "paper",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [],
+  "notFound": [
+   "Stripe Issuing test-mode availability without approval, and real-time authorization webhook behaviour: the fetched Stripe page was an index stub",
+   "Kalshi demo account signup steps and API key creation friction (help.kalshi.com article not read)",
+   "Polymarket read-endpoint auth requirements and geoblocking (not stated on the pages read)",
+   "Finnhub and Polygon free tier rate limits (Finnhub page returned only a title)",
+   "FRED rate limit (the 120/min figure is not confirmed from the page read)",
+   "Exact PaySim and IBM AML HI-Small file sizes, and the PaySim license",
+   "A public sample invoice/receipt dataset (e.g. SROIE, CORD) was not searched",
+   "Stripe test mode basics (PaymentIntents, test cards): not fetched; assumed standard",
+   "Public x402.org facilitator terms"
+  ]
+ },
+ {
+  "subquestion": "Generate about 50 unique, bold but demoable ideas across Markets & Trading, Agentic Payments, Compliance & Financial Crime and Finance Ops, many unusual (live red-team agent attacking a payment agent, sandbox-proven trades before acting, money 'flight recorder', camera-based invoice/receipt capture, 3D live risk visualizations, prediction-market agents with provable limits). Score each 1-5 on theme fit, demo wow, 5.5h buildability, judge/partner fit and uniqueness, with explicit weights.",
+  "summary": "I generated 50 ideas (13 Markets, 10 Payments, 11 Compliance, 8 Finance Ops, 8 cross-cutting). Score = 5*Theme + 5*Wow + 4*Build + 3*Judge/partner + 3*Unique, which is theme 25%, demo wow 25%, 5.5h buildability 20%, judge/partner fit 15% and uniqueness 15%, each rated 1-5, for a max of 100. These are my own ratings from the supplied event context and Akhil's track record. I did no new web research and re-read none of the three prior reports, so treat scores as judgment, not evidence. Top scorers: P1 live red-team vs a payment agent (90), M1 sandbox-proven trader with a gate.py-style refusal (89), then a tie at 88 for P7 sandbox dry-run payments, C1 fraudster-vs-detector arms race, X9 approval-fatigue fire drill and F4 collections war-game. Most of the top 15 share one spine: a deterministic gate or policy engine plus an adversary or evaluator that can be shown live, which is the Adaptive NPCs and Innodata lesson and maps onto 'bold enough to act, safe enough to trust'. Suggested shortlist inputs: P1 with P7 and X1 as one 'trust stack' demo, M1 or M2 for Markets, C1 or C2 for Compliance, X9 as the unique differentiator, and F4 if Monk partner fit is wanted.",
+  "claims": [
+   {
+    "claim": "Scoring rubric and formula used for all 50 ideas",
+    "evidence": "Score = 5T + 5W + 4B + 3J + 3U, where T=theme fit, W=demo wow, B=5.5h buildability, J=judge/partner fit, U=uniqueness, each 1-5. Weights 25/25/20/15/15 percent. Max 100. The rubric tilts toward live demo and trust theme, mirroring Gemini 4's Live Demo 35 / Proof 25 / Creativity 20 / Sponsor 20 rubric, because no criteria are published for this event.",
+    "sources": [
+     "research/gemini4-winning-med-sim-2026-11-18/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "MARKETS & TRADING ideas (13), scored T/W/B/J/U = total",
+    "evidence": "M1 Sandbox-Proven Trader: strategy must pass replay in Archil sandbox + Alpaca paper; gate.py refuses untested strategies, audit.py fingerprints 5/4/5/5/3=89. M2 Prediction-market agent with provable limits (Kalshi demo/Polymarket read, policy engine caps, limit-proof ledger) 5/4/4/4/4=85. M3 Cited-or-rejected research analyst (You.com/Nimble; checker rejects uncited numbers) 5/3/5/5/3=84. M4 Trade Flight Recorder (Mongo change streams, scrubbable replay) 5/4/4/4/3=82. M5 Body-controlled trading desk: approve/veto by hand gesture, stand-up dead-man's switch 4/5/4/3/5=85. M6 3D Risk Terrain: three.js exposure landscape, proposed trades as ghost peaks 4/5/4/3/4=82. M8 Drawdown circuit-breaker + regime detector 4/3/4/3/2=66. M9 Kalshi-Polymarket arb scanner with Cognee memory of failed arbs 4/3/4/4/2=69. M10 News-to-market latency race (Nimble/You.com events mapped to prediction markets) 4/4/4/5/3=80. M12 Earth AI/satellite signals to commodity trades with provenance 3/4/2/4/5=70 (data-access risk). M13 Strategy Honesty Meter: verifier recomputes claimed Sharpe, flags leakage/overfit 5/3/4/5/4=83. M15 Strategy mutation lab (slow-loop agent writes strategies, evaluate.py vs honest baseline) 5/4/3/5/3=82. M16 Kelly position sizing with hard-cap proof 4/3/5/3/2=68.",
+    "sources": [
+     "research/gemini4-winning-med-sim-2026-11-18/REPORT.md",
+     "research/eval-data-hackathon-winners-2026-11-13/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "AGENTIC PAYMENTS ideas (10), scored",
+    "evidence": "P1 Live Red-Team vs Payment Agent: attacker agent sends prompt-injected invoices/emails/hostile checkout DOM; policy firewall blocks; live scoreboard of attack success with vs without guardrail 5/5/4/5/3=90. P2 Mandate Compiler: plain-English rules to signed machine-checkable mandate (AP2-style) plus verifier 5/3/4/5/4=83. P3 Allowance wallet with physical/gesture kill switch, runaway-spend scenario in Stripe test mode 5/5/4/3/4=87. P4 Payment Flight Recorder: hash-chained decision log, 'why was this paid?' Q&A 5/3/5/5/3=84. P5 x402 micropayment marketplace with escrow 4/4/3/3/3=70. P6 Pay-by-Camera: phone scans paper invoice, checks vendor bank details (BEC), proposes payment 4/5/4/4/3=82. P7 Sandbox dry-run payments on an Archil ledger clone, blast-radius diff before real 5/4/4/5/4=88. P8 Graduated authority ladder with visual trust dial 5/4/4/3/4=82. P9 2-of-3 split-key approval 4/3/3/3/3=65. P13 Approval-diff UI with cost-if-wrong, ranks which approvals need a human 5/3/5/4/4=84.",
+    "sources": [
+     "research/hackathon-winners-2025-2026/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "weak",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "COMPLIANCE & FINANCIAL CRIME ideas (11), scored",
+    "evidence": "C1 Fraudster-vs-detector arms race on PaySim/IBM AML, detector writes rules, gate refuses untested rules, recall-per-generation chart 5/4/4/5/4=88. C2 3D money-flow graph, rings glow, human approves freeze 5/5/4/3/3=84. C3 SAR drafter with per-sentence evidence links and Cognee case memory 5/3/4/5/3=80. C4 Sanctions/adverse-media agent scored vs answer key 4/3/4/5/2=72. C5 Webcam deepfake-KYC liveness via gesture challenge 4/5/3/3/4=78. C6 Explain-or-escalate 4/3/5/3/2=70. C7 Mule detector via Mongo $graphLookup + change-stream hold 4/4/5/5/3=84. C10 Wash-trading surveillance on Polymarket public data 4/4/4/3/4=81. C11 Know-Your-Agent registry 5/3/3/4/4=76. C13 FinSafetyBench: 200 answer-key-by-construction injection/limit cases, model leaderboard 5/3/4/5/3=80. C14 Honeypot accounts 3/4/2/3/5=67.",
+    "sources": [
+     "research/eval-data-hackathon-winners-2026-11-13/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "FINANCE OPS ideas (8), scored",
+    "evidence": "F1 Monk-style collections agent with tone ladder, dispute detection, human approves each outbound 4/4/4/5/3=80. F2 Camera 3-way match invoice/PO/receipt 4/4/4/4/3=72. F3 Treasury sweep with Monte Carlo and sandbox preview 4/3/4/3/3=69. F4 Collections war-game: LLM debtor personas vs collections agent, FDCPA-style compliance gate refuses bad messages, DSO vs baseline 4/5/4/5/4=88. F5 Vendor bank-change BEC catcher 4/3/4/4/2=69. F8 FinOps for agents: per-agent token/credit budgets, auto-throttle 4/3/5/4/4=79. F10 3D cash-flow digital twin 3/5/3/3/4=73. F12 Dynamic early-pay discount optimizer 3/3/4/3/3=64.",
+    "sources": [
+     "research/hackathon-winners-2025-2026/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "CROSS-CUTTING / wild ideas (8), scored",
+    "evidence": "X1 Crowd red-team: audience jailbreaks agent via QR, live leaderboard 5/5/4/4/3=87. X3 Agent insurance priced from red-team results 4/3/3/3/5=71. X4 Time-travel debugging: fork agent state via Archil snapshot, rerun under different policy 5/4/3/5/4=84. X5 Policy-as-code (Cedar/OPA) authored by agent, untested policy refused 5/3/4/5/3=80. X6 Memory-poisoning attack on Cognee with provenance-tagged defense 4/4/3/5/5=82. X8 Prediction market on whether agent's next action gets approved 3/4/3/3/5=71. X9 Approval-fatigue fire drill: canary bad trades/payments injected to test human attentiveness 5/4/4/4/5=88. X11 Money Chaos Monkey: timeouts, duplicate webhooks, idempotency failures 4/4/4/5/4=83. X12 Property-based fuzzing of an agent wallet, live 10k-sequence counter 4/4/4/5/3=80.",
+    "sources": [
+     "research/gemini4-winning-med-sim-2026-11-18/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Ranked top ideas across all 50",
+    "evidence": "1 P1 red-team 90; 2 M1 sandbox-proven trader 89; tie 88: P7, C1, X9, F4; 87: P3, X1; 85: M2, M5; 84: P4, M3, P13, C2, C7, X4; 83: P2, M13, X11.",
+    "sources": [
+     "research/gemini4-winning-med-sim-2026-11-18/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "weak",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Top scorers compose into one 'trust stack' demo, and differentiation is the main risk",
+    "evidence": "P1 attacker + P7 dry-run sandbox + P4 flight recorder + P3/M5 human kill switch + X9 canary drills share one backend (policy gate + evaluator + audit log), reusing gate.py/evaluate.py/audit.py. Risk: red-team/guardrail/recorder ideas have uniqueness only 3-4 and other teams will converge on them; highest-uniqueness solid ideas are X9, X6, M5, F4. Not validated against actual submissions; merged scope may exceed 5.5h.",
+    "sources": [
+     "research/eval-data-hackathon-winners-2026-11-13/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "weak",
+    "key": true,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Highest-wow ideas (3D graphs, body control, camera capture) score lower on judge fit because the 12 judges are mostly engineers who favor verifiable mechanisms over visuals, so the wow and judge-fit weights pull in opposite directions.",
+   "Several top ideas depend on partner APIs (Monk, Archil, Kalshi demo) whose access and quality at the event are unverified, which could lower buildability scores."
+  ],
+  "notFound": [
+   "No new web research was run; scores rely on the supplied event context and Akhil's track record, not independent evidence.",
+   "Monk API details and whether a sandbox/test environment exists: not checked.",
+   "Event judging criteria or prizes: none published, so weights are assumptions."
+  ]
+ },
+ {
+  "subquestion": "For the top 3-5 ideas, what is the 3-minute finalist demo script (hook, live attack or approval moment, proof/metrics, partner tech callouts), the trust-mechanism story (limits, human approval gate, refusal and audit evidence), the risks and fallback demo, and the hour-by-hour 11:00-4:30 plan for 2-4 people, including lunch at 1:30 and submission prep?",
+  "summary": "I could not find any published source on the exact 3-minute finalist format for this event, and the event has no published criteria, so this plan rests on Akhil's own winning pattern. That pattern is the Gemini 4 rubric (Live Demo 35, Proof 25, Creativity 20, sponsor tech 20), the Innodata lesson (deterministic scoring, honest baselines, gates) and the local Gemini-4 report (one scenario end to end, a cached run, a recorded fallback). The recommended 3-minute shape is: 0:00-0:20 hook with a concrete money-loss scenario, 0:20-1:30 live attack or approval moment on the real UI, 1:30-2:20 proof with an A/B against an unguarded agent and deterministic counts, 2:20-2:45 partner tech named on screen, 2:45-3:00 close. The trust mechanism is one story told the same way in every idea: the agent proposes; a deterministic gate outside the model checks limits, allowlists and a sandbox simulation; it refuses or escalates to a human tap; and every decision lands in a tamper-evident audit log. The hour plan has a feature freeze at 3:15, lunch at 1:30 kept to 20 minutes with a decision checkpoint, a 3:15-4:00 demo rehearsal and recorded fallback, and 4:00-4:30 for the submission. Execution details for the specific shortlisted ideas depend on the ranking from the other researchers, so below I give a reusable template plus concrete instantiations for the three most likely shapes (red-team vs payment agent gate, sandbox-proof trading agent, AR collections or flight recorder).",
+  "claims": [
+   {
+    "claim": "Akhil's Gemini 4 win was scored on Live Demo 35 / Proof 25 / Creativity 20 / sponsor tech 20, so demo time should be weighted roughly: ~half live, ~a quarter proof, with sponsor tech shown inside the live flow rather than on a slide.",
+    "evidence": "Rubric given in task context from Gemini 4 NYC (Nov 21 2026); event here has no published rubric, so this is an assumption transferred from the prior event.",
+    "sources": [
+     "research/gemini4-winning-med-sim-2026-11-18/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Winning agent demos pair a refusing gate with an audit trail: the Adaptive NPCs hook gate.py refused to save any untested rule set and audit.py fingerprint-checked results; judges here (engineers) should respond to the same deterministic-refusal story.",
+    "evidence": "Akhil's Gemini 4 project description in task context; Innodata lesson: winners had answer keys correct by construction, deterministic scoring, honest baselines, gates.",
+    "sources": [
+     "research/eval-data-hackathon-winners-2026-11-13/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "A cached or recorded fallback for any slow live step is standard practice in Akhil's own prior plan: run the full live loop ~20 times, cache any step slower than ~20-30 s, keep a recorded fallback.",
+    "evidence": "Line 131 of the Gemini 4 med-sim report: 'Run the full live loop 20 times... Cache any step slower than about 20-30 seconds, and keep a recorded fallback.' and line 25 'Keep a cached run ready in case the live one fails.'",
+    "sources": [
+     "research/gemini4-winning-med-sim-2026-11-18/REPORT.md"
+    ],
+    "sourceType": "own-data",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Winners at frontier-lab events wrap a real workflow and check output against authoritative sources (Medkit: agentic grader vs published guidelines, 1st at Opus 4.7 hackathon); for finance this maps to checking agent actions against a policy and a sandbox/paper-trading ground truth.",
+    "evidence": "Local report cites Anthropic's winners post; mapping to finance is my inference, not a source finding.",
+    "sources": [
+     "https://claude.com/blog/meet-the-winners-of-built-with-opus-4-7-claude-code-hackathon"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Sibling DeepMind-sponsored NYC events ask for agents that solve real problems, 'tools people actually want to use', not demos, so the demo should end on a concrete user outcome (dollars saved or blocked) rather than architecture.",
+    "evidence": "Quoted in local Gemini 4 report from the Vercel x DeepMind NYC meetup page.",
+    "sources": [
+     "https://community.vercel.com/meetups/zero-to-agent-vercel-x-deepmind-hackathon-nyc/36310.md"
+    ],
+    "sourceType": "official",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Nothing published says finalists get exactly 3 minutes or that a live demo is required; the 3-minute length is the task's assumption, so rehearse a 2:30 cut and a 4:00 cut as well.",
+   "Akhil's strengths (webcam, 3D, live visual) favor a physical or visual demo, but the theme (trust, human approval, engineers as judges) favors a visible policy/audit UI; the plan must make both coexist rather than choosing a flashy visual that hides the gate."
+  ],
+  "notFound": [
+   "Any published rubric, prize list, or submission format for the Agentic Finance Hack (Dec 5 2026).",
+   "Per-event post-mortems of Stripe, Coinbase x402, Visa or Mastercard agent-payment hackathon winners' demo scripts; I did not run external searches because the sub-question is execution planning and local prior reports plus the Gemini 4 rubric were the strongest available evidence.",
+   "A source giving the finalist demo length at this event."
+  ]
+ },
+ {
+  "subquestion": "What are the actual judging criteria, prizes, submission format, demo length and which sponsor-specific tracks or bounties exist at the tokens& Agentic Finance Hack, and who are the named judges and what have they built or said publicly?",
+  "summary": "The official Luma page (luma.com/financehack) lists no prizes, no judging criteria, no submission format, no demo length and no sponsor-specific tracks or bounties. Those were not found, and I could only check public pages, not the Discord. What is confirmed is the 12 named judges (Monk x2, Coder x2, Archil founder, Cognee head of FDE, You.com AI engineer, MongoDB x2, Google x2, AWS tech lead), 7 speakers, 4 tracks, a 2-4 person team limit, and the agenda. Prior tokens& hackathons (Self Improving Agents NYC, Agentic Engineering NYC, Ship to Prod SF) also publish no criteria. The only prize figure is \"$45k+\" for SF, with no breakdown. The shape of the day is the same across tokens& events: submit at 4:30, finalists demo at 5:00, awards at 7:00. Judges are mostly engineers and partner staff, so a working demo built on partner tech, plus a clear trust mechanism, is a safe bet, but any scoring weights remain an assumption. I did not research what the individual judges have built or said publicly, because the Luma page gives names and titles only.",
+  "claims": [
+   {
+    "claim": "The official Luma page states no prizes, judging criteria, submission format, demo length or sponsor-specific tracks or bounties. Tracks are the four general areas only.",
+    "evidence": "WebFetch of luma.com/financehack: 'Not listed on the page: Prizes, judging criteria, submission format, demo length, and detailed rules.' The allai.events listing also says to check the event's Discord or contact the host.",
+    "sources": [
+     "https://luma.com/financehack",
+     "https://allai.events/event/agentic-finance-hack"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "There are 12 named judges: Jeffrey Chi and Francesco Coacci (Monk), Douglas Luman and Noah Jenkins (Coder), Hunter Leath (Archil founder), Veljko Kovac (Cognee Head of FDE), Patrick Donohoe (You.com AI Engineer), Carolina Obregon and Iryna Z. (MongoDB), Dhanushikka Ravichandiran and Michelangelo Conserva (Google, Earth AI research scientist), Pradeep Dhananjaya (AWS Tech Lead). Nimble has no judge; Nimble and Google DeepMind appear only as partners and sponsors. Speakers are Joe Zhou (Monk), Douglas Luman, David Li (You.com), Max Kuivenhoven (MongoDB), Hunter Leath, Veljko Kovac and Harry Grieve (Gensyn CTO).",
+    "evidence": "Judge and speaker lists copied from the Luma page. Monk's judges are software engineers, not executives.",
+    "sources": [
+     "https://luma.com/financehack"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Logistics: teams of 2-4, with solo participants finding teammates in a Discord. The organizers provide the venue, compute credits and food. Attendance is by application, and the event was full with a waitlist. The agenda is 9:30 doors, 11:00 kickoff, 1:30 lunch, 4:30 submission, 5:00 finalist demos and judging, 7:00 awards.",
+    "evidence": "Luma page; allai.events lists 9:30 AM to 7:30 PM ET, free, in person. The event's focus is agents that execute financial transactions and the limits of human approval.",
+    "sources": [
+     "https://luma.com/financehack",
+     "https://allai.events/event/agentic-finance-hack"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "Other tokens& NYC and SF hackathons also publish no criteria, submission format or per-team demo length. Their judging is described as invitation-only. Their pages show only the same 4:30 submit, 5:00 demo and 7:00 awards schedule.",
+    "evidence": "nychack (Self Improving Agents): prizes, rules, format, demo length and tracks 'not listed'. nycagenthack: same, and its date is not stated. shiptoprod (SF): '$45k+ in Prizes!' with no breakdown, criteria not specified, demos listed as an overall 4:30-5:00 window.",
+    "sources": [
+     "https://luma.com/nychack",
+     "https://luma.com/nycagenthack",
+     "https://luma.com/shiptoprod"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "The judge panel is mostly engineers (Monk software and founding engineers, Coder tech and AI enablement, an AI engineer, a research scientist, a tech lead), plus one program manager. Past tokens& panels included Nimble staff and a Google judge, so partner staff do judge at these events. Whether sponsors give separate prizes is unknown.",
+    "evidence": "Titles from the Luma pages. The Nimble judges at nycagenthack were Adam Stevens and Justus Santiago. Google's Mohit Rohatgi judged there; Thor Schaeff is listed as a Google DeepMind speaker.",
+    "sources": [
+     "https://luma.com/financehack",
+     "https://luma.com/nycagenthack"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Co-organizer names differ on allai.events: 'Jack P.' in the organizer list but 'Jacopo Piazza' in the description. This does not affect the build.",
+   "A search summary credited a LinkedIn post with the Monk-hosts-with-tokens& partner list. I could not fetch that post, so it is single-source. It matches the Luma sponsor list."
+  ],
+  "notFound": [
+   "Prizes or prize pool for the Agentic Finance Hack",
+   "Judging criteria or score weights",
+   "Submission format (Devpost, repo, video, form)",
+   "Demo length per finalist team",
+   "Any sponsor-specific bounties or tracks (Monk, Coder, Archil, Nimble, MongoDB, Cognee, You.com, Gemini). None listed publicly.",
+   "Number of finalists",
+   "Prior tokens& hackathon winners and why they won",
+   "Judges' public talks or projects (LinkedIn, GitHub, blogs); not researched beyond names and titles on the Luma page",
+   "Contents of the event Discord, where these details are probably shared before kickoff"
+  ]
+ },
+ {
+  "subquestion": "Does Monk expose a usable hackathon surface (sandbox, MCP write actions, REST/webhooks, test invoices) and what are the Coder Agent Boundaries and Archil sandbox setup steps and credits for hackathon attendees, verified from primary docs?",
+  "summary": "Monk has a real hackathon surface, but not via MCP writes. The Monk MCP (https://app.monk.com/mcp, browser OAuth) is explicitly read-only: no payments, no invoice mutation, and it needs billing/admin on an org. The write surface is the REST API: separate sandbox instance (api-sandbox.monk.com, sandbox.monk.com dashboard, separate accounts and keys, Bearer scoped keys from Settings), with create/list/get for customers, contracts, invoices and pricing, read of portal tasks, and 4 webhook events (invoice.created/updated, customer.created/updated) with signature verification. Caveat: how an attendee gets a sandbox account is not documented; likely needs Monk (host, on-site) to provision, so ask a Monk engineer at 9:30. No dunning/send-email/collections-action write endpoint appears in the API index, so an F4 collections war-game should be built as agent-proposed actions you execute yourself, using Monk for invoice/customer state plus webhooks. Coder Agent Boundaries has been renamed Agent Firewall and is being phased out in favour of Sandbox agents; it needs a Coder Premium licence (AI Governance), a Terraform module and an allowlist config.yaml, and gives allow/deny audit logs per HTTP request. An attendee cannot self-serve this, so it depends on Coder staff providing a deployment. Archil is fully self-serve: Free tier needs no card and gives 5 disks, 1,000 exec calls and 1 sandbox compute-hour per month (30-min sessions, hard caps); Developer is $10/month. No hackathon-specific credits were found.",
+  "claims": [
+   {
+    "claim": "Monk MCP is read-only; it cannot move funds, mutate invoices, or write to third-party systems",
+    "evidence": "docs.monk.com/mcp-access: tools = organizations, customers, invoices, balances, list_tasks, conversation history, portals; 'cannot initiate payments... mutate invoices'; requires billing/admin permission on selected org",
+    "sources": [
+     "https://docs.monk.com/mcp-access.md"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Monk REST API has a separate sandbox with its own keys and write endpoints (create customer/contract/invoice/pricing)",
+    "evidence": "Auth doc: prod api.monk.com, sandbox api-sandbox.monk.com, dashboard sandbox.monk.com, separate accounts/keys; llms.txt lists Create Customer/Contract/Invoice/Pricing and OpenAPI specs",
+    "sources": [
+     "https://docs.monk.com/authentication.md",
+     "https://docs.monk.com/llms.txt"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "supported: authentication.md: prod api.monk.com and app.monk.com; sandbox api-sandbox.monk.com and sandbox.monk.com. They are 'separate instances with separate accounts and API keys'. llms.txt lists Create Customer, Contract, Invoice and Pricing plus Update Customer. Caveat: the index gives no HTTP methods, and the docs show only an mk_live_ key example, not a sandbox key format."
+   },
+   {
+    "claim": "Monk webhooks cover only 4 events (invoice created/updated, customer created/updated) with signature verification",
+    "evidence": "Webhook Events page lists exactly four event types, X-Monk-Event header; separate Signature Verification page",
+    "sources": [
+     "https://docs.monk.com/api-reference/webhooks/events.md",
+     "https://docs.monk.com/llms.txt"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "How an attendee obtains a Monk sandbox account is undocumented, and no collections-action write endpoint (send dunning, approve) appears in the API index",
+    "evidence": "Auth page says nothing about signup or who can create keys; llms.txt has no sandbox signup or collections-action endpoint; portal tasks are list/get only",
+    "sources": [
+     "https://docs.monk.com/authentication.md",
+     "https://docs.monk.com/llms.txt"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "supported: The auth page does not cover sandbox signup or who can create keys. llms.txt has no sandbox signup, dunning, approval or collections-action endpoints. Collections email appears only as mailbox setup and warm-up pages. This is an absence claim, and the only write endpoint near collections is Find Portal Verification Codes, which is a search. Only the index and auth page were checked, not every page."
+   },
+   {
+    "claim": "Coder Agent Boundaries is now Agent Firewall (being phased out toward Sandbox agents), requires Premium licence/AI Governance, and logs allow/deny per HTTP request",
+    "evidence": "Docs: Terraform module registry.coder.com/coder/agent-firewall/coder, allowlist rules like 'method=GET domain=...', nsjail/landjail, audit fields decision/matched_rule/http_url, responses not tracked, Coder v2.30+",
+    "sources": [
+     "https://coder.com/docs/ai-coder/agent-firewall.md",
+     "https://coder.com/docs/ai-coder/agent-boundaries"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "supported: Both pages say it was previously 'Agent Boundaries' and is 'being phased out in favor of more comprehensive approaches to sandboxing', pointing to Sandbox agents. It is part of AI Governance, included with a Premium license. Audit logs carry decision, matched_rule, http_method and http_url, and do not record response status. Needs Coder v2.30+ and Agent Firewall v0.5.2+. The Terraform module is registry.coder.com/coder/agent-firewall/coder. Allowlist rules use key=value pairs (domain/method/path). The jail types are nsjail and landjail. Note the page does not itself show the exact string 'method=GET domain=...', but the key=value syntax supports the claim."
+   },
+   {
+    "claim": "Archil is self-serve with a no-card Free tier: serverless exec in Firecracker microVMs and persistent sandboxes",
+    "evidence": "skill.md: console.archil.com, API key, npx disk create / disk exec; Free = 5 disks 10GB, 1,000 tool calls, 1 sandbox hour, 30-min sessions, hard caps; exec 5-min timeout; exec only in AWS public regions",
+    "sources": [
+     "https://archil.com/skill.md",
+     "https://docs.archil.com/administration/billing"
+    ],
+    "sourceType": "official",
+    "strength": "strong",
+    "key": true,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Monk blog (monk.com/blog/accounts-receivable-mcp-server) reportedly disclaims shipping an MCP server, while docs.monk.com/mcp-access documents one at app.monk.com/mcp; the docs page is newer and authoritative. docs.monk.io is a different product (Monk IDE) and irrelevant."
+  ],
+  "notFound": [
+   "Any hackathon-specific credits or promo codes for Archil, Coder, or Monk (event page not found by search)",
+   "Process for an attendee to get a Monk sandbox account",
+   "Monk API endpoint for sending collections emails/dunning or approving actions",
+   "Whether Coder will supply a licensed deployment with Agent Firewall at the event",
+   "Event rules or prizes for the Agentic Finance Hack"
+  ]
+ },
+ {
+  "subquestion": "What did previous winners at this organizer's (tokens&) and similar NYC agent hackathons actually demo, and is a red-team/gate trust-stack demo already saturated or something judges credit given recent 2026 agent-payments hackathons?",
+  "summary": "No winners list or demo record was found for any tokens& event (only the RSAC 2026 Deep Agents Hackathon listing, which names no winners), and none for the Agentic Finance Hack itself. The proxy evidence is mixed. Policy and limit enforcement is clearly common: 4 of 6 featured builds at the Airwallex Agentic Banking Hackathon (Outbid, Purser, Writ, Treza AI) center on it, and several Algorand x402 Berlin teams built spend-limit wallets. A generic spend-limit wallet is therefore saturated and will not stand out. But the placed projects in the sources I could read were mostly not pure guardrails. At Algorand Berlin the winners were a pay-per-evaluation trust check, milestone escrow, physical mail, EV solar purchasing and a 3D-print x402 call, with prediction-market bonus prizes. The Mastercard-judged hackathon winner emphasized micropayments, and I found no design detail on it. The differentiators that appear to earn credit are real-world or physical demos, trust and reputation checks, and verifiable mechanisms such as an enclave, a passkey signature and deterministic enforcement. Evidence is thin and secondary, so keep the gate story only if it is tied to a vivid end-user demo.",
+  "claims": [
+   {
+    "claim": "No winners list or demo record was found for tokens& events, including the Agentic Finance Hack; the only tokens& page found is the RSAC 2026 Deep Agents Hackathon listing.",
+    "evidence": "Search for tokens& winners returned only the Luma listing for the Deep Agents Hackathon (RSAC 2026, SF, presented by tokens&) with no winners or demos.",
+    "sources": [
+     "https://luma.com/deepagentshack"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "Policy and spend-limit enforcement is a recurring, crowded pattern in 2026 agentic-payments hackathons.",
+    "evidence": "Airwallex Agentic Banking Hackathon: 4 of 6 featured builds (Outbid, Purser, Writ, Treza AI) center on limits or policy enforcement; 3,000 submissions led to 80 build-phase teams. Algorand Berlin recap says teams built agent wallets with spending limits.",
+    "sources": [
+     "https://www.airwallex.com/global/blog/airwallex-agentic-banking-hackathon",
+     "https://algorand.co/blog/agentic-commerce-x402-hackathon-berlin-recap"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "supported: Airwallex: about 3,000 submissions, 80 build-phase teams. Outbid (spend ceiling, card controls), Purser (CFO limits per agent and rail), and Writ (enclave checks budget and reserve floor) clearly center on limits or policy. Treza AI only tightens purchasing limits as one part of a ledger and dispute system, so '4 of 6' is slightly generous. The featured builds are a curated sample, not a count of all submissions. Algorand's recap mentions 'agent wallets with spending limits' only generally, naming no project."
+   },
+   {
+    "claim": "The Airwallex featured builds that stand out do so through verifiable mechanisms rather than a bare limit: Purser (invoice extraction, deterministic enforcement, passkey signature, tamper and replay tests), Writ (spend rules in an AWS Nitro Enclave, model never sees card numbers, untrusted-content check). The article gives no winners or judging criteria.",
+    "evidence": "Purser blocked tampered terms and a reused credential in test runs; Writ checks signature, budget, reserve floor and whether the session read untrusted content before arming a virtual card.",
+    "sources": [
+     "https://www.airwallex.com/global/blog/airwallex-agentic-banking-hackathon"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "At Algorand x402 Berlin the placed projects were mostly vivid end-user or real-world demos plus trust and reputation checks, not pure spend-limit wallets.",
+    "evidence": "Agentic Commerce 1st Erster (pay-per-evaluation trust check for finance agents), 2nd Lockpay (milestone escrow); new projects 1st Juicebag Mail (agent mail), Volt402 (EV buys solar), Print402 (3D print); prediction-market bonus prizes went to VibeQuant and AlphaOracle.",
+    "sources": [
+     "https://algorand.co/blog/agentic-commerce-x402-hackathon-berlin-recap"
+    ],
+    "sourceType": "official",
+    "strength": "medium",
+    "key": true,
+    "check": "not checked"
+   },
+   {
+    "claim": "The Mastercard-judged NYC agentic finance hackathon (XRPL/Swell, 36 hours) was won by Wraps ($6,000), and the judge said winners focused on micropayments.",
+    "evidence": "One search result summarizing the Mastercard article: 70 submissions by 179 hackers, agents pay verified merchants within a budget using RLUSD; Wraps' technical design was not found. The Mastercard page itself returned 403 to fetch.",
+    "sources": [
+     "https://www.mastercard.com/us/en/news-and-trends/stories/2026/36-hours-to-build-trust-in-machine-driven-commerce.html"
+    ],
+    "sourceType": "press",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   },
+   {
+    "claim": "The Consensus Miami EasyA Coinbase/AWS x402 track reportedly went to a Dairy Prices API x402 project, with AgentPay second, which suggests simple pay-per-API demos placed.",
+    "evidence": "A single KuCoin flash item; Coinbase's own 2025 Agents in Action winners page was found but its winners were not read.",
+    "sources": [
+     "https://www.kucoin.com/news/flash/ai-agents-drive-startup-surge-at-consensus-miami-easya-hackathon"
+    ],
+    "sourceType": "press",
+    "strength": "weak",
+    "key": false,
+    "check": "not checked"
+   }
+  ],
+  "contradictions": [
+   "Airwallex's featured builds are mostly policy-enforcement projects, while the Algorand and Mastercard-style winners emphasize novel real-world payments, trust checks and micropayments. Featured is not the same as winning, so this does not show that guardrail projects lose.",
+   "The Mastercard article describes the event as an XRPL 36-hour hackathon, and the sources do not explicitly say it is the same as the 'Agentic Finance Challenge'."
+  ],
+  "notFound": [
+   "Winners or demos from any tokens& hosted event, including the RSAC Deep Agents Hackathon",
+   "Any results for the Agentic Finance Hack (Dec 5 2026), or its judging criteria",
+   "AI Tinkerers NYC hackathon winners (the results page returned 403 and the search snippets listed no winners)",
+   "Mastercard article full text (403); Wraps' design not found",
+   "Cerebral Valley or Self-Improving Agents NYC finance-hack winners",
+   "Placement data for the Sui Overflow and Solana/Google Cloud agent-wallet projects (placement not stated in the excerpts)",
+   "Coinbase Agents in Action winners (page found but not read)"
+  ]
+ }
+]
