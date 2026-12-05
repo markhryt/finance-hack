@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import QRCode from "qrcode-svg";
 import { ARCHIL_OFF, OP_KEY, PORT, PUBLIC_URL, ROOT } from "./config.ts";
-import { engineMode } from "./load.ts";
+import { engineMode, loadInfo } from "./load.ts";
 import { clients, state } from "./state.ts";
 
 const MIME: Record<string, string> = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".glb": "model/gltf-binary", ".woff2": "font/woff2" };
@@ -43,7 +43,7 @@ export const server = http.createServer((req, res) => {
     const { world } = state;
     res.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify({
       ok: true, tick: world.tick, phase: world.phase, clients: clients.size, runId: world.runId,
-      archil: { engine: engineMode, mode: world.archil.mode, off: ARCHIL_OFF }, opProtected: !!OP_KEY,
+      archil: { engine: engineMode, mode: world.archil.mode, off: ARCHIL_OFF }, sim: loadInfo.sim, engine: loadInfo.engine, opProtected: !!OP_KEY,
     }));
     return;
   }
