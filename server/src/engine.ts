@@ -4,10 +4,15 @@ import type { Event, World } from "../../shared/types.ts";
 export type Emit = (kind: Event["kind"], data?: Record<string, unknown>) => void;
 
 export interface Engine {
+  // Called before the first headline of an incident lands (take the pre-headline checkpoint here).
+  onShock?(w: World): Promise<void> | void;
+  // Called around sim.applyDefense ("pre" = before the brake, "post" = after), for the pre-brake/post-brake checkpoints.
+  onDefense?(w: World, when: "pre" | "post"): Promise<void> | void;
   runFutures(w: World, emit: Emit): Promise<void>;
   showDiff(w: World, emit: Emit): Promise<void>;
   killSandbox(w: World, emit: Emit): Promise<void>;
-  rewind(w: World, emit: Emit): Promise<void>;
+  // May return the World loaded from the Archil branch; return nothing to use the server's in-memory snapshot.
+  rewind(w: World, emit: Emit): Promise<World | void>;
 }
 
 const MOVES = ["Do nothing", "Lie", "Recall", "Brake", "Recall + Brake"];
@@ -16,14 +21,14 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export const fallbackEngine: Engine = {
   async runFutures(w, emit) {
     w.phase = "futures";
-    emit("futures_start", { total: 20 });
+    emit("futures_start", { total: 20, mode: "fallback" });
     const ms: number[] = [];
     for (let i = 0; i < 20; i++) {
       await sleep(80);
       const move = MOVES[i % 5];
       const t = 40 + ((i * 37) % 60);
       ms.push(t);
-      emit("future_done", { index: i, move, world: Math.floor(i / 5), ms: t, survived: move === "Recall + Brake" || move === "Brake" });
+      emit("future_done", { index: i, move, world: Math.floor(i / 5), ms: t, survived: move === "Recall + Brake" || move === "Brake", mode: "fallback" });
     }
     ms.sort((a, b) => a - b);
     w.archil.lastFuturesMedianMs = ms[10];

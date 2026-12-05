@@ -37,10 +37,14 @@ import { connect } from "/phone/ws.js";
 const $ = (id) => document.getElementById(id);
 let me = sessionStorage.getItem("runName") ? { name: sessionStorage.getItem("runName"), hasPass: sessionStorage.getItem("runPass") === "1" } : null;
 let myId = null, lastRecalled = false;
+// Stable id for this phone so a Wi-Fi reconnect re-seats the same depositor instead of adding a ghost.
+const token = localStorage.getItem("runToken") || (crypto.randomUUID?.() ?? String(Math.random()).slice(2));
+localStorage.setItem("runToken", token);
 const money = (n) => "$" + Math.round(n).toLocaleString();
 
 const link = connect("phone", {
-  onStatus(ok) { $("dot").classList.toggle("on", ok); if (ok && me) link.send({ t: "join", ...me }); },
+  onStatus(ok) { $("dot").classList.toggle("on", ok); if (ok && me) link.send({ t: "join", ...me, token }); },
+  onNotice(text) { $("msg").textContent = text; },
   onYou(id) { myId = id; },
   onState(w) {
     if (!me) return;
@@ -60,7 +64,7 @@ const link = connect("phone", {
 
 function enter() {
   $("join").classList.add("hidden"); $("play").classList.remove("hidden");
-  link.send({ t: "join", ...me });
+  link.send({ t: "join", ...me, token });
 }
 if (me) enter();
 $("joinBtn").onclick = () => {
