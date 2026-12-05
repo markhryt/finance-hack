@@ -191,8 +191,8 @@ function onEvent(e) {
       $('rew').innerHTML = `<div class="kv"><b>New branch</b><span>${esc(d.branch)}</span><b>From checkpoint</b><span>${esc(d.fromCheckpoint)}</span><b>Restored in</b><span>${ms(d.ms)}${tag(d)}</span><b>Back to tick</b><span>${esc(d.restoredTick ?? '–')}</span></div>`;
       log('rewind', `branch ${esc(d.branch)} from ${esc(d.fromCheckpoint)}, ${ms(d.ms)}`, d);
       break;
-    case 'brake':
-      if (d.on) log('checkpoint', 'pre-brake and post-brake checkpoints around the defence');
+    case 'recall':
+      log('checkpoint', 'pre-brake and post-brake checkpoints around the defence');
       break;
     case 'bank_failed':
       log('bank_failed', 'same headline, RUN off: the bank failed');

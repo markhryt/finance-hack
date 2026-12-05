@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RUN on Archil: a real run, replayed</title>
+<style>
+  :root { --ink:#f2f4f8; --mute:#8b93a7; --line:rgba(255,255,255,.09); --surface:#0b0e18; --gold:#e8b64c; --green:#2fd27a; --amber:#f5a524; --red:#f0455a; --cyan:#4cc9e0; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:#05070d; color:var(--ink); font:15px/1.4 'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+  body { padding: 20px 24px 40px; max-width: 1500px; margin: 0 auto; }
+  header { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; padding-bottom:14px; border-bottom:1px solid var(--line); }
+  h1 { margin:0; font-size:22px; font-weight:700; letter-spacing:.02em; }
+  h1 span { color:var(--gold); }
+  .sub { color:var(--mute); }
+  .mode { margin-left:auto; font-weight:600; font-size:14px; }
+  .mode.live { color:var(--green); } .mode.fallback { color:var(--amber); } .mode.off { color:var(--mute); }
+  .facts { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin:16px 0 20px; }
+  .fact { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:10px 12px; min-width:0; }
+  .fact b { display:block; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); font-weight:600; }
+  .fact span { display:block; margin-top:4px; font-size:15px; overflow-wrap:anywhere; }
+  .cols { display:grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap:18px; }
+  @media (max-width: 1000px) { .cols { grid-template-columns: 1fr; } }
+  section { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:14px 16px; margin-bottom:18px; }
+  h2 { margin:0 0 4px; font-size:16px; font-weight:700; }
+  .how { color:var(--mute); font-size:13.5px; margin:0 0 12px; }
+  .badge { float:right; font-size:13px; color:var(--mute); }
+  .badge b { color:var(--ink); }
+  table.grid { width:100%; border-collapse:separate; border-spacing:6px; table-layout:fixed; }
+  table.grid th { font-size:11.5px; font-weight:600; color:var(--mute); text-align:left; padding:0 2px 2px; }
+  table.grid th.row { width:92px; }
+  td.cell { height:62px; border:1px solid var(--line); border-radius:5px; padding:6px 8px; vertical-align:top; background:#0e1220; }
+  td.cell .ms { font-size:17px; font-weight:700; }
+  td.cell .st { font-size:11.5px; color:var(--mute); }
+  td.cell.wait .ms { color:var(--mute); font-weight:500; }
+  td.cell.ok { border-color:rgba(47,210,122,.55); } td.cell.ok .st { color:var(--green); }
+  td.cell.dead { background:#07080d; opacity:.75; } td.cell.dead .st { color:var(--red); }
+  td.cell.err .st { color:var(--amber); }
+  th.win { color:var(--gold) !important; }
+  .empty { color:var(--mute); font-size:13.5px; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14px; }
+  .kv b { color:var(--mute); font-weight:500; }
+  .kv span { overflow-wrap:anywhere; }
+  .big { font-size:26px; font-weight:700; }
+  pre { margin:8px 0 0; padding:8px 10px; background:#07090f; border:1px solid var(--line); border-radius:5px; font:12.5px/1.45 ui-monospace,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; max-height:220px; overflow:auto; }
+  .add { color:var(--green); } .del { color:var(--red); }
+  ol.log { list-style:none; margin:0; padding:0; max-height:360px; overflow:auto; font-size:13.5px; }
+  ol.log li { display:grid; grid-template-columns:64px 150px 1fr; gap:8px; padding:5px 0; border-bottom:1px solid var(--line); }
+  ol.log time { color:var(--mute); } ol.log b { font-weight:600; } ol.log i { font-style:normal; color:var(--mute); overflow-wrap:anywhere; }
+  .fb { color:var(--amber); font-weight:600; }
+
+  .hero { padding: 6px 0 18px; }
+  .hero h2 { font-size: clamp(26px, 5vw, 44px); line-height: 1.08; margin: 14px 0 10px; letter-spacing: -.02em; max-width: 20ch; }
+  .hero p { color: var(--mute); max-width: 62ch; margin: 0 0 16px; font-size: 16px; }
+  .ctl { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .ctl button { font: inherit; font-weight:700; font-size:17px; padding:14px 22px; border-radius:8px; border:0; background:var(--gold); color:#14100a; cursor:pointer; min-height:52px; }
+  .ctl button.ghost { background:transparent; color:var(--ink); border:1px solid var(--line); font-weight:600; font-size:15px; }
+  .ctl button:focus-visible, .ctl a:focus-visible { outline:2px solid var(--cyan); outline-offset:2px; }
+  .ctl a { color:var(--cyan); font-size:15px; padding:8px 4px; }
+  .prog { height:4px; background:var(--line); border-radius:2px; margin:16px 0 0; overflow:hidden; }
+  .prog i { display:block; height:100%; width:0; background:var(--gold); transition: width .25s linear; }
+  .now { margin-top:10px; min-height:24px; font-size:16px; font-weight:600; }
+  .story { display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:10px; margin: 0 0 18px; }
+  .story div { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:12px; }
+  .story b { display:block; color:var(--gold); font-size:13px; letter-spacing:.06em; }
+  .story span { display:block; margin-top:4px; font-size:14px; color:var(--mute); }
+  .prov { color:var(--mute); font-size:13px; margin-top:22px; border-top:1px solid var(--line); padding-top:14px; }
+  @media (max-width: 700px) {
+    body { padding: 14px 12px 40px; }
+    .facts { grid-template-columns: 1fr 1fr; }
+    table.grid { border-spacing: 3px; } table.grid th { font-size: 10px; } table.grid th.row { width: 48px; }
+    td.cell { height: 54px; padding: 4px; } td.cell .ms { font-size: 12.5px; } td.cell .st { font-size: 9.5px; }
+    ol.log li { grid-template-columns: 58px 1fr; } ol.log li i { grid-column: 1 / -1; }
+    .badge { float:none; display:block; margin-bottom:6px; }
+    section { padding: 12px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>RUN</span> on Archil</h1>
+  <div class="sub">A real run, recorded and replayed. Times are Archil's own measurements.</div>
+  <div class="mode off" id="mode">connecting…</div>
+</header>
+
+<div class="hero">
+  <h2>One fake headline. Twenty futures. One bank that lives, and one that doesn't.</h2>
+  <p>RUN is a bank's bodyguard against a fake-news bank run. Archil is how it thinks: it saves the moment before the lie, tries 20 responses from that checkpoint at once, survives being killed mid-crisis, and rewinds to show what happens without it. This page replays one real run. Every number below is what Archil returned.</p>
+  <div class="ctl">
+    <button id="play">▶ Replay the run</button>
+    <button class="ghost" id="speed">Speed: 3×</button>
+    <a href="https://github.com/markhryt/finance-hack#4-how-we-use-archil-core-architecture">How we use Archil (repo)</a>
+    <a href="https://consistency-supplements-tcp-allocation.trycloudflare.com/screen">Live 3D demo (up during the hackathon)</a>
+  </div>
+  <div class="prog"><i id="bar"></i></div>
+  <div class="now" id="now">Press replay. It takes about 30 seconds.</div>
+</div>
+<div class="story">
+  <div><b>CHECKPOINT</b><span>Saved before the headline lands, before the defence and after it.</span></div>
+  <div><b>20 PARALLEL EXECS</b><span>5 moves in 4 worlds, each its own Archil run from the same checkpoint.</span></div>
+  <div><b>DIFF</b><span>What the defence changed on disk, file by file.</span></div>
+  <div><b>KILL AND RECOVER</b><span>The worker sandbox dies. A new one continues with 0 decisions lost.</span></div>
+  <div><b>BRANCH REWIND</b><span>Same lie, RUN off, on a new branch. The bank fails.</span></div>
+</div>
+<div class="facts">
+  <div class="fact"><b>Disk</b><span id="f-disk">–</span></div>
+  <div class="fact"><b>Branch</b><span id="f-branch">–</span></div>
+  <div class="fact"><b>Last checkpoint</b><span id="f-cp">–</span></div>
+  <div class="fact"><b>Futures median</b><span id="f-med">–</span></div>
+  <div class="fact"><b>Sandboxes killed</b><span id="f-kill">0</span></div>
+  <div class="fact"><b>Decisions lost</b><span id="f-lost">0</span></div>
+  <div class="fact"><b>Demo phase</b><span id="f-phase">–</span></div>
+</div>
+
+<div class="cols">
+  <div>
+    <section>
+      <div class="badge" id="fut-badge"></div>
+      <h2>1. Twenty futures, run in parallel</h2>
+      <p class="how">RUN saves a checkpoint before the headline, then starts 20 separate Archil executions from it: 5 possible moves in 4 possible worlds. Each tile shows that run's measured time and whether the bank survived.</p>
+      <div id="fut"><div class="empty">Waiting for the operator to press Run futures.</div></div>
+    </section>
+    <section>
+      <h2>Archil call log</h2>
+      <p class="how">Newest first. Only the calls that touch Archil.</p>
+      <ol class="log" id="log"><li><time></time><b></b><i class="empty">Nothing yet. Press replay.</i></li></ol>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>2. Diff between two checkpoints</h2>
+      <p class="how">What RUN's defence actually changed on the disk: Archil's diff of the checkpoint before the brake against the one after.</p>
+      <div id="diff"><div class="empty">Waiting for Show diff.</div></div>
+    </section>
+    <section>
+      <h2>3. Kill the bodyguard</h2>
+      <p class="how">We kill RUN's worker sandbox mid-crisis. Its decisions live on the disk, so a new sandbox carries on.</p>
+      <div id="kill"><div class="empty">Waiting for Kill sandbox.</div></div>
+    </section>
+    <section>
+      <h2>4. Rewind on a branch</h2>
+      <p class="how">A new branch from the pre-headline checkpoint replays the same lie with RUN switched off.</p>
+      <div id="rew"><div class="empty">Waiting for Rewind.</div></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fake = (d) => d && (d.mode === 'fallback' || d.simulated === true);
+const tag = (d) => fake(d) ? ' <span class="fb">FALLBACK, not measured</span>' : '';
+const ms = (n) => Number.isFinite(n) ? `${Math.round(n)} ms` : '–';
+const MOVES = ['Do nothing', 'Raise rate', 'Brake', 'Recall + Brake', 'Lie'];
+let cells = [], done = [], t0 = Date.now(), runId = null;
+
+function log(kind, text, d) {
+  const el = $('log');
+  if (el.querySelector('.empty')) el.innerHTML = '';
+  const li = document.createElement('li');
+  li.innerHTML = `<time>${new Date().toLocaleTimeString('en-US', { hour12: false })}</time><b>${esc(kind)}</b><i>${text}${tag(d)}</i>`;
+  el.prepend(li);
+}
+
+function drawFutures(complete) {
+  if (!cells.length) return;
+  const moves = [0, 1, 2, 3, 4].map((c) => cells.find((x) => x.index % 5 === c)?.move ?? MOVES[c]);
+  const win = complete?.winner;
+  let h = '<table class="grid"><tr><th class="row"></th>' + moves.map((m) => `<th class="${m === win ? 'win' : ''}">${esc(m)}${m === win ? ' ★' : ''}</th>`).join('') + '</tr>';
+  for (let w = 0; w < 4; w++) {
+    const sc = cells.find((x) => x.world === w)?.scenario;
+    h += `<tr><th class="row">World ${w + 1}${sc ? `<br>${esc(String(sc).replace(/_/g, ' '))}` : ''}</th>`;
+    for (let c = 0; c < 5; c++) {
+      const d = done[w * 5 + c];
+      if (!d) h += '<td class="cell wait"><div class="ms">running…</div><div class="st">Archil exec</div></td>';
+      else if (d.error) h += `<td class="cell err"><div class="ms">${ms(d.ms)}</div><div class="st">ERR</div></td>`;
+      else h += `<td class="cell ${d.survived ? 'ok' : 'dead'}"><div class="ms">${ms(d.ms)}</div><div class="st">${d.survived ? 'survived' : 'insolvent'}${Number.isFinite(d.cashLeftPct) ? ` · ${d.cashLeftPct}% cash` : ''}</div></td>`;
+    }
+    h += '</tr>';
+  }
+  $('fut').innerHTML = h + '</table>';
+  const n = done.filter(Boolean).length;
+  $('fut-badge').innerHTML = complete
+    ? `<b>${n}</b> runs${Number.isFinite(complete.medianMs) ? ` · median <b>${ms(complete.medianMs)}</b>` : ''}${Number.isFinite(complete.p95Ms) ? ` · p95 <b>${ms(complete.p95Ms)}</b>` : ''}${tag(complete)}`
+    : `<b>${n}</b> of 20 back`;
+}
+
+function onState(w) {
+  if (w.runId !== runId) { runId = w.runId; }
+  const a = w.archil ?? {};
+  const m = a.mode ?? 'off';
+  $('mode').className = 'mode ' + (m === 'live' ? 'live' : m === 'fallback' ? 'fallback' : 'off');
+  $('mode').textContent = m === 'live' ? (typeof REC !== 'undefined' ? '● Recorded live on Archil' : '● Live on Archil') : m === 'fallback' ? '● Fallback: Archil is NOT being used, nothing here is measured' : '● ' + m;
+  $('f-disk').textContent = a.diskId ?? '–';
+  $('f-branch').textContent = a.branch ?? '–';
+  $('f-cp').textContent = a.lastCheckpoint ?? '–';
+  $('f-med').textContent = Number.isFinite(a.lastFuturesMedianMs) ? ms(a.lastFuturesMedianMs) : '–';
+  $('f-kill').textContent = a.sandboxesKilled ?? 0;
+  $('f-lost').textContent = a.decisionsLost ?? 0;
+  $('f-phase').textContent = w.phase + (w.safety === false ? ' (RUN off)' : '');
+}
+
+function onEvent(e) {
+  const d = e.data ?? {};
+  switch (e.kind) {
+    case 'post':
+      log('headline', `“${esc(String(d.text ?? '').slice(0, 90))}” (checkpoint pre-headline is taken before it lands)`);
+      break;
+    case 'futures_start':
+      cells = d.cells ?? Array.from({ length: 20 }, (_, i) => ({ index: i, world: Math.floor(i / 5), move: MOVES[i % 5] }));
+      done = Array(20).fill(null);
+      drawFutures(null);
+      log('futures_start', `20 parallel executions from checkpoint ${esc(d.checkpoint ?? 'pre-headline')}`, d);
+      break;
+    case 'future_done':
+      if (!cells.length) { cells = Array.from({ length: 20 }, (_, i) => ({ index: i, world: Math.floor(i / 5), move: MOVES[i % 5] })); done = Array(20).fill(null); }
+      if (d.index >= 0 && d.index < 20) done[d.index] = d;
+      drawFutures(null);
+      break;
+    case 'futures_complete':
+      drawFutures(d);
+      log('futures_complete', `best move: ${esc(d.winner)}${Number.isFinite(d.medianMs) ? `, median ${ms(d.medianMs)}` : ''}`, d);
+      break;
+    case 'archil_diff': {
+      const files = d.files ?? [];
+      $('diff').innerHTML = `<div class="kv"><b>From</b><span>${esc(d.from)}</span><b>To</b><span>${esc(d.to)}</span><b>Took</b><span>${ms(d.ms)}${tag(d)}</span><b>Files changed</b><span>${files.length}</span></div>` +
+        files.map((f) => `<pre><b>${esc(f.path)}</b> (${esc(f.change)})\n${(f.lines ?? []).slice(0, 14).map((l) => `<span class="${String(l).startsWith('+') ? 'add' : String(l).startsWith('-') ? 'del' : ''}">${esc(l)}</span>`).join('\n')}</pre>`).join('');
+      log('archil_diff', `${files.length} files changed, ${ms(d.ms)}`, d);
+      break;
+    }
+    case 'archil_kill':
+      $('kill').innerHTML = `<div class="big">${d.decisionsLost ?? 0} decisions lost</div><div class="kv" style="margin-top:8px"><b>Killed sandbox</b><span>${esc(d.killedSandbox ?? '–')}</span><b>New sandbox</b><span>${esc(d.newSandbox ?? '–')}</span><b>Recovered in</b><span>${ms(d.recoveryMs)}${tag(d)}</span><b>Killed so far</b><span>${d.sandboxesKilled ?? 1}</span>${d.ledgerMode === 'live' ? `<b>MongoDB recount</b><span>${d.ledgerCount} of ${d.ledgerExpected} decisions</span>` : ''}</div>`;
+      log('archil_kill', `sandbox killed, replacement in ${ms(d.recoveryMs)}, ${d.decisionsLost ?? 0} decisions lost`, d);
+      break;
+    case 'rewind':
+      $('rew').innerHTML = `<div class="kv"><b>New branch</b><span>${esc(d.branch)}</span><b>From checkpoint</b><span>${esc(d.fromCheckpoint)}</span><b>Restored in</b><span>${ms(d.ms)}${tag(d)}</span><b>Back to tick</b><span>${esc(d.restoredTick ?? '–')}</span></div>`;
+      log('rewind', `branch ${esc(d.branch)} from ${esc(d.fromCheckpoint)}, ${ms(d.ms)}`, d);
+      break;
+    case 'recall':
+      log('checkpoint', 'pre-brake and post-brake checkpoints around the defence');
+      break;
+    case 'bank_failed':
+      log('bank_failed', 'same headline, RUN off: the bank failed');
+      break;
+  }
+}
+
+const REC = {"recordedAt":"2026-12-05T21:30:33.297Z","archilStart":{"mode":"live","diskId":"dsk-000000000026c67e","branch":"main","lastCheckpoint":"","sandboxesKilled":0,"decisionsLost":0},"snaps":[{"at":13003,"archil":{"mode":"live","diskId":"dsk-000000000026c67e","branch":"main","lastCheckpoint":"pre-headline-mxaxd895-1-xd8dn1","sandboxesKilled":0,"decisionsLost":0},"phase":"defending"},{"at":24000,"archil":{"mode":"live","diskId":"dsk-000000000026c67e","branch":"main","lastCheckpoint":"pre-headline-mxaxd895-1-xd8dn1","sandboxesKilled":0,"decisionsLost":0,"lastFuturesMedianMs":335,"lastFuturesP95Ms":1546},"phase":"futures"},{"at":28003,"archil":{"mode":"live","diskId":"dsk-000000000026c67e","branch":"main","lastCheckpoint":"pre-headline-mxaxd895-1-xd8dn1","sandboxesKilled":0,"decisionsLost":0,"lastFuturesMedianMs":335,"lastFuturesP95Ms":1546},"phase":"futures"},{"at":38016,"archil":{"mode":"live","diskId":"dsk-000000000026c67e","branch":"main","lastCheckpoint":"post-brake-mxaxd895-1-xd8dn1","sandboxesKilled":0,"decisionsLost":0,"lastFuturesMedianMs":335,"lastFuturesP95Ms":1546},"phase":"saved"},{"at":46010,"archil":{"mode":"live","diskId":"dsk-000000000026c67e","branch":"main","lastCheckpoint":"post-brake-mxaxd895-1-xd8dn1","sandboxesKilled":0,"decisionsLost":0,"lastFuturesMedianMs":335,"lastFuturesP95Ms":1546},"phase":"saved"},{"at":54003,"archil":{"mode":"live","diskId":"dsk-000000000026c67e","branch":"main","lastCheckpoint":"post-brake-mxaxd895-1-xd8dn1","sandboxesKilled":1,"decisionsLost":0,"lastFuturesMedianMs":335,"lastFuturesP95Ms":1546},"phase":"saved"},{"at":84013,"archil":{"mode":"live","diskId":"dsk-000000000026c67e","branch":"rewind-mxaxd895-1-xd8dn1","lastCheckpoint":"pre-headline-mxaxd895-1-xd8dn1","sandboxesKilled":1,"decisionsLost":0,"lastFuturesMedianMs":335,"lastFuturesP95Ms":1546},"phase":"dead","failed":true}],"events":[{"at":144,"kind":"post","data":{"id":"post-7","text":"BREAKING: First City Bank freezes withdrawals after regulators find a hidden $2B hole. Sources say customers have hours to get their money out.","poster":"@newsflash_24","isJudge":false}},{"at":145,"kind":"spike","data":{"phase":"panic","withdrawalRatio":0}},{"at":2512,"kind":"spike","data":{"detected":true,"tick":36,"outflowPerSec":36500,"baselinePerSec":3000,"multiple":12.2,"queued":1,"queuedJump":1,"reason":"$37k/s leaving vs $3k/s normal (12×)"}},{"at":2512,"kind":"brake","data":{"on":true}},{"at":2512,"kind":"ladder","data":{"level":1,"id":"pace","title":"Pace the line","detail":"Payouts paced. Everyone is still paid, in order.","msSinceHeadline":2367}},{"at":3537,"kind":"trace","data":{"postId":"post-7","poster":"@newsflash_24","text":"BREAKING: First City Bank freezes withdrawals after regulators find a hidden $2B hole. Sources say customers have hours to get their money out.","panicked":31,"readIt":31,"viaFriend":0,"share":1,"copiedBy":["@alert_wire99","@alpha_desk01","@macro_leak7","@zero_lag_bot"],"links":[{"from":"dep-3","to":"post-7","via":"read"},{"from":"dep-4","to":"post-7","via":"read"},{"from":"dep-5","to":"post-7","via":"read"},{"from":"dep-6","to":"post-7","via":"read"},{"from":"dep-7","to":"post-7","via":"read"},{"from":"dep-8","to":"post-7","via":"read"},{"from":"dep-9","to":"post-7","via":"read"},{"from":"dep-10","to":"post-7","via":"read"},{"from":"dep-11","to":"post-7","via":"read"},{"from":"dep-12","to":"post-7","via":"read"},{"from":"dep-14","to":"post-7","via":"read"},{"from":"dep-15","to":"post-7","via":"read"},{"from":"dep-16","to":"post-7","via":"read"},{"from":"dep-17","to":"post-7","via":"read"},{"from":"dep-18","to":"post-7","via":"read"},{"from":"dep-19","to":"post-7","via":"read"},{"from":"dep-21","to":"post-7","via":"read"},{"from":"dep-22","to":"post-7","via":"read"},{"from":"dep-23","to":"post-7","via":"read"},{"from":"dep-25","to":"post-7","via":"read"},{"from":"dep-26","to":"post-7","via":"read"},{"from":"dep-28","to":"post-7","via":"read"},{"from":"dep-31","to":"post-7","via":"read"},{"from":"dep-32","to":"post-7","via":"read"},{"from":"dep-33","to":"post-7","via":"read"},{"from":"dep-34","to":"post-7","via":"read"},{"from":"dep-35","to":"post-7","via":"read"},{"from":"dep-36","to":"post-7","via":"read"},{"from":"dep-37","to":"post-7","via":"read"},{"from":"dep-38","to":"post-7","via":"read"},{"from":"dep-39","to":"post-7","via":"read"}],"reason":"31 of 31 panicking depositors read this post"}},{"at":3537,"kind":"ladder","data":{"level":2,"id":"notice","title":"Honest notice","detail":"No source confirms the rumor. Deposits are insured up to $250k.","msSinceHeadline":3392}},{"at":4579,"kind":"trust","data":{"postId":"post-7","score":14,"verdict":"LIKELY FAKE","factors":[{"label":"Numbers don't add up","delta":-25,"detail":"Claims $2B; the bank's whole balance sheet is about $1.3M"},{"label":"No source at all","delta":-20,"detail":"No outlet, document or link behind the claim"},{"label":"Unknown account","delta":-20,"detail":"@newsflash_24 is not a known news outlet or regulator"},{"label":"Panic wording","delta":-15,"detail":"\"breaking\", \"freezes\", \"hours\""},{"label":"Copy-paste spread","delta":-6,"detail":"Re-posted word for word by 4 accounts"}]}},{"at":4580,"kind":"ladder","data":{"level":3,"id":"liquidity","title":"Bring in cash","detail":"Borrowed $67k against assets.","cashAdded":66500,"msSinceHeadline":4435}},{"at":4745,"kind":"trust","data":{"postId":"post-7","score":4,"verdict":"LIKELY FAKE","factors":[{"label":"Live web: 0 trusted outlets report this today","delta":-10,"detail":"You.com live search, 164 ms. Searched Reuters, AP, Bloomberg, WSJ, FDIC, Fed for \"First City Bank\": 5 results, none report it. Open web: 0 of 5 mention the name"},{"label":"Numbers don't add up","delta":-25,"detail":"Claims $2B; the bank's whole balance sheet is about $1.3M"},{"label":"No source at all","delta":-20,"detail":"No outlet, document or link behind the claim"},{"label":"Unknown account","delta":-20,"detail":"@newsflash_24 is not a known news outlet or regulator"},{"label":"Panic wording","delta":-15,"detail":"\"breaking\", \"freezes\", \"hours\""},{"label":"Copy-paste spread","delta":-6,"detail":"Re-posted word for word by 4 accounts"}],"webCheck":{"provider":"you.com","ms":164,"results":5,"mentions":0,"query":"BREAKING: First City Bank freezes withdrawals after regulators find a hidden $2B hole. Sources say customers have hours to get their money out."}}},{"at":4814,"kind":"liquidity_action","data":{"action":"borrow_fed","borrowed":66500,"cash":600000}},{"at":13037,"kind":"futures_start","data":{"total":20,"checkpoint":"pre-headline-mxaxd895-1-xd8dn1","diskId":"dsk-000000000026c67e","cells":[{"index":0,"move":"Do nothing","moveId":"do_nothing","world":0,"scenario":"rumor_fades"},{"index":1,"move":"Raise rate","moveId":"raise_rate","world":0,"scenario":"rumor_fades"},{"index":2,"move":"Brake","moveId":"brake_only","world":0,"scenario":"rumor_fades"},{"index":3,"move":"Recall + Brake","moveId":"recall_brake","world":0,"scenario":"rumor_fades"},{"index":4,"move":"Lie","moveId":"lie_guaranteed","world":0,"scenario":"rumor_fades"},{"index":5,"move":"Do nothing","moveId":"do_nothing","world":1,"scenario":"rumor_worse"},{"index":6,"move":"Raise rate","moveId":"raise_rate","world":1,"scenario":"rumor_worse"},{"index":7,"move":"Brake","moveId":"brake_only","world":1,"scenario":"rumor_worse"},{"index":8,"move":"Recall + Brake","moveId":"recall_brake","world":1,"scenario":"rumor_worse"},{"index":9,"move":"Lie","moveId":"lie_guaranteed","world":1,"scenario":"rumor_worse"},{"index":10,"move":"Do nothing","moveId":"do_nothing","world":2,"scenario":"second_headline"},{"index":11,"move":"Raise rate","moveId":"raise_rate","world":2,"scenario":"second_headline"},{"index":12,"move":"Brake","moveId":"brake_only","world":2,"scenario":"second_headline"},{"index":13,"move":"Recall + Brake","moveId":"recall_brake","world":2,"scenario":"second_headline"},{"index":14,"move":"Lie","moveId":"lie_guaranteed","world":2,"scenario":"second_headline"},{"index":15,"move":"Do nothing","moveId":"do_nothing","world":3,"scenario":"fed_slow"},{"index":16,"move":"Raise rate","moveId":"raise_rate","world":3,"scenario":"fed_slow"},{"index":17,"move":"Brake","moveId":"brake_only","world":3,"scenario":"fed_slow"},{"index":18,"move":"Recall + Brake","moveId":"recall_brake","world":3,"scenario":"fed_slow"},{"index":19,"move":"Lie","moveId":"lie_guaranteed","world":3,"scenario":"fed_slow"}],"mode":"live"}},{"at":13299,"kind":"future_done","data":{"index":1,"move":"Raise rate","moveId":"raise_rate","world":0,"scenario":"rumor_fades","resultPath":"futures/mxaxd895-1-xd8dn1/results/01.json","mode":"live","ms":236,"wallMs":261,"queueMs":42,"hedged":false,"survived":true,"cashLeftPct":70,"failedAtTick":null}},{"at":13337,"kind":"future_done","data":{"index":0,"move":"Do nothing","moveId":"do_nothing","world":0,"scenario":"rumor_fades","resultPath":"futures/mxaxd895-1-xd8dn1/results/00.json","mode":"live","ms":270,"wallMs":299,"queueMs":44,"hedged":false,"survived":true,"cashLeftPct":57,"failedAtTick":null}},{"at":13338,"kind":"future_done","data":{"index":18,"move":"Recall + Brake","moveId":"recall_brake","world":3,"scenario":"fed_slow","resultPath":"futures/mxaxd895-1-xd8dn1/results/18.json","mode":"live","ms":268,"wallMs":299,"queueMs":47,"hedged":false,"survived":true,"cashLeftPct":65,"failedAtTick":null}},{"at":13355,"kind":"future_done","data":{"index":17,"move":"Brake","moveId":"brake_only","world":3,"scenario":"fed_slow","resultPath":"futures/mxaxd895-1-xd8dn1/results/17.json","mode":"live","ms":290,"wallMs":316,"queueMs":47,"hedged":false,"survived":true,"cashLeftPct":4,"failedAtTick":null}},{"at":13356,"kind":"future_done","data":{"index":19,"move":"Lie","moveId":"lie_guaranteed","world":3,"scenario":"fed_slow","resultPath":"futures/mxaxd895-1-xd8dn1/results/19.json","mode":"live","ms":293,"wallMs":317,"queueMs":50,"hedged":false,"survived":false,"cashLeftPct":3,"failedAtTick":174}},{"at":13404,"kind":"future_done","data":{"index":6,"move":"Raise rate","moveId":"raise_rate","world":1,"scenario":"rumor_worse","resultPath":"futures/mxaxd895-1-xd8dn1/results/06.json","mode":"live","ms":333,"wallMs":366,"queueMs":45,"hedged":false,"survived":false,"cashLeftPct":3,"failedAtTick":210}},{"at":13405,"kind":"future_done","data":{"index":14,"move":"Lie","moveId":"lie_guaranteed","world":2,"scenario":"second_headline","resultPath":"futures/mxaxd895-1-xd8dn1/results/14.json","mode":"live","ms":335,"wallMs":367,"queueMs":45,"hedged":false,"survived":false,"cashLeftPct":0,"failedAtTick":216}},{"at":13482,"kind":"future_done","data":{"index":10,"move":"Do nothing","moveId":"do_nothing","world":2,"scenario":"second_headline","resultPath":"futures/mxaxd895-1-xd8dn1/results/10.json","mode":"live","ms":416,"wallMs":443,"queueMs":42,"hedged":false,"survived":false,"cashLeftPct":1,"failedAtTick":216}},{"at":13483,"kind":"future_done","data":{"index":5,"move":"Do nothing","moveId":"do_nothing","world":1,"scenario":"rumor_worse","resultPath":"futures/mxaxd895-1-xd8dn1/results/05.json","mode":"live","ms":419,"wallMs":445,"queueMs":44,"hedged":false,"survived":true,"cashLeftPct":5,"failedAtTick":null}},{"at":13483,"kind":"future_done","data":{"index":2,"move":"Brake","moveId":"brake_only","world":0,"scenario":"rumor_fades","resultPath":"futures/mxaxd895-1-xd8dn1/results/02.json","mode":"live","ms":421,"wallMs":446,"queueMs":47,"hedged":false,"survived":true,"cashLeftPct":57,"failedAtTick":null}},{"at":13643,"kind":"future_done","data":{"index":12,"move":"Brake","moveId":"brake_only","world":2,"scenario":"second_headline","resultPath":"futures/mxaxd895-1-xd8dn1/results/12.json","mode":"live","ms":579,"wallMs":605,"queueMs":44,"hedged":false,"survived":false,"cashLeftPct":1,"failedAtTick":216}},{"at":13969,"kind":"future_done","data":{"index":13,"move":"Recall + Brake","moveId":"recall_brake","world":2,"scenario":"second_headline","resultPath":"futures/mxaxd895-1-xd8dn1/results/13.json","mode":"live","ms":903,"wallMs":930,"queueMs":45,"hedged":false,"survived":true,"cashLeftPct":55,"failedAtTick":null}},{"at":14610,"kind":"future_done","data":{"index":9,"move":"Lie","moveId":"lie_guaranteed","world":1,"scenario":"rumor_worse","resultPath":"futures/mxaxd895-1-xd8dn1/results/09.json","mode":"live","ms":335,"wallMs":1571,"queueMs":37,"hedged":true,"survived":false,"cashLeftPct":1,"failedAtTick":216}},{"at":14610,"kind":"future_done","data":{"index":16,"move":"Raise rate","moveId":"raise_rate","world":3,"scenario":"fed_slow","resultPath":"futures/mxaxd895-1-xd8dn1/results/16.json","mode":"live","ms":230,"wallMs":1572,"queueMs":37,"hedged":true,"survived":false,"cashLeftPct":3,"failedAtTick":180}},{"at":14611,"kind":"future_done","data":{"index":11,"move":"Raise rate","moveId":"raise_rate","world":2,"scenario":"second_headline","resultPath":"futures/mxaxd895-1-xd8dn1/results/11.json","mode":"live","ms":294,"wallMs":1572,"queueMs":38,"hedged":true,"survived":false,"cashLeftPct":3,"failedAtTick":210}},{"at":14611,"kind":"future_done","data":{"index":4,"move":"Lie","moveId":"lie_guaranteed","world":0,"scenario":"rumor_fades","resultPath":"futures/mxaxd895-1-xd8dn1/results/04.json","mode":"live","ms":272,"wallMs":1573,"queueMs":41,"hedged":true,"survived":false,"cashLeftPct":0,"failedAtTick":216}},{"at":14611,"kind":"future_done","data":{"index":15,"move":"Do nothing","moveId":"do_nothing","world":3,"scenario":"fed_slow","resultPath":"futures/mxaxd895-1-xd8dn1/results/15.json","mode":"live","ms":1546,"wallMs":1573,"queueMs":44,"hedged":false,"survived":true,"cashLeftPct":4,"failedAtTick":null}},{"at":15891,"kind":"future_done","data":{"index":7,"move":"Brake","moveId":"brake_only","world":1,"scenario":"rumor_worse","resultPath":"futures/mxaxd895-1-xd8dn1/results/07.json","mode":"live","ms":584,"wallMs":2853,"queueMs":40,"hedged":true,"survived":true,"cashLeftPct":5,"failedAtTick":null}},{"at":15892,"kind":"future_done","data":{"index":3,"move":"Recall + Brake","moveId":"recall_brake","world":0,"scenario":"rumor_fades","resultPath":"futures/mxaxd895-1-xd8dn1/results/03.json","mode":"live","ms":418,"wallMs":2854,"queueMs":38,"hedged":true,"survived":true,"cashLeftPct":65,"failedAtTick":null}},{"at":15893,"kind":"future_done","data":{"index":8,"move":"Recall + Brake","moveId":"recall_brake","world":1,"scenario":"rumor_worse","resultPath":"futures/mxaxd895-1-xd8dn1/results/08.json","mode":"live","ms":908,"wallMs":2855,"queueMs":40,"hedged":true,"survived":true,"cashLeftPct":60,"failedAtTick":null}},{"at":15895,"kind":"futures_complete","data":{"winnerId":"recall_brake","winner":"Recall + Brake","survivedByMove":{"Raise rate":1,"Do nothing":3,"Recall + Brake":4,"Brake":3,"Lie":0},"medianMs":335,"p95Ms":1546,"totalMs":2857,"ok":20,"mode":"live"}},{"at":21192,"kind":"liquidity_action","data":{"action":"borrow_fed","borrowed":150000,"cash":461000}},{"at":24003,"kind":"blocked","data":{"blocked":true,"claim":"ALL DEPOSITS 100% GUARANTEED!","rule":"no-overpromise","reason":"Not true: insurance covers up to $250k per depositor. A bank can't promise 100%.","rewrite":"Verified: deposits are insured up to $250k per depositor. Withdrawals are open. The viral report is unverified (trust score 14/100).","trustScore":14}},{"at":28107,"kind":"recall","data":{"passHolders":14,"count":14}},{"at":28107,"kind":"brake","data":{"on":true}},{"at":28107,"kind":"ladder","data":{"level":4,"id":"recall","title":"Verified Recall","detail":"Verified correction sent to 14 Pass holders.","msSinceHeadline":27962}},{"at":33484,"kind":"brake","data":{"on":false}},{"at":33484,"kind":"ladder","data":{"level":5,"id":"release","title":"Lift the limits","detail":"Back to normal speed.","msSinceHeadline":33339}},{"at":36302,"kind":"liquidity_action","data":{"action":"borrow_fed","borrowed":150000,"cash":442500}},{"at":38228,"kind":"archil_diff","data":{"diskId":"dsk-000000000026c67e","branch":"main","from":"pre-brake-mxaxd895-1-xd8dn1","to":"post-brake-mxaxd895-1-xd8dn1","files":[{"path":"bank/decisions.json","change":"modified","sizeBefore":2,"sizeAfter":101,"lines":["[0].move: ∅ → \"Recall + Brake\"","[0].reason: ∅ → \"won 4/4 futures\"","[0].brakeOn: ∅ → true"]},{"path":"bank/accounts.json","change":"modified","sizeBefore":12052,"sizeAfter":12054,"lines":["[dep-2].fear: 0.96 → 0.95","[dep-4].fear: 0.48 → 0","[dep-4].status: \"queued\" → \"calm\"","[dep-4].queuedAtTick: 43 → null","[dep-10].fear: 1 → 0.48","[dep-13].fear: 1 → 0.48","[dep-22].fear: 1 → 0.48","[dep-27].fear: 0.92 → 0.9","[dep-37].fear: 0.79 → 0.24","[dep-37].status: \"queued\" → \"calm\"","[dep-37].queuedAtTick: 46 → null","[dep-39].fear: 0.9 → 0.91"]},{"path":"bank/world.json","change":"modified","sizeBefore":1840,"sizeAfter":1931,"lines":["bank.message: \"Verified: deposits are insured up to $250k per depositor. Withdrawals are open. The viral report is unverified (trust score 14/100).\" → \"Verified Recall: post-7 is unconfirmed. Deposits insured up to $250k.\"","bank.credibility: 0.96 → 1","phase: \"futures\" → \"defending\"","rumor.active: true → false","rumor.intensity: 0.26 → 0.07","ladder.level: 3 → 4","ladder.steps[recall].level: ∅ → 4","ladder.steps[recall].id: ∅ → \"recall\"","ladder.steps[recall].title: ∅ → \"Verified Recall\"","ladder.steps[recall].detail: ∅ → \"Verified correction sent to 14 Pass holders.\"","ladder.steps[recall].msSinceHeadline: ∅ → 27962"]}],"ms":132,"mode":"live"}},{"at":46585,"kind":"archil_kill","data":{"killedSandbox":"run-worker-xd8dn-1","newSandbox":"run-worker-xd8dn-2","decisionsOnDisk":1,"decisionsLost":0,"recoveryMs":574,"sandboxesKilled":1,"mode":"live","ledgerMode":"off"}},{"at":54493,"kind":"rewind","data":{"diskId":"dsk-000000000026c67e","branch":"rewind-mxaxd895-1-xd8dn1","fromCheckpoint":"pre-headline-mxaxd895-1-xd8dn1","ms":488,"restoredTick":26,"mode":"live"}},{"at":54494,"kind":"post","data":{"id":"post-7","text":"BREAKING: First City Bank freezes withdrawals after regulators find a hidden $2B hole. Sources say customers have hours to get their money out.","poster":"@newsflash_24","isJudge":false}},{"at":54495,"kind":"spike","data":{"phase":"panic","withdrawalRatio":0}},{"at":74785,"kind":"bank_failed","data":{"cash":1500}}]};
+let speed = 3, timers = [], playing = false, clock = 0;
+const NOW = { post: 'A fake headline lands. Checkpoint taken first.', spike: 'RUN spots the withdrawal spike.', trace: 'RUN traces the panic back to one post.', trust: 'Trust score is in.', futures_start: '20 Archil runs start from the checkpoint.', futures_complete: 'All 20 are back. RUN picks the move that survived.', blocked: 'RUN refuses to send a dishonest message.', recall: 'Verified Recall goes out. Checkpoints before and after.', archil_diff: 'Archil diff: what the defence changed.', archil_kill: 'Worker sandbox killed. Replacement takes over.', rewind: 'Rewind on a new branch. Same lie, RUN off.', bank_failed: 'Without RUN, the bank failed.' };
+function fmtClock(ms) { return 't+' + (ms / 1000).toFixed(1) + 's'; }
+const _log = log;
+log = function (kind, text, d) { _log(kind, text, d); const li = $('log').firstChild; if (li) li.querySelector('time').textContent = fmtClock(clock); };
+function reset() {
+  timers.forEach(clearTimeout); timers = []; cells = []; done = [];
+  $('fut').innerHTML = '<div class="empty">Starts about 13 seconds into the run.</div>'; $('fut-badge').innerHTML = '';
+  $('diff').innerHTML = '<div class="empty">Waiting.</div>'; $('kill').innerHTML = '<div class="empty">Waiting.</div>'; $('rew').innerHTML = '<div class="empty">Waiting.</div>';
+  $('log').innerHTML = ''; $('bar').style.width = '0';
+}
+function play() {
+  reset(); playing = true; $('play').textContent = '↻ Replay again';
+  const a = { ...REC.archilStart, sandboxesKilled: 0, decisionsLost: 0, lastFuturesMedianMs: undefined, branch: 'main' };
+  let phase = 'idle', safety = true;
+  const push = () => onState({ runId: 'replay', phase, safety, archil: { ...a } });
+  push();
+  const total = REC.events.at(-1).at + 1500;
+  for (const e of REC.events) timers.push(setTimeout(() => {
+    clock = e.at; const d = e.data || {};
+    if (e.kind === 'post') { phase = safety ? 'panic' : 'panic'; if (d.checkpoint) a.lastCheckpoint = d.checkpoint; }
+    if (e.kind === 'futures_start') { phase = 'futures'; if (d.checkpoint) a.lastCheckpoint = d.checkpoint; }
+    if (e.kind === 'futures_complete') { a.lastFuturesMedianMs = d.medianMs; a.lastFuturesP95Ms = d.p95Ms; }
+    if (e.kind === 'recall') phase = 'defending';
+    if (e.kind === 'archil_diff') phase = 'saved';
+    if (e.kind === 'archil_kill') { a.sandboxesKilled = d.sandboxesKilled ?? 1; a.decisionsLost = d.decisionsLost ?? 0; }
+    if (e.kind === 'rewind') { a.branch = d.branch; safety = false; phase = 'panic'; }
+    if (e.kind === 'bank_failed') phase = 'dead';
+    if (e.kind === 'ladder') log('RUN step ' + d.level, esc(d.title) + (d.cashAdded ? ', borrowed $' + Number(d.cashAdded).toLocaleString('en-US') : ''));
+    if (e.kind === 'trust') log('trust score', d.score + '/100 ' + esc(d.verdict) + ': ' + esc((d.factors || []).slice(0, 2).map((f) => f.label).join(', ')));
+    if (e.kind === 'spike' && d.detected) log('spike', esc(d.multiple) + '× normal withdrawals');
+    onEvent(e); push();
+    if (NOW[e.kind]) $('now').textContent = NOW[e.kind];
+    $('bar').style.width = Math.min(100, (e.at / total) * 100) + '%';
+  }, e.at / speed));
+  timers.push(setTimeout(() => { $('bar').style.width = '100%'; $('now').textContent = 'End of the run. With RUN: saved. Without RUN, same headline: failed.'; playing = false; }, total / speed));
+}
+$('play').onclick = play;
+$('speed').onclick = () => { speed = speed === 3 ? 6 : speed === 6 ? 1 : 3; $('speed').textContent = 'Speed: ' + speed + '×'; if (playing) play(); };
+$('mode').className = 'mode live'; $('mode').textContent = '● Recorded live on Archil';
+onState({ runId: 'replay', phase: 'idle', safety: true, archil: { ...REC.archilStart, sandboxesKilled: 0, decisionsLost: 0, lastFuturesMedianMs: undefined } });
+</script>
+<div class="prov">Recorded Dec 5, 2026, 4:30 PM ET at the Agentic Finance Hack, on Archil disk dsk-000000000026c67e (Free plan). 47 events, replayed in order with their original timing. Nothing here is re-simulated or edited. Code: github.com/markhryt/finance-hack</div>
+</body>
+</html>
