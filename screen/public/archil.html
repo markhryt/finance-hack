@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RUN: Archil dashboard</title>
+<style>
+  :root { --ink:#f2f4f8; --mute:#8b93a7; --line:rgba(255,255,255,.09); --surface:#0b0e18; --gold:#e8b64c; --green:#2fd27a; --amber:#f5a524; --red:#f0455a; --cyan:#4cc9e0; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:#05070d; color:var(--ink); font:15px/1.4 'Segoe UI Variable Display','Segoe UI',system-ui,sans-serif; font-variant-numeric: tabular-nums; }
+  body { padding: 20px 24px 40px; max-width: 1500px; margin: 0 auto; }
+  header { display:flex; align-items:baseline; gap:16px; flex-wrap:wrap; padding-bottom:14px; border-bottom:1px solid var(--line); }
+  h1 { margin:0; font-size:22px; font-weight:700; letter-spacing:.02em; }
+  h1 span { color:var(--gold); }
+  .sub { color:var(--mute); }
+  .mode { margin-left:auto; font-weight:600; font-size:14px; }
+  .mode.live { color:var(--green); } .mode.fallback { color:var(--amber); } .mode.off { color:var(--mute); }
+  .facts { display:grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin:16px 0 20px; }
+  .fact { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:10px 12px; min-width:0; }
+  .fact b { display:block; font-size:11px; letter-spacing:.1em; text-transform:uppercase; color:var(--mute); font-weight:600; }
+  .fact span { display:block; margin-top:4px; font-size:15px; overflow-wrap:anywhere; }
+  .cols { display:grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap:18px; }
+  @media (max-width: 1000px) { .cols { grid-template-columns: 1fr; } }
+  section { background:var(--surface); border:1px solid var(--line); border-radius:6px; padding:14px 16px; margin-bottom:18px; }
+  h2 { margin:0 0 4px; font-size:16px; font-weight:700; }
+  .how { color:var(--mute); font-size:13.5px; margin:0 0 12px; }
+  .badge { float:right; font-size:13px; color:var(--mute); }
+  .badge b { color:var(--ink); }
+  table.grid { width:100%; border-collapse:separate; border-spacing:6px; table-layout:fixed; }
+  table.grid th { font-size:11.5px; font-weight:600; color:var(--mute); text-align:left; padding:0 2px 2px; }
+  table.grid th.row { width:92px; }
+  td.cell { height:62px; border:1px solid var(--line); border-radius:5px; padding:6px 8px; vertical-align:top; background:#0e1220; }
+  td.cell .ms { font-size:17px; font-weight:700; }
+  td.cell .st { font-size:11.5px; color:var(--mute); }
+  td.cell.wait .ms { color:var(--mute); font-weight:500; }
+  td.cell.ok { border-color:rgba(47,210,122,.55); } td.cell.ok .st { color:var(--green); }
+  td.cell.dead { background:#07080d; opacity:.75; } td.cell.dead .st { color:var(--red); }
+  td.cell.err .st { color:var(--amber); }
+  th.win { color:var(--gold) !important; }
+  .empty { color:var(--mute); font-size:13.5px; }
+  .kv { display:grid; grid-template-columns:auto 1fr; gap:4px 14px; font-size:14px; }
+  .kv b { color:var(--mute); font-weight:500; }
+  .kv span { overflow-wrap:anywhere; }
+  .big { font-size:26px; font-weight:700; }
+  pre { margin:8px 0 0; padding:8px 10px; background:#07090f; border:1px solid var(--line); border-radius:5px; font:12.5px/1.45 ui-monospace,Consolas,monospace; white-space:pre-wrap; overflow-wrap:anywhere; max-height:220px; overflow:auto; }
+  .add { color:var(--green); } .del { color:var(--red); }
+  ol.log { list-style:none; margin:0; padding:0; max-height:360px; overflow:auto; font-size:13.5px; }
+  ol.log li { display:grid; grid-template-columns:64px 150px 1fr; gap:8px; padding:5px 0; border-bottom:1px solid var(--line); }
+  ol.log time { color:var(--mute); } ol.log b { font-weight:600; } ol.log i { font-style:normal; color:var(--mute); overflow-wrap:anywhere; }
+  .fb { color:var(--amber); font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <h1><span>RUN</span> on Archil</h1>
+  <div class="sub">Every Archil call this demo makes, as it happens. Times are Archil's own measurements.</div>
+  <div class="mode off" id="mode">connecting…</div>
+</header>
+
+<div class="facts">
+  <div class="fact"><b>Disk</b><span id="f-disk">–</span></div>
+  <div class="fact"><b>Branch</b><span id="f-branch">–</span></div>
+  <div class="fact"><b>Last checkpoint</b><span id="f-cp">–</span></div>
+  <div class="fact"><b>Futures median</b><span id="f-med">–</span></div>
+  <div class="fact"><b>Sandboxes killed</b><span id="f-kill">0</span></div>
+  <div class="fact"><b>Decisions lost</b><span id="f-lost">0</span></div>
+  <div class="fact"><b>Demo phase</b><span id="f-phase">–</span></div>
+</div>
+
+<div class="cols">
+  <div>
+    <section>
+      <div class="badge" id="fut-badge"></div>
+      <h2>1. Twenty futures, run in parallel</h2>
+      <p class="how">RUN saves a checkpoint before the headline, then starts 20 separate Archil executions from it: 5 possible moves in 4 possible worlds. Each tile shows that run's measured time and whether the bank survived.</p>
+      <div id="fut"><div class="empty">Waiting for the operator to press Run futures.</div></div>
+    </section>
+    <section>
+      <h2>Archil call log</h2>
+      <p class="how">Newest first. Only the calls that touch Archil.</p>
+      <ol class="log" id="log"><li><time></time><b></b><i class="empty">Nothing yet. Open this page before the headline is sent.</i></li></ol>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>2. Diff between two checkpoints</h2>
+      <p class="how">What RUN's defence actually changed on the disk: Archil's diff of the checkpoint before the brake against the one after.</p>
+      <div id="diff"><div class="empty">Waiting for Show diff.</div></div>
+    </section>
+    <section>
+      <h2>3. Kill the bodyguard</h2>
+      <p class="how">We kill RUN's worker sandbox mid-crisis. Its decisions live on the disk, so a new sandbox carries on.</p>
+      <div id="kill"><div class="empty">Waiting for Kill sandbox.</div></div>
+    </section>
+    <section>
+      <h2>4. Rewind on a branch</h2>
+      <p class="how">A new branch from the pre-headline checkpoint replays the same lie with RUN switched off.</p>
+      <div id="rew"><div class="empty">Waiting for Rewind.</div></div>
+    </section>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fake = (d) => d && (d.mode === 'fallback' || d.simulated === true);
+const tag = (d) => fake(d) ? ' <span class="fb">FALLBACK, not measured</span>' : '';
+const ms = (n) => Number.isFinite(n) ? `${Math.round(n)} ms` : '–';
+const MOVES = ['Do nothing', 'Raise rate', 'Brake', 'Recall + Brake', 'Lie'];
+let cells = [], done = [], t0 = Date.now(), runId = null;
+
+function log(kind, text, d) {
+  const el = $('log');
+  if (el.querySelector('.empty')) el.innerHTML = '';
+  const li = document.createElement('li');
+  li.innerHTML = `<time>${new Date().toLocaleTimeString('en-US', { hour12: false })}</time><b>${esc(kind)}</b><i>${text}${tag(d)}</i>`;
+  el.prepend(li);
+}
+
+function drawFutures(complete) {
+  if (!cells.length) return;
+  const moves = [0, 1, 2, 3, 4].map((c) => cells.find((x) => x.index % 5 === c)?.move ?? MOVES[c]);
+  const win = complete?.winner;
+  let h = '<table class="grid"><tr><th class="row"></th>' + moves.map((m) => `<th class="${m === win ? 'win' : ''}">${esc(m)}${m === win ? ' ★' : ''}</th>`).join('') + '</tr>';
+  for (let w = 0; w < 4; w++) {
+    const sc = cells.find((x) => x.world === w)?.scenario;
+    h += `<tr><th class="row">World ${w + 1}${sc ? `<br>${esc(String(sc).replace(/_/g, ' '))}` : ''}</th>`;
+    for (let c = 0; c < 5; c++) {
+      const d = done[w * 5 + c];
+      if (!d) h += '<td class="cell wait"><div class="ms">running…</div><div class="st">Archil exec</div></td>';
+      else if (d.error) h += `<td class="cell err"><div class="ms">${ms(d.ms)}</div><div class="st">ERR</div></td>`;
+      else h += `<td class="cell ${d.survived ? 'ok' : 'dead'}"><div class="ms">${ms(d.ms)}</div><div class="st">${d.survived ? 'survived' : 'insolvent'}${Number.isFinite(d.cashLeftPct) ? ` · ${d.cashLeftPct}% cash` : ''}</div></td>`;
+    }
+    h += '</tr>';
+  }
+  $('fut').innerHTML = h + '</table>';
+  const n = done.filter(Boolean).length;
+  $('fut-badge').innerHTML = complete
+    ? `<b>${n}</b> runs${Number.isFinite(complete.medianMs) ? ` · median <b>${ms(complete.medianMs)}</b>` : ''}${Number.isFinite(complete.p95Ms) ? ` · p95 <b>${ms(complete.p95Ms)}</b>` : ''}${tag(complete)}`
+    : `<b>${n}</b> of 20 back`;
+}
+
+function onState(w) {
+  if (w.runId !== runId) { runId = w.runId; }
+  const a = w.archil ?? {};
+  const m = a.mode ?? 'off';
+  $('mode').className = 'mode ' + (m === 'live' ? 'live' : m === 'fallback' ? 'fallback' : 'off');
+  $('mode').textContent = m === 'live' ? '● Live on Archil' : m === 'fallback' ? '● Fallback: Archil is NOT being used, nothing here is measured' : '● ' + m;
+  $('f-disk').textContent = a.diskId ?? '–';
+  $('f-branch').textContent = a.branch ?? '–';
+  $('f-cp').textContent = a.lastCheckpoint ?? '–';
+  $('f-med').textContent = Number.isFinite(a.lastFuturesMedianMs) ? ms(a.lastFuturesMedianMs) : '–';
+  $('f-kill').textContent = a.sandboxesKilled ?? 0;
+  $('f-lost').textContent = a.decisionsLost ?? 0;
+  $('f-phase').textContent = w.phase + (w.safety === false ? ' (RUN off)' : '');
+}
+
+function onEvent(e) {
+  const d = e.data ?? {};
+  switch (e.kind) {
+    case 'post':
+      log('headline', `“${esc(String(d.text ?? '').slice(0, 90))}” (checkpoint pre-headline is taken before it lands)`);
+      break;
+    case 'futures_start':
+      cells = d.cells ?? Array.from({ length: 20 }, (_, i) => ({ index: i, world: Math.floor(i / 5), move: MOVES[i % 5] }));
+      done = Array(20).fill(null);
+      drawFutures(null);
+      log('futures_start', `20 parallel executions from checkpoint ${esc(d.checkpoint ?? 'pre-headline')}`, d);
+      break;
+    case 'future_done':
+      if (!cells.length) { cells = Array.from({ length: 20 }, (_, i) => ({ index: i, world: Math.floor(i / 5), move: MOVES[i % 5] })); done = Array(20).fill(null); }
+      if (d.index >= 0 && d.index < 20) done[d.index] = d;
+      drawFutures(null);
+      break;
+    case 'futures_complete':
+      drawFutures(d);
+      log('futures_complete', `best move: ${esc(d.winner)}${Number.isFinite(d.medianMs) ? `, median ${ms(d.medianMs)}` : ''}`, d);
+      break;
+    case 'archil_diff': {
+      const files = d.files ?? [];
+      $('diff').innerHTML = `<div class="kv"><b>From</b><span>${esc(d.from)}</span><b>To</b><span>${esc(d.to)}</span><b>Took</b><span>${ms(d.ms)}${tag(d)}</span><b>Files changed</b><span>${files.length}</span></div>` +
+        files.map((f) => `<pre><b>${esc(f.path)}</b> (${esc(f.change)})\n${(f.lines ?? []).slice(0, 14).map((l) => `<span class="${String(l).startsWith('+') ? 'add' : String(l).startsWith('-') ? 'del' : ''}">${esc(l)}</span>`).join('\n')}</pre>`).join('');
+      log('archil_diff', `${files.length} files changed, ${ms(d.ms)}`, d);
+      break;
+    }
+    case 'archil_kill':
+      $('kill').innerHTML = `<div class="big">${d.decisionsLost ?? 0} decisions lost</div><div class="kv" style="margin-top:8px"><b>Killed sandbox</b><span>${esc(d.killedSandbox ?? '–')}</span><b>New sandbox</b><span>${esc(d.newSandbox ?? '–')}</span><b>Recovered in</b><span>${ms(d.recoveryMs)}${tag(d)}</span><b>Killed so far</b><span>${d.sandboxesKilled ?? 1}</span>${d.ledgerMode === 'live' ? `<b>MongoDB recount</b><span>${d.ledgerCount} of ${d.ledgerExpected} decisions</span>` : ''}</div>`;
+      log('archil_kill', `sandbox killed, replacement in ${ms(d.recoveryMs)}, ${d.decisionsLost ?? 0} decisions lost`, d);
+      break;
+    case 'rewind':
+      $('rew').innerHTML = `<div class="kv"><b>New branch</b><span>${esc(d.branch)}</span><b>From checkpoint</b><span>${esc(d.fromCheckpoint)}</span><b>Restored in</b><span>${ms(d.ms)}${tag(d)}</span><b>Back to tick</b><span>${esc(d.restoredTick ?? '–')}</span></div>`;
+      log('rewind', `branch ${esc(d.branch)} from ${esc(d.fromCheckpoint)}, ${ms(d.ms)}`, d);
+      break;
+    case 'brake':
+      if (d.on) log('checkpoint', 'pre-brake and post-brake checkpoints around the defence');
+      break;
+    case 'bank_failed':
+      log('bank_failed', 'same headline, RUN off: the bank failed');
+      break;
+  }
+}
+
+function connect() {
+  const ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws?role=screen`);
+  ws.onmessage = (m) => {
+    let j; try { j = JSON.parse(m.data); } catch { return; }
+    if (j.t === 'state' && j.world) onState(j.world);
+    else if (j.t === 'event' && j.event?.kind) onEvent(j.event);
+  };
+  ws.onclose = () => { $('mode').className = 'mode off'; $('mode').textContent = 'reconnecting…'; setTimeout(connect, 1200); };
+  ws.onerror = () => ws.close();
+}
+connect();
+</script>
+</body>
+</html>
